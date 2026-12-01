@@ -46,6 +46,8 @@ public class MovieWindow {
                 drawSceneControl();
             }
 
+            if (ImGui.button("Start")) DirectorState.startRendering();
+
             CREATE_MOVIE_MODAL.draw(name -> {
                 reset();
 

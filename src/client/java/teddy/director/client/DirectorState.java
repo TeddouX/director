@@ -4,19 +4,32 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import org.jspecify.annotations.Nullable;
 import teddy.director.Director;
-import teddy.director.client.data.*;
+import teddy.director.client.data.DummyData;
+import teddy.director.client.data.MovieData;
+import teddy.director.client.data.SceneData;
+import teddy.director.client.data.TimelineData;
 import teddy.director.client.data.track.AbstractTrack;
 import teddy.director.client.data.track.TrackRegistry;
 import teddy.director.client.playback.ScenePlaybackController;
+import teddy.director.client.rendering.Recorder;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.utils.Named;
 
-import java.util.*;
+import java.io.IOException;
+import java.nio.file.Path;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 
 public class DirectorState {
     public static boolean renderingUsingRenderCam = false;
     public static boolean freezeCulling = false;
+    public static boolean renderingMovie = false;
+    public static Recorder recorder = null;
 
     public static MovieData currentMovie = null;
     public static SceneData currentScene = null;
@@ -32,7 +45,7 @@ public class DirectorState {
         currentScene = null;
         currentMovie = null;
 
-        ScenePlaybackController.refreshScene();
+        ScenePlaybackController.refreshScene(currentScene);
     }
 
     // --- HELPERS ---
@@ -77,7 +90,7 @@ public class DirectorState {
         if (currentScene.camera != null)
             renderCamera.pos = currentScene.camera.origPos;
 
-        ScenePlaybackController.refreshScene();
+        ScenePlaybackController.refreshScene(currentScene);
     }
 
     public static int createAndAddScene(String name) {
@@ -88,7 +101,7 @@ public class DirectorState {
 
         currentMovie.scenes.add(sceneData);
 
-        ScenePlaybackController.refreshScene();
+        ScenePlaybackController.refreshScene(currentScene);
 
         Director.LOGGER.info("Created scene \"{}\"", name);
 
@@ -176,5 +189,52 @@ public class DirectorState {
 
         Director.LOGGER.info("Created track \"{}\"", name);
 
+    }
+
+    public static void startRendering() {
+        SceneData currentSceneAtStart = currentScene;
+
+        try {
+            recorder = new Recorder(new Recorder.Settings(1920, 1080, 60, 3, Path.of("/home", "victor", "Videos", "DirectorTests", "First")));
+            renderingMovie = true;
+
+            new Thread(() -> {
+                Director.LOGGER.info("Started rendering movie...");
+
+                for (SceneData scene : currentMovie.scenes) {
+                    currentScene = scene;
+                    ScenePlaybackController.refreshScene(currentScene);
+
+                    try {
+                        recorder.start(scene);
+                    } catch (IOException e) {
+                        Director.LOGGER.info(e.getMessage());
+                        break;
+                    }
+
+                    CompletableFuture<Void> done = new CompletableFuture<>();
+                    ScenePlaybackController.startPlayback(0, () -> done.complete(null));
+
+                    try {
+                        done.get();
+                    } catch (InterruptedException | ExecutionException e) {
+                        Director.LOGGER.error(e.getCause().getMessage());
+                        // Thread.currentThread().interrupt();
+                        break;
+                    }
+
+                    recorder.stop();
+                }
+
+                Director.LOGGER.info("Finished rendering movie");
+
+                renderingMovie = false;
+
+                currentScene = currentSceneAtStart;
+                
+            }, "movie-renderer").start();
+        } catch (IOException e) {
+            Director.LOGGER.info(e.getMessage());
+        }
     }
 }

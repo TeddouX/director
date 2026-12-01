@@ -75,6 +75,14 @@ public class TimelineData extends Named {
         return timelineData;
     }
 
+    public long getLastKeyframeMs() {
+        long longest = 0;
+        for (AbstractTrack<?> track : tracks)
+            if (track.lastKeyframeMs > longest)
+                longest = track.lastKeyframeMs;
+        return longest;
+    }
+
     public static class SaveData {
         public String name;
         public UUID uuid;

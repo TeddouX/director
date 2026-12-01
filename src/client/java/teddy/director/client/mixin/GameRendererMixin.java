@@ -6,11 +6,13 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.TextureFilteringMethod;
-import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.GlobalSettingsUniform;
+import net.minecraft.client.renderer.Lightmap;
+import net.minecraft.client.renderer.RenderBuffers;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.state.GameRenderState;
 import net.minecraft.client.renderer.state.WindowRenderState;
-import org.lwjgl.opengl.GL11;
 import org.spongepowered.asm.mixin.Final;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
@@ -53,7 +55,7 @@ public abstract class GameRendererMixin {
         DirectorState.freezeCulling = true;
 
         RenderCamera renderCam = DirectorState.renderCamera;
-        if (renderCam != null && renderCam.active) {
+        if (renderCam != null && (renderCam.active || DirectorState.renderingMovie)) {
             renderCam.updateMcCam(minecraft);
 
             director$shouldOverrideRenderTarget = true;
@@ -62,7 +64,7 @@ public abstract class GameRendererMixin {
             minecraft.levelRenderer.skyRenderer.renderTarget = DirectorState.renderCamera.getRenderTarget();
 
             try {
-                director$renderLevelShort(deltaTracker);
+                director$renderUsingRenderCamera(deltaTracker, renderCam);
             } finally {
                 director$shouldOverrideRenderTarget = false;
                 DirectorState.renderingUsingRenderCam = false;
@@ -74,7 +76,6 @@ public abstract class GameRendererMixin {
         }
 
         Freecam.update(minecraft);
-
         director$renderLevelShort(deltaTracker);
 
         DirectorState.freezeCulling = false;
@@ -87,14 +88,22 @@ public abstract class GameRendererMixin {
 
     @Inject(method = "mainRenderTarget", at = @At("HEAD"), cancellable = true)
     private void director$overrideRenderTarget(CallbackInfoReturnable<RenderTarget> cir) {
-        if (!director$shouldOverrideRenderTarget) {
-            cir.setReturnValue(this.mainRenderTarget);
+        if (director$shouldOverrideRenderTarget) {
+            RenderCamera renderCam = DirectorState.renderCamera;
+            if (renderCam != null)
+                cir.setReturnValue(renderCam.getRenderTarget());
+
             return;
         }
 
-        RenderCamera renderCam = DirectorState.renderCamera;
-        if (renderCam != null)
-            cir.setReturnValue(renderCam.getRenderTarget());
+        cir.setReturnValue(this.mainRenderTarget);
+    }
+
+    @Unique
+    private void director$renderUsingRenderCamera(final DeltaTracker deltaTracker, RenderCamera cam) {
+        director$renderLevelShort(deltaTracker);
+        if (DirectorState.renderingMovie)
+            DirectorState.recorder.captureFrame(cam);
     }
 
     @Unique

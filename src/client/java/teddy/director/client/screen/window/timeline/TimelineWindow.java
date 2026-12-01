@@ -91,7 +91,7 @@ public class TimelineWindow {
         if (ImGui.beginMenuBar()) {
             if (ImGui.beginMenu("Playback")) {
                 if (ImGui.menuItem("Start", "Ctrl+Space"))
-                    ScenePlaybackController.startPlayback(playhead.getMs());
+                    ScenePlaybackController.startPlayback(playhead.getMs(), () -> {});
 
                 if (ImGui.menuItem("Pause", "Ctrl+Space"))
                     ScenePlaybackController.pausePlayback();

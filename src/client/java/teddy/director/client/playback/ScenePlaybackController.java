@@ -20,25 +20,26 @@ import java.util.*;
 
 public class ScenePlaybackController {
     public static Map<UUID, DummyEntity> dummyEntities = new HashMap<>();
-    private static long currSceneMs = 0;
+    private static long currMs = 0;
     private static boolean running = false;
+    private static Runnable onFinishedRun = null;
+    private static long lastMs = -1;
 
-    public static void refreshScene() {
-        SceneData newData = DirectorState.currentScene;
-
+    public static void refreshScene(SceneData newData) {
         removeAllDummyEntities();
 
         if (newData != null) {
             summonAllDummies(newData.dummies);
 
-            // Set everything to its original state
             updateMilli(0);
         }
     }
 
-    public static void startPlayback(long ms) {
-        currSceneMs = ms;
+    public static void startPlayback(long ms, Runnable onFinished) {
+        currMs = ms;
         running = true;
+        onFinishedRun = onFinished;
+        lastMs = DirectorState.currentScene.getLastKeyframeMs();
     }
 
     public static void pausePlayback() {
@@ -47,7 +48,7 @@ public class ScenePlaybackController {
 
     public static long playbackCurrMilli() {
         if (!running) return -1;
-        return currSceneMs;
+        return currMs;
     }
 
     public static boolean playbackRunning() {
@@ -57,15 +58,23 @@ public class ScenePlaybackController {
     public static void frame(long delta) {
         if (!running) return;
 
-        currSceneMs += delta;
-        updateMilli(currSceneMs);
+        currMs += delta;
+        updateMilli(currMs);
     }
 
     public static void updateMilli(long ms) {
         if (DirectorState.currentScene == null) return;
 
+        if (lastMs != -1 && currMs >= lastMs) {
+            onFinishedRun.run();
+            running = false;
+            lastMs = -1;
+
+            return;
+        }
+
         for (TimelineData timeline : DirectorState.currentScene.timelines) {
-            for (AbstractTrack track : timeline.tracks) {
+            for (AbstractTrack<?> track : timeline.tracks) {
                 track.update(ms);
             }
         }

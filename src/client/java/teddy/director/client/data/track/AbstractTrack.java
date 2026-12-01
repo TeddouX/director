@@ -15,6 +15,7 @@ import java.util.UUID;
 public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
     public ImBoolean windowOpen = new ImBoolean(false);
     public UUID uuid;
+    public long lastKeyframeMs = 0;
 
     private TreeMap<Long, T> keyframes = new TreeMap<>();
 
@@ -27,12 +28,14 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
     public void save(JsonObject obj, Gson gson) {
         obj.addProperty("uuid", uuid.toString());
         obj.addProperty("name", name);
+        obj.addProperty("last_kf_ms", lastKeyframeMs);
         obj.add("keyframes", gson.toJsonTree(keyframes));
     }
 
     public void load(JsonObject obj, Gson gson) {
         this.uuid = UUID.fromString(obj.get("uuid").getAsString());
         this.name = obj.get("name").getAsString();
+        this.lastKeyframeMs = obj.get("last_kf_ms").getAsLong();
 
         Type kfClass = ((ParameterizedType) getClass().getGenericSuperclass()).getActualTypeArguments()[0];
         Type keyframesTy = TypeToken
@@ -51,6 +54,9 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
     public void addKeyframe(long ms, T kf) {
         getKeyframes().put(ms, kf);
         kf.setParentTrack(this);
+
+        if (ms > lastKeyframeMs)
+            lastKeyframeMs = ms;
     }
 
     public TreeMap<Long, T> getKeyframes() {
@@ -71,6 +77,9 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
 
         kf.ms = toMs;
         getKeyframes().put(toMs, kf);
+
+        if (toMs > lastKeyframeMs)
+            lastKeyframeMs = toMs;
     }
 
     protected KeyframePair getKeyframesAround(long ms) {
