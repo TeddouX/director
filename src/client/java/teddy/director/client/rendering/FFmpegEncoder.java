@@ -11,12 +11,12 @@ import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
 
 public final class FFmpegEncoder {
-    private static final ByteBuffer STOP_BUFFER = ByteBuffer.allocate(0);
+    private static final Slot STOP_SLOT = new Slot(-1, ByteBuffer.allocate(0));
 
     private final Process process;
     private final WritableByteChannel ffmpegOut;
-    private final BlockingQueue<ByteBuffer> freeBuffers;
-    private final BlockingQueue<ByteBuffer> fullBuffers;
+    private final BlockingQueue<Slot> freeSlots;
+    private final BlockingQueue<Slot> fullSlots;
     private final Thread writerThread;
     private volatile Throwable writerThreadError;
     private volatile boolean closed;
@@ -48,37 +48,38 @@ public final class FFmpegEncoder {
         ffmpegOut = Channels.newChannel(process.getOutputStream());
 
         this.bufferCount = bufferCount;
-        freeBuffers = new ArrayBlockingQueue<>(bufferCount);
-        fullBuffers = new ArrayBlockingQueue<>(bufferCount);
+        freeSlots = new ArrayBlockingQueue<>(bufferCount);
+        fullSlots = new ArrayBlockingQueue<>(bufferCount);
         for (int i = 0; i < bufferCount; i++)
-            freeBuffers.add(ByteBuffer.allocateDirect(width * height * 4));
+            freeSlots.add(new Slot(i, ByteBuffer.allocateDirect(width * height * 4)));
 
         writerThread = new Thread(this::writeLoopThread, "ffmpeg-writer");
         writerThread.start();
     }
 
-    public ByteBuffer getWriteBuffer() throws InterruptedException {
+    public Slot getSlot() throws InterruptedException {
         while (true) {
             if (writerThreadError != null)
                 throw new IllegalStateException("Encoder failed", writerThreadError);
             if (closed)
                 throw new InterruptedException("Encoder closed");
-            ByteBuffer b = freeBuffers.poll(50, TimeUnit.MILLISECONDS);
-            if (b != null && b != STOP_BUFFER && b.capacity() > 0)
-                return b;
+
+            Slot slot = freeSlots.poll(50, TimeUnit.MILLISECONDS);
+            if (slot != null && slot != STOP_SLOT)
+                return slot;
         }
     }
 
-    public void releaseBuffer(ByteBuffer buf) {
-        buf.clear();
-        freeBuffers.offer(buf);
+    public void releaseSlot(Slot slot) {
+        slot.buffer().clear();
+        freeSlots.offer(slot);
     }
 
     public void finish() {
         long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(100);
         try {
             while (
-                    freeBuffers.size() < bufferCount
+                    freeSlots.size() < bufferCount
                     && writerThreadError == null
                     && System.nanoTime() < deadline
             ) {
@@ -90,32 +91,32 @@ public final class FFmpegEncoder {
         close();
     }
 
-    public void putFrame(ByteBuffer buf) throws InterruptedException {
-        fullBuffers.put(buf);
+    public void putFrame(Slot slot) throws InterruptedException {
+        fullSlots.put(slot);
     }
 
     private void writeLoopThread() {
         try {
             while (true) {
-                ByteBuffer buf = fullBuffers.take();
-                if (buf == STOP_BUFFER)
+                Slot slot = fullSlots.take();
+                if (slot == STOP_SLOT)
                     break;
 
+                ByteBuffer buf = slot.buffer();
                 while (buf.hasRemaining())
                     ffmpegOut.write(buf);
 
-                buf.clear();
-                freeBuffers.put(buf);
+                releaseSlot(slot);
             }
         } catch (Throwable t) {
             writerThreadError = t;
-            freeBuffers.offer(ByteBuffer.allocate(0));
+            freeSlots.offer(STOP_SLOT);
         }
     }
 
     public void close() {
         try {
-            fullBuffers.put(STOP_BUFFER);
+            fullSlots.put(STOP_SLOT);
             writerThread.join();
             ffmpegOut.close();
             process.waitFor(30, TimeUnit.SECONDS);
@@ -123,4 +124,6 @@ public final class FFmpegEncoder {
             process.destroyForcibly();
         }
     }
+
+    public record Slot(int index, ByteBuffer buffer) {}
 }

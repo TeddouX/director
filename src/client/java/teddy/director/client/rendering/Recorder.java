@@ -16,25 +16,22 @@ import java.nio.file.Path;
 
 public class Recorder {
     private final Settings settings;
-    private final GpuBuffer readback;
+    private GpuBuffer[] readbacks;
     private volatile FFmpegEncoder encoder;
 
     public Recorder(Settings settings) throws IOException {
         this.settings = settings;
 
-        this.readback = RenderSystem.getDevice().createBuffer(
-                () -> "Recorder Readback",
-                GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_MAP_READ,
-                settings.width * settings.height * 4L
-        );
-
         Files.createDirectories(settings.outputFolder);
-    }
 
-    public void close() {
-        stop();
-
-        readback.close();
+        readbacks = new GpuBuffer[settings.numBuffers];
+        for (int i = 0; i < readbacks.length; i++) {
+            readbacks[i] = RenderSystem.getDevice().createBuffer(
+                    () -> "Recorder Readback #%d",
+                    GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_MAP_READ,
+                    settings.width * settings.height * 4L
+            );
+        }
     }
 
     public void stop() {
@@ -42,8 +39,6 @@ public class Recorder {
         encoder = null;
         if (enc != null)
             enc.finish();
-
-        Director.LOGGER.info("stopped");
 
         RenderClock.stop();
     }
@@ -59,28 +54,38 @@ public class Recorder {
         RenderClock.start(settings.fps);
     }
 
+    private void closeReadbacks() {
+        if (readbacks == null)
+            return;
+
+        for (GpuBuffer buf : readbacks)
+            buf.close();
+
+        readbacks = null;
+    }
+
     public void captureFrame(RenderCamera cam) {
         FFmpegEncoder encoder = this.encoder;
-        if (encoder == null) return;
+        GpuBuffer[] readbacks = this.readbacks;
+        if (encoder == null || readbacks == null) return;
 
         RenderTarget target = cam.getRenderTarget();
         GpuTexture color = target.getColorTexture();
 
         if (color.getWidth(0) != settings.width || color.getHeight(0) != settings.height) {
-            close();
+            stop();
             return;
         }
 
         try {
-            Director.LOGGER.info("before");
-            ByteBuffer writeBuffer = encoder.getWriteBuffer();
-            Director.LOGGER.info("after");
+            FFmpegEncoder.Slot writeBuffer = encoder.getSlot();
+            GpuBuffer readback = readbacks[writeBuffer.index()];
             final int frameBytes = settings.width * settings.height * 4;
 
             CommandEncoder cmd = RenderSystem.getDevice().createCommandEncoder();
             cmd.copyTextureToBuffer(color, readback, 0, () -> {
                 if (readback.isClosed()) {
-                    encoder.releaseBuffer(writeBuffer);
+                    encoder.releaseSlot(writeBuffer);
                     return;
                 }
 
@@ -88,9 +93,9 @@ public class Recorder {
                     ByteBuffer src = view.data().duplicate();
                     if (src.remaining() > frameBytes) src.limit(src.position() + frameBytes);
 
-                    writeBuffer.clear();
-                    writeBuffer.put(src);
-                    writeBuffer.flip();
+                    writeBuffer.buffer().clear();
+                    writeBuffer.buffer().put(src);
+                    writeBuffer.buffer().flip();
                 }
 
                 try {
@@ -105,7 +110,7 @@ public class Recorder {
             if (!(e instanceof InterruptedException))
                 Director.LOGGER.info(e.getMessage());
 
-            close();
+            stop();
         }
     }
 
