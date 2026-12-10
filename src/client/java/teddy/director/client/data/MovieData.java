@@ -4,6 +4,7 @@ import com.google.gson.*;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.phys.Vec3;
 import teddy.director.Director;
+import teddy.director.client.rendering.Recorder;
 import teddy.director.client.utils.Named;
 
 import java.io.File;
@@ -47,6 +48,7 @@ public class MovieData extends Named {
 
     public UUID uuid;
     public List<SceneData> scenes = new ArrayList<>();
+    public Recorder.Settings recordingSettings = new Recorder.Settings(1920, 1080, 60, 3, defaultExportFolder());
 
     public MovieData() {
         super("");
@@ -76,6 +78,7 @@ public class MovieData extends Named {
         SaveData saveData = new SaveData();
         saveData.name = name;
         saveData.uuid = uuid;
+        saveData.recordingSettings = recordingSettings;
 
         for (SceneData sceneData : scenes) {
             SaveData.TinySceneData tinySceneData = new SaveData.TinySceneData();
@@ -98,6 +101,7 @@ public class MovieData extends Named {
         MovieData movieData = new MovieData();
         movieData.uuid = saveData.uuid;
         movieData.name = saveData.name;
+        movieData.recordingSettings = saveData.recordingSettings;
 
         for (SaveData.TinySceneData tinySceneData : saveData.scenes) {
             SceneData sceneData = SceneData.load(saveDir, tinySceneData.uuid, GSON);
@@ -152,6 +156,13 @@ public class MovieData extends Named {
         }
     }
 
+    public static String defaultExportFolder() {
+        return FabricLoader.getInstance().getGameDir()
+                .resolve(ROOT_DIR_NAME)
+                .resolve("renders")
+                .toString();
+    }
+
     public static class SaveData {
         public static class TinySceneData {
             public String name;
@@ -161,5 +172,6 @@ public class MovieData extends Named {
         public String name;
         public UUID uuid;
         public List<TinySceneData> scenes = new ArrayList<>();
+        public Recorder.Settings recordingSettings = new Recorder.Settings();
     }
 }

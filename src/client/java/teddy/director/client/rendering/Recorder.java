@@ -22,7 +22,7 @@ public class Recorder {
     public Recorder(Settings settings) throws IOException {
         this.settings = settings;
 
-        Files.createDirectories(settings.outputFolder);
+        Files.createDirectories(settings.outputFolderPath());
 
         readbacks = new GpuBuffer[settings.numBuffers];
         for (int i = 0; i < readbacks.length; i++) {
@@ -51,7 +51,8 @@ public class Recorder {
                 settings.numBuffers
         );
 
-        RenderClock.start(settings.fps);
+        RenderClock.fps = settings.fps;
+        RenderClock.start();
     }
 
     private void closeReadbacks() {
@@ -115,21 +116,27 @@ public class Recorder {
     }
 
     public Path getOutputFile(SceneData scene) {
-        return settings.outputFolder.resolve(scene.name + ".mp4");
+        return settings.outputFolderPath().resolve(scene.name + ".mp4");
     }
 
     public static class Settings {
         public int width, height;
         public int fps;
         public int numBuffers;
-        public Path outputFolder;
+        public String outputFolder;
 
-        public Settings(int width, int height, int fps, int numBuffers, Path outputFolder) {
+        public Settings() {}
+
+        public Settings(int width, int height, int fps, int numBuffers, String outputFolder) {
             this.width = width;
             this.height = height;
             this.fps = fps;
             this.numBuffers = numBuffers;
             this.outputFolder = outputFolder;
+        }
+
+        public Path outputFolderPath() {
+            return Path.of(outputFolder);
         }
     }
 }

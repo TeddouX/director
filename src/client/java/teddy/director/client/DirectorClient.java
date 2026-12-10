@@ -33,7 +33,6 @@ import teddy.director.client.rendering.Recorder;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.screen.DirectorScreen;
 import teddy.director.client.screen.Freecam;
-import teddy.director.client.screen.window.MovieWindow;
 import teddy.director.client.utils.Named;
 
 import java.io.IOException;
@@ -299,11 +298,11 @@ public class DirectorClient implements ClientModInitializer {
 		SceneData currentSceneAtStart = currentScene;
 
 		try {
-			recorder = new Recorder(MovieWindow.exportSettings);
+			recorder = new Recorder(currentMovie.recordingSettings);
 			renderingMovie = true;
 
 			new Thread(() -> {
-				Director.LOGGER.info("Started rendering movie...");
+				Director.LOGGER.info("Started rendering movie \"{}\"", currentMovie.name);
 
 				for (SceneData scene : currentMovie.scenes) {
 					currentScene = scene;
@@ -316,7 +315,7 @@ public class DirectorClient implements ClientModInitializer {
 						break;
 					}
 
-					Director.LOGGER.debug("Started rendering scene {}", scene.name);
+					Director.LOGGER.info("Started rendering scene \"{}\"", scene.name);
 
 					CompletableFuture<Void> done = new CompletableFuture<>();
 					ScenePlaybackController.startPlayback(0, () -> done.complete(null));
@@ -329,12 +328,12 @@ public class DirectorClient implements ClientModInitializer {
 						break;
 					}
 
-					Director.LOGGER.debug("Finished rendering scene {}", scene.name);
+					Director.LOGGER.info("Finished rendering scene.");
 
 					recorder.stop();
 				}
 
-				Director.LOGGER.info("Finished rendering movie");
+				Director.LOGGER.info("Finished rendering movie.");
 
 				renderingMovie = false;
 

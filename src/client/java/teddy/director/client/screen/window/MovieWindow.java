@@ -2,7 +2,7 @@ package teddy.director.client.screen.window;
 
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
-import net.fabricmc.loader.api.FabricLoader;
+import imgui.type.ImInt;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.MovieData;
 import teddy.director.client.data.SceneData;
@@ -14,7 +14,6 @@ import teddy.director.client.utils.imgui.FilteredCombo;
 import teddy.director.client.utils.imgui.NameInputModal;
 
 import java.io.IOException;
-import java.nio.file.Path;
 import java.util.List;
 
 public class MovieWindow {
@@ -25,7 +24,7 @@ public class MovieWindow {
     private static final FilteredCombo scenesCombo = new FilteredCombo("Scenes", "Select a scene...");
     private static final FolderDialog folderDialog = new FolderDialog("Select folder");
 
-    public static final Recorder.Settings exportSettings = new Recorder.Settings(1920, 1080, 60, 3, defaultExportFolder());
+    private static final ImInt selectedExportFPS = new ImInt(60);
 
     private static boolean saveError = false;
     private static boolean loadError = false;
@@ -50,17 +49,14 @@ public class MovieWindow {
                 ImGui.text("Current movie: %s".formatted(DirectorClient.currentMovie.name));
 
                 drawSceneControl();
+                drawExportControl();
             }
-
-            if (ImGui.button("Start")) DirectorClient.renderAllScenes();
 
             createMovieModal.draw(name -> {
                 reset();
 
                 DirectorClient.createAndSetCurrentMovie(name);
             });
-
-            drawExportControl();
         }
 
         ImGui.end();
@@ -192,23 +188,27 @@ public class MovieWindow {
     private static void drawExportControl() {
         ImGui.separatorText("Export settings");
 
-        ImGui.text("Export folder: %s".formatted(exportSettings.outputFolder.toString()));
+        Recorder.Settings exportSettings = DirectorClient.currentMovie.recordingSettings;
+
+        ImGui.text("Export folder: %s".formatted(exportSettings.outputFolder));
         if (ImGui.button("Select output folder...") && !folderDialog.isOpen())
-            folderDialog.open(exportSettings.outputFolder.toString());
+            folderDialog.open(exportSettings.outputFolder);
+        ImGui.sameLine();
+        if (ImGui.button("Reset"))
+            exportSettings.outputFolder = MovieData.defaultExportFolder();
 
         String selectedOutputFolder = folderDialog.poll();
         if (selectedOutputFolder != null)
-            exportSettings.outputFolder = Path.of(selectedOutputFolder);
+            exportSettings.outputFolder = selectedOutputFolder;
+
+        if (ImGui.inputInt("FPS", selectedExportFPS))
+            selectedExportFPS.set(Math.clamp(selectedExportFPS.get(), 1, 60));
+
+        exportSettings.fps = selectedExportFPS.get();
 
         ImGui.separatorText("Render");
 
         if (ImGui.button("Render all scenes..."))
             DirectorClient.renderAllScenes();
-    }
-
-    private static Path defaultExportFolder() {
-        return FabricLoader.getInstance().getGameDir()
-                .resolve(MovieData.ROOT_DIR_NAME)
-                .resolve("recordings");
     }
 }
