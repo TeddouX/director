@@ -24,6 +24,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.playback.ScenePlaybackController;
 import teddy.director.client.rendering.RenderCamera;
+import teddy.director.client.rendering.RenderClock;
 import teddy.director.client.screen.DirectorScreen;
 import teddy.director.client.screen.Freecam;
 
@@ -80,7 +81,10 @@ public abstract class GameRendererMixin {
 
         DirectorClient.freezeCulling = false;
 
-        long deltaMs = Math.round(deltaTracker.getRealtimeDeltaTicks() * 50f);
+        long deltaMs = DirectorClient.renderingMovie
+                ? Math.round((1 / (double) RenderClock.fps) * 1000)
+                : Math.round(deltaTracker.getRealtimeDeltaTicks() * 50f);
+
         ScenePlaybackController.frame(deltaMs);
 
         ci.cancel();

@@ -7,12 +7,12 @@ public class RenderClock {
     private static long frame = 0;
     private static long baseMs = 0;
     private static long offset = 0;
-    public static int FPS = 60;
+    public static int fps = 60;
 
-    public static void start(int fps) {
+    public static void start() {
         baseMs = Util.getMillis() + offset;
         frame = 0;
-        FPS = fps;
+        fps = fps;
         active = true;
     }
 
@@ -24,7 +24,7 @@ public class RenderClock {
 
     public static long nowMs() {
         long frameMillis = frame * 1000L;
-        return baseMs + frameMillis / FPS;
+        return baseMs + frameMillis / fps;
     }
 
     public static void advance() {

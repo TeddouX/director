@@ -38,9 +38,6 @@ public class RenderCamera {
     }
 
     public void updateMcCam(Minecraft mc) {
-        if (!active)
-            return;
-
         CameraAccess mcCam = (CameraAccess) mc.gameRenderer.mainCamera();
         mcCam.director$setRotation(yaw, pitch);
         mcCam.director$setPosition(pos);
