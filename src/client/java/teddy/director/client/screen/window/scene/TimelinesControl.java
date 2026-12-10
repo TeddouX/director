@@ -1,7 +1,7 @@
 package teddy.director.client.screen.window.scene;
 
 import imgui.ImGui;
-import teddy.director.client.DirectorState;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.data.TimelineData;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.ConfirmModal;
@@ -30,13 +30,13 @@ public class TimelinesControl {
     public void draw() {
         ImGui.separatorText("Timelines");
 
-        List<TimelineData> timelines = DirectorState.currentScene.timelines;
+        List<TimelineData> timelines = DirectorClient.currentScene.timelines;
 
         if (ImGui.button("New timeline..."))
             CREATE_TIMELINE_POPUP.open();
 
-        if (DirectorState.currentTimeline != null) {
-            currentSelectedTimelineIdx = DirectorState.currentTimelineIdx;
+        if (DirectorClient.currentTimeline != null) {
+            currentSelectedTimelineIdx = DirectorClient.currentTimelineIdx;
             TIMELINES_COMBO.setSelectedItemIdx(currentSelectedTimelineIdx);
         }
 
@@ -48,7 +48,7 @@ public class TimelinesControl {
                         TIMELINES_COMBO.setSelectedItemIdx(i);
                         currentSelectedTimelineIdx = i;
 
-                        DirectorState.setCurrentTimeline(i);
+                        DirectorClient.setCurrentTimeline(i);
 
                         if (ImGui.menuItem("Rename"))
                             openTimelineRenameModal = true;
@@ -62,7 +62,7 @@ public class TimelinesControl {
         );
 
         if (selected >= 0)
-            DirectorState.setCurrentTimeline(selected);
+            DirectorClient.setCurrentTimeline(selected);
 
         if (openTimelineDeleteModal) {
             DELETE_TIMELINE_MODAL.open();
@@ -74,16 +74,16 @@ public class TimelinesControl {
             openTimelineRenameModal = false;
         }
 
-        RENAME_TIMELINE_MODAL.draw(name -> DirectorState.renameTimeline(currentSelectedTimelineIdx, name));
+        RENAME_TIMELINE_MODAL.draw(name -> DirectorClient.renameTimeline(currentSelectedTimelineIdx, name));
 
         if (currentSelectedTimelineIdx >= 0) {
             String deleteTimelineTitle = "Are you sure you want to delete timeline \"%s\" ?"
-                    .formatted(DirectorState.getTimelineName(currentSelectedTimelineIdx));
+                    .formatted(DirectorClient.getTimelineName(currentSelectedTimelineIdx));
 
             DELETE_TIMELINE_MODAL.draw(deleteTimelineTitle, confirm -> {
                 if (confirm) {
-                    DirectorState.deleteTimeline(currentSelectedTimelineIdx);
-                    DirectorState.currentTimeline = null;
+                    DirectorClient.deleteTimeline(currentSelectedTimelineIdx);
+                    DirectorClient.currentTimeline = null;
                     TimelineWindow.reset();
 
                     TIMELINES_COMBO.reset();
@@ -93,9 +93,9 @@ public class TimelinesControl {
         }
 
         CREATE_TIMELINE_POPUP.draw(name -> {
-            currentSelectedTimelineIdx = DirectorState.createAndAddTimeline(name);
+            currentSelectedTimelineIdx = DirectorClient.createAndAddTimeline(name);
             TIMELINES_COMBO.setSelectedItemIdx(currentSelectedTimelineIdx);
-            DirectorState.setCurrentTimeline(currentSelectedTimelineIdx);
+            DirectorClient.setCurrentTimeline(currentSelectedTimelineIdx);
         });
     }
 }

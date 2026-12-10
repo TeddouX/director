@@ -4,7 +4,7 @@ import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImVec2;
 import imgui.flag.ImGuiMouseButton;
-import teddy.director.client.DirectorState;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.data.track.AbstractKeyframe;
 import teddy.director.client.data.track.AbstractTrack;
 import teddy.director.client.utils.imgui.ConfirmModal;
@@ -48,14 +48,14 @@ public class TimelineTracks {
             selectedKeyframe.drawImGuiWindow();
 
         if (trackNameRightClickMenuIdx >= 0)  {
-            AbstractTrack<?> rightClickMenuTrack = DirectorState.getTrack(trackNameRightClickMenuIdx);
+            AbstractTrack<?> rightClickMenuTrack = DirectorClient.getTrack(trackNameRightClickMenuIdx);
             if (rightClickMenuTrack.isEditWindowOpen())
                 rightClickMenuTrack.drawEditWindow();
             else
                 trackNameRightClickMenuIdx = -1;
         }
 
-        renameTrackModal.draw(name -> DirectorState.renameTrack(trackNameRightClickMenuIdx, name));
+        renameTrackModal.draw(name -> DirectorClient.renameTrack(trackNameRightClickMenuIdx, name));
 
         if (ImGui.beginPopup("track_right_click_menu")) {
             if (ImGui.selectable("Add keyframe"))
@@ -70,7 +70,7 @@ public class TimelineTracks {
         boolean openRenameTrackModal = false;
         if (ImGui.beginPopup("track_name_right_click_menu")) {
             if (ImGui.selectable("Edit")) {
-                AbstractTrack<?> track = DirectorState.currentTimeline.tracks.get(trackNameRightClickMenuIdx);
+                AbstractTrack<?> track = DirectorClient.currentTimeline.tracks.get(trackNameRightClickMenuIdx);
                 track.showEditWindow();
             }
 
@@ -89,13 +89,13 @@ public class TimelineTracks {
 
         if (trackNameRightClickMenuIdx != -1) {
             String deleteTrackTitle = "Are you sure you want to delete track \"%s\" ?"
-                    .formatted(DirectorState.getTrackName(trackNameRightClickMenuIdx));
+                    .formatted(DirectorClient.getTrackName(trackNameRightClickMenuIdx));
 
             deleteTrackModal.draw(deleteTrackTitle, confirmed -> {
                 if (!confirmed)
                     return;
 
-                DirectorState.deleteTrack(trackNameRightClickMenuIdx);
+                DirectorClient.deleteTrack(trackNameRightClickMenuIdx);
                 trackNameRightClickMenuIdx = -1;
             });
         }
@@ -111,7 +111,7 @@ public class TimelineTracks {
                 ImGuiColors.TRACKS_GRAY
         );
 
-        List<AbstractTrack<?>> timelineTracks = DirectorState.currentTimeline.tracks;
+        List<AbstractTrack<?>> timelineTracks = DirectorClient.currentTimeline.tracks;
         for (AbstractTrack<?> track : timelineTracks) {
             ImVec2 nameSize = ImGui.calcTextSize(track.name);
             startPosX = Math.max(windowOrigin.x + nameSize.x, startPosX);
@@ -129,7 +129,7 @@ public class TimelineTracks {
         endPosY = trackY;
 
         trackY = windowOrigin.y + TimelinePlayhead.DRAGGABLE_AREA_HEIGHT;
-        for (AbstractTrack<?> track : DirectorState.currentTimeline.tracks) {
+        for (AbstractTrack<?> track : DirectorClient.currentTimeline.tracks) {
             long oldMs = -1;
             long newMs = -1;
 
@@ -293,7 +293,7 @@ public class TimelineTracks {
     }
 
     private void createKeyframe(long ms) {
-        AbstractTrack<?> track = DirectorState.getTrack(trackRightClickMenuIdx);
+        AbstractTrack<?> track = DirectorClient.getTrack(trackRightClickMenuIdx);
         AbstractKeyframe kf = track.createKeyframe(ms);
         openKeyframeWindow(kf);
     }

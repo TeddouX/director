@@ -21,7 +21,7 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import teddy.director.client.DirectorState;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.playback.ScenePlaybackController;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.screen.DirectorScreen;
@@ -52,22 +52,22 @@ public abstract class GameRendererMixin {
         if (!DirectorScreen.active)
             return;
 
-        DirectorState.freezeCulling = true;
+        DirectorClient.freezeCulling = true;
 
-        RenderCamera renderCam = DirectorState.renderCamera;
-        if (renderCam != null && (renderCam.active || DirectorState.renderingMovie)) {
+        RenderCamera renderCam = DirectorClient.renderCamera;
+        if (renderCam != null && (renderCam.active || DirectorClient.renderingMovie)) {
             renderCam.updateMcCam(minecraft);
 
             director$shouldOverrideRenderTarget = true;
-            DirectorState.renderingUsingRenderCam = true;
+            DirectorClient.renderingUsingRenderCam = true;
 
-            minecraft.levelRenderer.skyRenderer.renderTarget = DirectorState.renderCamera.getRenderTarget();
+            minecraft.levelRenderer.skyRenderer.renderTarget = DirectorClient.renderCamera.getRenderTarget();
 
             try {
                 director$renderUsingRenderCamera(deltaTracker, renderCam);
             } finally {
                 director$shouldOverrideRenderTarget = false;
-                DirectorState.renderingUsingRenderCam = false;
+                DirectorClient.renderingUsingRenderCam = false;
 
                 renderCam.fixRenderTargetAlpha();
             }
@@ -78,7 +78,7 @@ public abstract class GameRendererMixin {
         Freecam.update(minecraft);
         director$renderLevelShort(deltaTracker);
 
-        DirectorState.freezeCulling = false;
+        DirectorClient.freezeCulling = false;
 
         long deltaMs = Math.round(deltaTracker.getRealtimeDeltaTicks() * 50f);
         ScenePlaybackController.frame(deltaMs);
@@ -89,7 +89,7 @@ public abstract class GameRendererMixin {
     @Inject(method = "mainRenderTarget", at = @At("HEAD"), cancellable = true)
     private void director$overrideRenderTarget(CallbackInfoReturnable<RenderTarget> cir) {
         if (director$shouldOverrideRenderTarget) {
-            RenderCamera renderCam = DirectorState.renderCamera;
+            RenderCamera renderCam = DirectorClient.renderCamera;
             if (renderCam != null)
                 cir.setReturnValue(renderCam.getRenderTarget());
 
@@ -102,8 +102,8 @@ public abstract class GameRendererMixin {
     @Unique
     private void director$renderUsingRenderCamera(final DeltaTracker deltaTracker, RenderCamera cam) {
         director$renderLevelShort(deltaTracker);
-        if (DirectorState.renderingMovie)
-            DirectorState.recorder.captureFrame(cam);
+        if (DirectorClient.renderingMovie)
+            DirectorClient.recorder.captureFrame(cam);
     }
 
     @Unique

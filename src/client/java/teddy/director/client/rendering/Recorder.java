@@ -118,10 +118,18 @@ public class Recorder {
         return settings.outputFolder.resolve(scene.name + ".mp4");
     }
 
-    public record Settings(
-        int width, int height,
-        int fps,
-        int numBuffers,
-        Path outputFolder
-    ) { }
+    public static class Settings {
+        public int width, height;
+        public int fps;
+        public int numBuffers;
+        public Path outputFolder;
+
+        public Settings(int width, int height, int fps, int numBuffers, Path outputFolder) {
+            this.width = width;
+            this.height = height;
+            this.fps = fps;
+            this.numBuffers = numBuffers;
+            this.outputFolder = outputFolder;
+        }
+    }
 }

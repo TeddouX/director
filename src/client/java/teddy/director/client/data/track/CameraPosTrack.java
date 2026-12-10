@@ -7,7 +7,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
-import teddy.director.client.DirectorState;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.ImGuiRendering;
@@ -54,9 +54,9 @@ public class CameraPosTrack extends AbstractTrack<CameraPosTrack.Keyframe> {
             lerpedPitch = Mth.lerp(x, before.pitch, after.pitch);
         }
 
-        DirectorState.renderCamera.pos = lerpedPos;
-        DirectorState.renderCamera.yaw = lerpedYaw;
-        DirectorState.renderCamera.pitch = lerpedPitch;
+        DirectorClient.renderCamera.pos = lerpedPos;
+        DirectorClient.renderCamera.yaw = lerpedYaw;
+        DirectorClient.renderCamera.pitch = lerpedPitch;
     }
 
     @Override
@@ -73,9 +73,9 @@ public class CameraPosTrack extends AbstractTrack<CameraPosTrack.Keyframe> {
     public Keyframe createKeyframe(long ms) {
         Keyframe kf = new Keyframe(ms);
 
-        kf.pos = DirectorState.renderCamera.pos;
-        kf.yaw = DirectorState.renderCamera.yaw;
-        kf.pitch = DirectorState.renderCamera.pitch;
+        kf.pos = DirectorClient.renderCamera.pos;
+        kf.yaw = DirectorClient.renderCamera.yaw;
+        kf.pitch = DirectorClient.renderCamera.pitch;
         kf.updateInputs();
 
         addKeyframe(ms, kf);

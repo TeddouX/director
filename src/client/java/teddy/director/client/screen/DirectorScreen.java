@@ -8,7 +8,7 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
-import teddy.director.client.DirectorState;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.screen.window.MovieWindow;
 import teddy.director.client.screen.window.scene.SceneWindow;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
@@ -31,8 +31,8 @@ public class DirectorScreen extends Screen {
     @Override
     public void onClose() {
         active = false;
-        DirectorState.renderCamera.active = false;
-        DirectorState.freezeCulling = false;
+        DirectorClient.renderCamera.active = false;
+        DirectorClient.freezeCulling = false;
 
         // Reload all chunks
         minecraft.levelExtractor.allChanged();

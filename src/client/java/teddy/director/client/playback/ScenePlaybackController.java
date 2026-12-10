@@ -8,7 +8,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import teddy.director.Director;
 import teddy.director.client.DirectorClient;
-import teddy.director.client.DirectorState;
 import teddy.director.client.data.DummyData;
 import teddy.director.client.data.SceneData;
 import teddy.director.client.data.TimelineData;
@@ -39,7 +38,7 @@ public class ScenePlaybackController {
         currMs = ms;
         running = true;
         onFinishedRun = onFinished;
-        lastMs = DirectorState.currentScene.getLastKeyframeMs();
+        lastMs = DirectorClient.currentScene.getLastKeyframeMs();
     }
 
     public static void pausePlayback() {
@@ -63,7 +62,7 @@ public class ScenePlaybackController {
     }
 
     public static void updateMilli(long ms) {
-        if (DirectorState.currentScene == null) return;
+        if (DirectorClient.currentScene == null) return;
 
         if (lastMs != -1 && currMs >= lastMs) {
             onFinishedRun.run();
@@ -73,7 +72,7 @@ public class ScenePlaybackController {
             return;
         }
 
-        for (TimelineData timeline : DirectorState.currentScene.timelines) {
+        for (TimelineData timeline : DirectorClient.currentScene.timelines) {
             for (AbstractTrack<?> track : timeline.tracks) {
                 track.update(ms);
             }

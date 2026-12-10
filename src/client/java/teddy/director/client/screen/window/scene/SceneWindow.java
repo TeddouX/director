@@ -10,7 +10,7 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.joml.Vector4f;
-import teddy.director.client.DirectorState;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.data.DummyData;
 import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.playback.ScenePlaybackController;
@@ -42,19 +42,19 @@ public class SceneWindow {
 
     public static void draw() {
         if (ImGui.begin("Scene")) {
-            if (DirectorState.currentMovie == null) {
+            if (DirectorClient.currentMovie == null) {
                 ImGui.text("Please load a movie to edit a scene");
                 ImGui.end();
                 return;
             }
 
-            if (DirectorState.currentScene == null) {
+            if (DirectorClient.currentScene == null) {
                 ImGui.text("Please select a scene");
                 ImGui.end();
                 return;
             }
 
-            ImGui.text("Current scene: %s".formatted(DirectorState.currentScene.name));
+            ImGui.text("Current scene: %s".formatted(DirectorClient.currentScene.name));
 
             timelinesControl.draw();
             drawDummiesControl();
@@ -85,7 +85,7 @@ public class SceneWindow {
             createDummyPopup.open();
 
         if (ImGui.treeNode("All Dummies")) {
-            for (DummyData dummy : DirectorState.currentScene.dummies.values()) {
+            for (DummyData dummy : DirectorClient.currentScene.dummies.values()) {
                 if (ImGui.selectable(dummy.name)) {
                     dummyEditWindow.open(dummy);
                     selectedDummy = dummy;
@@ -143,7 +143,7 @@ public class SceneWindow {
         else
             color = ImGuiColors.WHITE;
 
-        ImGuiRendering.drawBoundingBox(DirectorState.renderCamera.getBoundingBox(), color);
+        ImGuiRendering.drawBoundingBox(DirectorClient.renderCamera.getBoundingBox(), color);
         drawRenderCamFrustum(color);
 
         boolean isMouseOverWindow = ImGui.getIO().getWantCaptureMouse();
@@ -184,7 +184,7 @@ public class SceneWindow {
         Vec3 start = mc.gameRenderer.mainCamera().position();
         Vec3 end = getMouseWorldVec(CAMERA_SELECT_REACH);
 
-        AABB box = DirectorState.renderCamera.getBoundingBox();
+        AABB box = DirectorClient.renderCamera.getBoundingBox();
         Optional<Vec3> hit = box.clip(start, end);
 
         return hit.isPresent();
@@ -214,7 +214,7 @@ public class SceneWindow {
     }
 
     private static void drawRenderCamFrustum(int color) {
-        RenderCamera cam = DirectorState.renderCamera;
+        RenderCamera cam = DirectorClient.renderCamera;
         ImGuiRendering.drawFrustum(
                 cam.pos,
                 cam.yaw, cam.pitch,

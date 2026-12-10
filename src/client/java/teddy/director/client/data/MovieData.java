@@ -39,8 +39,8 @@ public class MovieData extends Named {
             })
             .create();
 
+    public static final String ROOT_DIR_NAME = "director";
     private static final String MOVIE_DATA_SAVE_FILE_NAME = "movie_data.json";
-    private static final String ROOT_DIR_NAME = "director";
     private static final String MOVIE_SAVE_DIR_NAME = "movies";
 
     private static List<SaveData> CACHED_SAVE_DATA = new ArrayList<>();

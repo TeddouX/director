@@ -2,23 +2,30 @@ package teddy.director.client.screen.window;
 
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
-import teddy.director.client.DirectorState;
+import net.fabricmc.loader.api.FabricLoader;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.data.MovieData;
 import teddy.director.client.data.SceneData;
+import teddy.director.client.rendering.Recorder;
 import teddy.director.client.screen.window.scene.SceneWindow;
+import teddy.director.client.utils.FolderDialog;
 import teddy.director.client.utils.imgui.ConfirmModal;
 import teddy.director.client.utils.imgui.FilteredCombo;
 import teddy.director.client.utils.imgui.NameInputModal;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.List;
 
 public class MovieWindow {
-    private static final NameInputModal CREATE_MOVIE_MODAL = new NameInputModal("Create Movie");
-    private static final NameInputModal CREATE_SCENE_MODAL = new NameInputModal("Create Scene");
-    private static final NameInputModal RENAME_SCENE_MODAL = new NameInputModal("Rename Scene");
-    private static final ConfirmModal DELETE_SCENE_MODAL = new ConfirmModal("Delete Scene");
-    private static final FilteredCombo SCENES_COMBO = new FilteredCombo("Scenes", "Select a scene...");
+    private static final NameInputModal createMovieModal = new NameInputModal("Create Movie");
+    private static final NameInputModal createSceneModal = new NameInputModal("Create Scene");
+    private static final NameInputModal renameSceneModal = new NameInputModal("Rename Scene");
+    private static final ConfirmModal deleteSceneModal = new ConfirmModal("Delete Scene");
+    private static final FilteredCombo scenesCombo = new FilteredCombo("Scenes", "Select a scene...");
+    private static final FolderDialog folderDialog = new FolderDialog("Select folder");
+
+    public static final Recorder.Settings exportSettings = new Recorder.Settings(1920, 1080, 60, 3, defaultExportFolder());
 
     private static boolean saveError = false;
     private static boolean loadError = false;
@@ -36,23 +43,24 @@ public class MovieWindow {
             if (loadError)
                 ImGui.textColored(255, 0, 0, 255, "Failed to load movie. See logs for more info");
 
-            if (DirectorState.currentMovie == null) {
+            if (DirectorClient.currentMovie == null) {
                 ImGui.text("No movie currently loaded");
             }
             else {
-                ImGui.text("Current movie: %s".formatted(DirectorState.currentMovie.name));
-                ImGui.button("Export...");
+                ImGui.text("Current movie: %s".formatted(DirectorClient.currentMovie.name));
 
                 drawSceneControl();
             }
 
-            if (ImGui.button("Start")) DirectorState.startRendering();
+            if (ImGui.button("Start")) DirectorClient.renderAllScenes();
 
-            CREATE_MOVIE_MODAL.draw(name -> {
+            createMovieModal.draw(name -> {
                 reset();
 
-                DirectorState.createAndSetCurrentMovie(name);
+                DirectorClient.createAndSetCurrentMovie(name);
             });
+
+            drawExportControl();
         }
 
         ImGui.end();
@@ -77,8 +85,8 @@ public class MovieWindow {
                     for (MovieData.SaveData saveData : MovieData.listAllSavedMovies(reloadCache)) {
                         if (ImGui.menuItem(saveData.name + "##" + saveData.uuid.toString())) {
                             try {
-                                DirectorState.reset();
-                                DirectorState.currentMovie = MovieData.load(saveData.uuid);
+                                DirectorClient.resetData();
+                                DirectorClient.currentMovie = MovieData.load(saveData.uuid);
 
                                 reset();
                             }
@@ -93,7 +101,7 @@ public class MovieWindow {
 
                 if (ImGui.menuItem("Save")) {
                     try {
-                        DirectorState.currentMovie.save();
+                        DirectorClient.currentMovie.save();
                     }
                     catch (IOException _) {
                         saveError = true;
@@ -107,27 +115,27 @@ public class MovieWindow {
         }
 
         if (openCreateMoviePopup)
-            CREATE_MOVIE_MODAL.open();
+            createMovieModal.open();
     }
 
     private static void drawSceneControl() {
-        List<SceneData> scenes = DirectorState.currentMovie.scenes;
+        List<SceneData> scenes = DirectorClient.currentMovie.scenes;
 
         ImGui.separatorText("Scene");
 
         if (ImGui.button("New scene..."))
-            CREATE_SCENE_MODAL.open();
+            createSceneModal.open();
 
-        int selected = SCENES_COMBO.draw(
+        int selected = scenesCombo.draw(
                 scenes.size(),
                 i -> scenes.get(i).name,
                 i -> {
                     if (ImGui.beginPopupContextItem()) {
-                        SCENES_COMBO.setSelectedItemIdx(i);
+                        scenesCombo.setSelectedItemIdx(i);
                         currentSelectedSceneIdx = i;
 
                         SceneWindow.reset();
-                        DirectorState.setCurrentScene(i);
+                        DirectorClient.setCurrentScene(i);
 
                         if (ImGui.menuItem("Rename"))
                             openSceneRenameModal = true;
@@ -142,42 +150,65 @@ public class MovieWindow {
 
         if (selected >= 0) {
             SceneWindow.reset();
-            DirectorState.setCurrentScene(selected);
+            DirectorClient.setCurrentScene(selected);
         }
 
         if (openSceneDeleteModal) {
-            DELETE_SCENE_MODAL.open();
+            deleteSceneModal.open();
             openSceneDeleteModal = false;
         }
 
         if (openSceneRenameModal) {
-            RENAME_SCENE_MODAL.open();
+            renameSceneModal.open();
             openSceneRenameModal = false;
         }
 
-        RENAME_SCENE_MODAL.draw(name -> DirectorState.renameScene(currentSelectedSceneIdx, name));
+        renameSceneModal.draw(name -> DirectorClient.renameScene(currentSelectedSceneIdx, name));
 
         if (currentSelectedSceneIdx >= 0) {
             String deleteSceneTitle = "Are you sure you want to delete scene \"%s\" ?"
-                    .formatted(DirectorState.getSceneName(currentSelectedSceneIdx));
+                    .formatted(DirectorClient.getSceneName(currentSelectedSceneIdx));
 
-            DELETE_SCENE_MODAL.draw(deleteSceneTitle, confirm -> {
+            deleteSceneModal.draw(deleteSceneTitle, confirm -> {
                 if (!confirm) return;
 
-                DirectorState.deleteScene(currentSelectedSceneIdx);
-                DirectorState.currentScene = null;
-                DirectorState.currentTimeline = null;
+                DirectorClient.deleteScene(currentSelectedSceneIdx);
+                DirectorClient.currentScene = null;
+                DirectorClient.currentTimeline = null;
 
                 SceneWindow.reset();
-                SCENES_COMBO.setSelectedItemIdx(-1);
+                scenesCombo.setSelectedItemIdx(-1);
                 currentSelectedSceneIdx = -1;
             });
         }
 
-        CREATE_SCENE_MODAL.draw(name -> {
-            currentSelectedSceneIdx = DirectorState.createAndAddScene(name);
-            SCENES_COMBO.setSelectedItemIdx(currentSelectedSceneIdx);
-            DirectorState.setCurrentScene(currentSelectedSceneIdx);
+        createSceneModal.draw(name -> {
+            currentSelectedSceneIdx = DirectorClient.createAndAddScene(name);
+            scenesCombo.setSelectedItemIdx(currentSelectedSceneIdx);
+            DirectorClient.setCurrentScene(currentSelectedSceneIdx);
         });
+    }
+
+    private static void drawExportControl() {
+        ImGui.separatorText("Export settings");
+
+        ImGui.text("Export folder: %s".formatted(exportSettings.outputFolder.toString()));
+        if (ImGui.button("Select output folder...") && !folderDialog.isOpen())
+            folderDialog.open(exportSettings.outputFolder.toString());
+
+        String selectedOutputFolder = folderDialog.poll();
+        if (selectedOutputFolder != null)
+            exportSettings.outputFolder = Path.of(selectedOutputFolder);
+
+        ImGui.separatorText("Render");
+
+        if (ImGui.button("Render all scenes..."))
+            DirectorClient.renderAllScenes();
+    }
+
+    private static Path defaultExportFolder() {
+        return FabricLoader.getInstance().getGameDir()
+                .resolve(MovieData.ROOT_DIR_NAME)
+                .resolve("recordings");
     }
 }

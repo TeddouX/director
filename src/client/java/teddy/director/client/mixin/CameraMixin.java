@@ -11,7 +11,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import teddy.director.client.DirectorState;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.access.CameraAccess;
 import teddy.director.client.screen.Freecam;
 
@@ -45,7 +45,7 @@ public abstract class CameraMixin implements CameraAccess {
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void director$captureProjMat(CameraRenderState cameraState, float cameraEntityPartialTicks, CallbackInfo ci) {
-        if (!DirectorState.renderingUsingRenderCam) {
+        if (!DirectorClient.renderingUsingRenderCam) {
             Freecam.projMat = cameraState.projectionMatrix;
             Freecam.viewMat = cameraState.viewRotationMatrix;
         }

@@ -1,9 +1,14 @@
 package teddy.director.client.screen.window.timeline;
 
-import imgui.*;
-import imgui.flag.*;
+import imgui.ImDrawList;
+import imgui.ImGui;
+import imgui.ImGuiIO;
+import imgui.ImVec2;
+import imgui.flag.ImGuiCond;
+import imgui.flag.ImGuiKey;
+import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImString;
-import teddy.director.client.DirectorState;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.data.track.TrackRegistry;
 import teddy.director.client.playback.ScenePlaybackController;
 import teddy.director.client.utils.imgui.ImGuiColors;
@@ -33,23 +38,23 @@ public class TimelineWindow {
     public static void draw() {
         int windowFlags = 0;
 
-        if (DirectorState.currentTimeline != null)
+        if (DirectorClient.currentTimeline != null)
             windowFlags |= ImGuiWindowFlags.MenuBar;
 
         if (ImGui.begin("Timeline", null, windowFlags)) {
-            if (DirectorState.currentMovie == null) {
+            if (DirectorClient.currentMovie == null) {
                 ImGui.text("Please load a movie to edit a timeline");
                 ImGui.end();
                 return;
             }
 
-            if (DirectorState.currentScene == null) {
+            if (DirectorClient.currentScene == null) {
                 ImGui.text("Please select a scene to edit a timeline");
                 ImGui.end();
                 return;
             }
 
-            if (DirectorState.currentTimeline == null) {
+            if (DirectorClient.currentTimeline == null) {
                 ImGui.text("Please select a timeline to edit");
                 ImGui.end();
                 return;
@@ -167,7 +172,7 @@ public class TimelineWindow {
                 hasNotSelectedTrackType = currentSelectedTrackTypeIdx == -1;
 
                 if (!hasEmptyCreateTrackNameInput && !hasNotSelectedTrackType) {
-                    DirectorState.createAndAddTrack(
+                    DirectorClient.createAndAddTrack(
                             createTrackNameInput.get(),
                             TrackRegistry.getAllTrackTypeIDs().get(currentSelectedTrackTypeIdx)
                     );

@@ -8,7 +8,7 @@ import net.minecraft.client.model.Model;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
 import teddy.director.Director;
-import teddy.director.client.DirectorState;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.data.DummyData;
 import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.entity.rendering.ModelPartLookup;
@@ -117,7 +117,7 @@ public class DummyModelPartTrack extends AbstractTrack<DummyModelPartTrack.Keyfr
         float btnSize = ImGui.getFrameHeight();
         float padding = ImGui.getStyle().getWindowPaddingX();
 
-        Map<UUID, DummyData> allDummies = DirectorState.getAllDummies();
+        Map<UUID, DummyData> allDummies = DirectorClient.getAllDummies();
 
         ImGui.setNextItemWidth(-1);
         if (ImGui.beginCombo("##combo", "Add controlled dummy...")) {
@@ -164,7 +164,7 @@ public class DummyModelPartTrack extends AbstractTrack<DummyModelPartTrack.Keyfr
             int toRemove = -1;
             for (int i = 0; i < controlledDummies.size(); i++) {
                 UUID dummyUUID = controlledDummies.get(i);
-                DummyData dummyData = DirectorState.getDummy(dummyUUID);
+                DummyData dummyData = DirectorClient.getDummy(dummyUUID);
 
                 if (dummyData == null)
                     continue;
@@ -207,7 +207,7 @@ public class DummyModelPartTrack extends AbstractTrack<DummyModelPartTrack.Keyfr
 
     private EntityType<?> getDummyEntityType() {
         if (dummyEntityTypeId.isEmpty() && !controlledDummies.isEmpty())
-            dummyEntityTypeId = DirectorState.getDummy(controlledDummies.getFirst()).displayEntityID;
+            dummyEntityTypeId = DirectorClient.getDummy(controlledDummies.getFirst()).displayEntityID;
 
         if (dummyEntityType == null && !dummyEntityTypeId.isEmpty())
             dummyEntityType = Director.entityTypeFromStringId(dummyEntityTypeId);

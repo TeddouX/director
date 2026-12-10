@@ -7,7 +7,7 @@ import imgui.ImVec2;
 import imgui.flag.ImGuiStyleVar;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
-import teddy.director.client.DirectorState;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.rendering.RenderCamera;
 
 public class CameraControl {
@@ -29,7 +29,7 @@ public class CameraControl {
         if (ImGui.button("Open preview"))
             camPreviewWinOpen.set(true);
         else
-            DirectorState.renderCamera.active = false;
+            DirectorClient.renderCamera.active = false;
 
         drawCamPreview();
     }
@@ -44,7 +44,7 @@ public class CameraControl {
                 ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoScrollWithMouse
         );
 
-        RenderCamera renderCam = DirectorState.renderCamera;
+        RenderCamera renderCam = DirectorClient.renderCamera;
         renderCam.active = true;
 
         ImGuiTextureProvider tex = renderCam.getColorTex();

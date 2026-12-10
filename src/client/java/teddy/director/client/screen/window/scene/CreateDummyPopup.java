@@ -9,7 +9,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
-import teddy.director.client.DirectorState;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.utils.imgui.FilteredCombo;
 import teddy.director.client.utils.imgui.ImGuiColors;
 
@@ -56,7 +56,7 @@ public class CreateDummyPopup {
                 hasNotSelectedEntityType = selectedEntityType == null;
 
                 if (!hasEmptyNameErr && !hasNotSelectedEntityType) {
-                    DirectorState.createAndSummonDummy(dummyNameImString.get(), selectedEntityType);
+                    DirectorClient.createAndSummonDummy(dummyNameImString.get(), selectedEntityType);
 
                     reset();
                     ImGui.closeCurrentPopup();
