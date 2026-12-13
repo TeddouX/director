@@ -54,36 +54,15 @@ public class DummyModelPartTrack extends AbstractTrack<DummyModelPartTrack.Keyfr
 
     @Override
     public void update(long ms) {
-        if (getKeyframes().isEmpty())
-            return;
+        KeyframePair<Keyframe> keyframes = getKeyframesAround(ms);
+        if (keyframes == null) return;
 
-        KeyframePair keyframes = getKeyframesAround(ms);
-        Vec3 lerpedPos;
-        Vec3 lerpedRot;
+        Keyframe before = keyframes.before();
+        Keyframe after = keyframes.after();
 
-        Keyframe before = (Keyframe) keyframes.before();
-        Keyframe after = (Keyframe) keyframes.after();
-        if (before == null && after == null) {
-            return;
-        }
-        else if (after == null) {
-            lerpedPos = before.position;
-            lerpedRot = before.rotation;
-        }
-        else if (before == null) {
-            lerpedPos = after.position;
-            lerpedRot = after.rotation;
-        }
-        else {
-            long dBefAf = after.ms - before.ms;
-            long dBefTick = ms - before.ms;
-
-            float x = dBefAf == 0 ? 0f : (float) dBefTick / dBefAf;
-            x = Math.clamp(x, 0f, 1f);
-
-            lerpedPos = before.position.lerp(after.position, x);
-            lerpedRot = before.rotation.lerp(after.rotation, x);
-        }
+        float t = getLerpCoeff(keyframes, ms);
+        Vec3 lerpedPos = before.position.lerp(after.position, t);
+        Vec3 lerpedRot = before.rotation.lerp(after.rotation, t);
 
         for (UUID controlledDummyUUID : controlledDummies) {
             DummyEntity dummyEntity = ScenePlaybackController.dummyEntities.get(controlledDummyUUID);

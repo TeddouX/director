@@ -23,40 +23,16 @@ public class CameraPosTrack extends AbstractTrack<CameraPosTrack.Keyframe> {
 
     @Override
     public void update(long ms) {
-        KeyframePair keyframes = getKeyframesAround(ms);
-        Vec3 lerpedPos;
-        float lerpedYaw, lerpedPitch;
+        KeyframePair<Keyframe> keyframes = getKeyframesAround(ms);
+        if (keyframes == null) return;
 
-        Keyframe before = (Keyframe) keyframes.before();
-        Keyframe after = (Keyframe) keyframes.after();
-        if (before == null && after == null) {
-            return;
-        }
-        else if (after == null) {
-            lerpedPos = before.pos;
-            lerpedYaw = before.yaw;
-            lerpedPitch = before.pitch;
-        }
-        else if (before == null) {
-            lerpedPos = after.pos;
-            lerpedYaw = after.yaw;
-            lerpedPitch = after.pitch;
-        }
-        else {
-            long dBefAf = after.ms - before.ms;
-            long dBefTick = ms - before.ms;
+        Keyframe before = keyframes.before();
+        Keyframe after = keyframes.after();
 
-            float x = dBefAf == 0 ? 0f : (float) dBefTick / dBefAf;
-            x = Math.clamp(x, 0f, 1f);
-
-            lerpedPos = before.pos.lerp(after.pos, x);
-            lerpedYaw = Mth.lerp(x, before.yaw, after.yaw);
-            lerpedPitch = Mth.lerp(x, before.pitch, after.pitch);
-        }
-
-        DirectorClient.renderCamera.pos = lerpedPos;
-        DirectorClient.renderCamera.yaw = lerpedYaw;
-        DirectorClient.renderCamera.pitch = lerpedPitch;
+        float t = getLerpCoeff(keyframes, ms);
+        DirectorClient.renderCamera.pos = before.pos.lerp(after.pos, t);;
+        DirectorClient.renderCamera.yaw = Mth.lerp(t, before.yaw, after.yaw);
+        DirectorClient.renderCamera.pitch = Mth.lerp(t, before.pitch, after.pitch);
     }
 
     @Override

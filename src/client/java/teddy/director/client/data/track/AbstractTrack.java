@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
 import imgui.type.ImBoolean;
+import org.jspecify.annotations.Nullable;
 import teddy.director.client.utils.Named;
 
 import java.lang.reflect.ParameterizedType;
@@ -82,14 +83,31 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
             lastKeyframeMs = toMs;
     }
 
-    protected KeyframePair getKeyframesAround(long ms) {
+    protected @Nullable KeyframePair<T> getKeyframesAround(long ms) {
+        if (getKeyframes().isEmpty())
+            return null;
+
         Map.Entry<Long, T> lower  = getKeyframes().floorEntry(ms);
         Map.Entry<Long, T> higher = getKeyframes().ceilingEntry(ms);
 
-        return new KeyframePair(
-                lower == null ? null : lower.getValue(),
-                higher == null ? null : higher.getValue()
-        );
+        if (lower == null && higher == null)
+            return null;
+
+        if (lower == null) lower = higher;
+        if (higher == null) higher = lower;
+
+        return new KeyframePair<>(lower.getValue(), higher.getValue());
+    }
+
+    protected float getLerpCoeff(KeyframePair<T> keyframes, long curr) {
+        T before = keyframes.before();
+        T after = keyframes.after();
+
+        long dBefAf = after.ms - before.ms;
+        long dBefCurr = curr - before.ms;
+
+        float x = dBefAf == 0 ? 0f : (float) dBefCurr / dBefAf;
+        return Math.clamp(x, 0f, 1f);
     }
 
     public void openEditWindow() {
