@@ -106,7 +106,7 @@ public class SceneWindow {
         }
 
         Entity hoveredEntity = getHoveredDummyEntity();
-        if (hoveredEntity instanceof DummyEntity dummyEntity && !Freecam.active) {
+        if (hoveredEntity instanceof DummyEntity dummyEntity && !Freecam.active && !ImGui.getIO().getWantCaptureMouse()) {
             ImGuiRendering.drawBoundingBox(hoveredEntity.getBoundingBox(), ImGuiColors.BB_HOVERED);
 
             if (ImGui.isMouseDown(ImGuiMouseButton.Left)) {

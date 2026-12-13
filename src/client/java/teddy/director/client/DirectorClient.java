@@ -8,6 +8,7 @@ import imgui.ImVec2;
 import imgui.extension.imguizmo.ImGuizmo;
 import imgui.flag.ImGuiConfigFlags;
 import imgui.flag.ImGuiDockNodeFlags;
+import imgui.flag.ImGuiPopupFlags;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
@@ -134,6 +135,9 @@ public class DirectorClient implements ClientModInitializer {
 			ImGuizmo.setOrthographic(false);
 			ImGuizmo.setDrawList(ImGui.getBackgroundDrawList());
 			ImGuizmo.setRect(0, 0, size.x, size.y);
+
+			boolean popupOpen = ImGui.isPopupOpen("", ImGuiPopupFlags.AnyPopupId | ImGuiPopupFlags.AnyPopupLevel);
+			ImGuizmo.enable(!popupOpen);
 		});
 
 		RenderImGuiEventsFabric.POST.register(() -> {

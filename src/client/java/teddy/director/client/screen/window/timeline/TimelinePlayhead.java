@@ -45,7 +45,7 @@ public class TimelinePlayhead {
         boolean mouseIsInDraggableArea = TimelineWindow.mouseIsInRect(
                 TimelineWindow.tracks.startPosX, windowOrigin.y,
                 windowSize.x + windowOrigin.x, DRAGGABLE_AREA_HEIGHT + windowOrigin.y
-        );
+        ) && !ImGui.getIO().getWantCaptureMouse();
 
         if (ScenePlaybackController.playbackRunning()) {
             playheadMs = ScenePlaybackController.playbackCurrMilli();
