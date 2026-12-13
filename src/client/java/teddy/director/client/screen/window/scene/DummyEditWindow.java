@@ -107,6 +107,7 @@ public class DummyEditWindow {
         int idx = BuiltInRegistries.ENTITY_TYPE.getId(entityType);
 
         entityTypeCombo.setSelectedItemIdx(idx);
+        selectedEntityType = entityType;
     }
 
     private int drawEntityTypeCombo() {
