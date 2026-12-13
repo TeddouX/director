@@ -14,7 +14,6 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import teddy.director.client.entity.DummyEntity;
-import teddy.director.client.access.LivingEntityStateAccess;
 
 import java.util.Objects;
 
@@ -56,7 +55,7 @@ public class DummyEntityRenderer extends EntityRenderer<DummyEntity, DummyEntity
         state.delegateEntityType = target;
         state.animState = entity.animationState;
 
-        ((LivingEntityStateAccess) state.delegateState).director$setAnimState(entity.animationState);
+        ((Director$LivingEntityState) state.delegateState).director$setAnimState(entity.animationState);
     }
 
     @Override

@@ -10,7 +10,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector4f;
-import teddy.director.client.access.CameraAccess;
 import teddy.director.client.data.CameraData;
 
 import java.util.Optional;
@@ -38,7 +37,7 @@ public class RenderCamera {
     }
 
     public void updateMcCam(Minecraft mc) {
-        CameraAccess mcCam = (CameraAccess) mc.gameRenderer.mainCamera();
+        Director$Camera mcCam = (Director$Camera) mc.gameRenderer.mainCamera();
         mcCam.director$setRotation(yaw, pitch);
         mcCam.director$setPosition(pos);
         mcCam.director$overrideTransform();

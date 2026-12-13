@@ -1,7 +1,6 @@
 package teddy.director.client.entity.rendering;
 
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
@@ -11,6 +10,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntitySpawnRequest;
 import net.minecraft.world.entity.EntityType;
+import teddy.director.client.mixin.access.ModelPartAccessor;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -47,7 +47,7 @@ public class ModelPartLookup {
     }
 
     private static void walk(String prefix, ModelPart part, Map<String, ModelPart> out) {
-        part.children.forEach((name, child) -> {
+        ((ModelPartAccessor) (Object) part).director$getChildren().forEach((name, child) -> {
             String path = prefix.isEmpty() ? name : prefix + "/" + name;
             out.put(path, child);
             walk(path, child, out);

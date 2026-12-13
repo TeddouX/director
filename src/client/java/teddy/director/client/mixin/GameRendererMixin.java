@@ -6,10 +6,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.TextureFilteringMethod;
-import net.minecraft.client.renderer.GameRenderer;
-import net.minecraft.client.renderer.GlobalSettingsUniform;
-import net.minecraft.client.renderer.Lightmap;
-import net.minecraft.client.renderer.RenderBuffers;
+import net.minecraft.client.renderer.*;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.state.GameRenderState;
 import net.minecraft.client.renderer.state.WindowRenderState;
@@ -22,6 +19,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import teddy.director.client.DirectorClient;
+import teddy.director.client.mixin.access.SkyRendererAccessor;
 import teddy.director.client.playback.ScenePlaybackController;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.rendering.RenderClock;
@@ -62,7 +60,8 @@ public abstract class GameRendererMixin {
             director$shouldOverrideRenderTarget = true;
             DirectorClient.renderingUsingRenderCam = true;
 
-            minecraft.levelRenderer.skyRenderer.renderTarget = DirectorClient.renderCamera.getRenderTarget();
+            SkyRendererAccessor skyRenderer = (SkyRendererAccessor) minecraft.levelRenderer.skyRenderer();
+            skyRenderer.director$setRenderTarget(DirectorClient.renderCamera.getRenderTarget());
 
             try {
                 director$renderUsingRenderCamera(deltaTracker, renderCam);
@@ -73,7 +72,7 @@ public abstract class GameRendererMixin {
                 renderCam.fixRenderTargetAlpha();
             }
 
-            minecraft.levelRenderer.skyRenderer.renderTarget = mainRenderTarget();
+            skyRenderer.director$setRenderTarget(mainRenderTarget());
         }
 
         Freecam.update(minecraft);

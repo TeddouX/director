@@ -7,7 +7,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
-import teddy.director.client.access.LivingEntityStateAccess;
+import teddy.director.client.entity.rendering.Director$LivingEntityState;
 import teddy.director.client.entity.rendering.DummyEntityAnimationState;
 import teddy.director.client.entity.rendering.ModelPartLookup;
 
@@ -25,7 +25,7 @@ public abstract class ModelFeatureRendererMixin<S> {
     private void director$applyTransforms(Model<?> model, S state, Operation<Void> original) {
         original.call(model, state);
 
-        if (!(state instanceof LivingEntityStateAccess access))
+        if (!(state instanceof Director$LivingEntityState access))
             return;
 
         DummyEntityAnimationState animState = access.director$getAnimState();

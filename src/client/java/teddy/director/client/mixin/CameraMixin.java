@@ -12,11 +12,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import teddy.director.client.DirectorClient;
-import teddy.director.client.access.CameraAccess;
+import teddy.director.client.rendering.Director$Camera;
 import teddy.director.client.screen.Freecam;
 
 @Mixin(Camera.class)
-public abstract class CameraMixin implements CameraAccess {
+public abstract class CameraMixin implements Director$Camera {
     @Unique private boolean director$overrideTransform = false;
     @Unique private Vec3 director$pos = Vec3.ZERO;
     @Unique private float director$yaw = 0f, director$pitch = 0f;
