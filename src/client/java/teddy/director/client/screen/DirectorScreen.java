@@ -2,6 +2,8 @@ package teddy.director.client.screen;
 
 import com.mojang.blaze3d.platform.Window;
 import imgui.ImGui;
+import imgui.flag.ImGuiDockNodeFlags;
+import imgui.flag.ImGuiStyleVar;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
@@ -12,6 +14,7 @@ import teddy.director.client.DirectorClient;
 import teddy.director.client.screen.window.MovieWindow;
 import teddy.director.client.screen.window.scene.SceneWindow;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
+import teddy.director.client.utils.imgui.ImGuiColors;
 import teddy.director.client.utils.imgui.ImGuiRendering;
 
 public class DirectorScreen extends Screen {
@@ -64,11 +67,20 @@ public class DirectorScreen extends Screen {
 
         isMouseOverGUI = ImGui.getIO().getWantCaptureMouse();
 
-        ImGui.showDemoWindow(null);
+        ImGuiColors.windowsAlpha = ImGuiRendering.isUsingAnyGuizmo ? 50 : 255;
+        ImGui.pushStyleVar(ImGuiStyleVar.Alpha, ImGuiColors.windowsAlpha / 255f);
+
+        ImGuiRendering.isUsingAnyGuizmo = false;
+
+        ImGui.dockSpaceOverViewport(0, ImGui.getMainViewport(), ImGuiDockNodeFlags.PassthruCentralNode);
+
+        ImGui.showDemoWindow();
 
         MovieWindow.draw();
         SceneWindow.draw();
         TimelineWindow.draw();
+
+        ImGui.popStyleVar();
 
         uiBusyLastFrame = ImGui.isAnyItemActive()
                 || ImGui.isAnyItemHovered()

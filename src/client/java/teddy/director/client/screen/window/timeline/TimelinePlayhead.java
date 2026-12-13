@@ -8,6 +8,7 @@ import imgui.flag.ImGuiMouseButton;
 import imgui.flag.ImGuiMouseCursor;
 import teddy.director.client.playback.ScenePlaybackController;
 import teddy.director.client.screen.DirectorScreen;
+import teddy.director.client.utils.imgui.ImGuiColors;
 
 public class TimelinePlayhead {
     private static final int PLAYHEAD_COLOR = ImColor.rgba(255, 80, 80, 255);
@@ -76,7 +77,7 @@ public class TimelinePlayhead {
         dl.addLine(
                 playheadX, windowOrigin.y,
                 playheadX, TimelineWindow.tracks.endPosY,
-                PLAYHEAD_COLOR,
+                ImGuiColors.withAlpha(PLAYHEAD_COLOR),
                 PLAYHEAD_WIDTH
         );
 
@@ -84,7 +85,7 @@ public class TimelinePlayhead {
                 playheadX - 6, windowOrigin.y,
                 playheadX + 6, windowOrigin.y,
                 playheadX, windowOrigin.y + 10,
-                PLAYHEAD_COLOR
+                ImGuiColors.withAlpha(PLAYHEAD_COLOR)
         );
     }
 }

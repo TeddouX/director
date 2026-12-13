@@ -24,13 +24,12 @@ public class CameraControl {
     }
 
     public void draw() {
-        if (!ImGui.collapsingHeader("Camera##header"))
-            return;
-
-        if (ImGui.button("Open preview"))
-            camPreviewWinOpen.set(true);
-        else
-            DirectorClient.renderCamera.active = false;
+        if (ImGui.collapsingHeader("Camera##header")) {
+            if (ImGui.button("Open preview"))
+                camPreviewWinOpen.set(true);
+            else
+                DirectorClient.renderCamera.active = false;
+        }
 
         drawCamPreview();
     }

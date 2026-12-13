@@ -33,9 +33,6 @@ public class TimelinesControl {
 
         List<TimelineData> timelines = DirectorClient.currentScene.timelines;
 
-        if (ImGui.button("New timeline..."))
-            CREATE_TIMELINE_POPUP.open();
-
         if (DirectorClient.currentTimeline != null) {
             currentSelectedTimelineIdx = DirectorClient.currentTimelineIdx;
             TIMELINES_COMBO.setSelectedItemIdx(currentSelectedTimelineIdx);
@@ -64,6 +61,9 @@ public class TimelinesControl {
 
         if (selected >= 0)
             DirectorClient.setCurrentTimeline(selected);
+
+        if (ImGui.button("New timeline..."))
+            CREATE_TIMELINE_POPUP.open();
 
         if (openTimelineDeleteModal) {
             DELETE_TIMELINE_MODAL.open();

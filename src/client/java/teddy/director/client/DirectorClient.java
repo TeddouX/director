@@ -7,7 +7,6 @@ import imgui.ImGui;
 import imgui.ImVec2;
 import imgui.extension.imguizmo.ImGuizmo;
 import imgui.flag.ImGuiConfigFlags;
-import imgui.flag.ImGuiDockNodeFlags;
 import imgui.flag.ImGuiPopupFlags;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -35,7 +34,6 @@ import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.screen.DirectorScreen;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.utils.Named;
-import teddy.director.client.utils.imgui.ImGuiRendering;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -141,12 +139,7 @@ public class DirectorClient implements ClientModInitializer {
 			ImGuizmo.enable(!popupOpen);
 		});
 
-		RenderImGuiEventsFabric.POST.register(() -> {
-			ImGui.dockSpaceOverViewport(0, ImGui.getMainViewport(), ImGuiDockNodeFlags.PassthruCentralNode);
-
-			DirectorScreen.renderImGui();
-			ImGuiRendering.isUsingAnyGuizmo = false;
-		});
+		RenderImGuiEventsFabric.POST.register(DirectorScreen::renderImGui);
 	}
 
 	public static void resetData() {

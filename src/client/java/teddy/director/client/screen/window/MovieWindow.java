@@ -120,9 +120,6 @@ public class MovieWindow {
         if (!ImGui.collapsingHeader("Scenes##header"))
             return;
 
-        if (ImGui.button("New scene..."))
-            createSceneModal.open();
-
         int selected = scenesCombo.draw(
                 scenes.size(),
                 i -> scenes.get(i).name,
@@ -149,6 +146,9 @@ public class MovieWindow {
             SceneWindow.reset();
             DirectorClient.setCurrentScene(selected);
         }
+
+        if (ImGui.button("New scene..."))
+            createSceneModal.open();
 
         if (openSceneDeleteModal) {
             deleteSceneModal.open();

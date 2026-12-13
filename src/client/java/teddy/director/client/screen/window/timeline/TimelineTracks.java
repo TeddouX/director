@@ -107,7 +107,7 @@ public class TimelineTracks {
         dl.addLine(
                 windowOrigin.x, trackY,
                 windowOrigin.x + windowSize.x, trackY,
-                ImGuiColors.TRACKS_GRAY
+                ImGuiColors.withAlpha(ImGuiColors.TRACKS_GRAY)
         );
 
         List<AbstractTrack<?>> timelineTracks = DirectorClient.currentTimeline.tracks;
@@ -155,7 +155,7 @@ public class TimelineTracks {
         dl.addLine(
                 startPosX, windowOrigin.y + TimelinePlayhead.DRAGGABLE_AREA_HEIGHT,
                 startPosX, trackY,
-                ImGuiColors.TRACKS_GRAY
+                ImGuiColors.withAlpha(ImGuiColors.TRACKS_GRAY)
         );
     }
 
@@ -167,7 +167,7 @@ public class TimelineTracks {
         // Name text
         dl.addText(
                 windowOrigin.x + TRACK_NAME_PADDING, textPlaceY,
-                ImGuiColors.WHITE,
+                ImGuiColors.withAlpha(ImGuiColors.WHITE),
                 track.name
         );
 
@@ -176,7 +176,7 @@ public class TimelineTracks {
         dl.addLine(
                 windowOrigin.x, trackY,
                 windowOrigin.x + windowSize.x, trackY,
-                ImGuiColors.TRACKS_GRAY
+                ImGuiColors.withAlpha(ImGuiColors.TRACKS_GRAY)
         );
     }
 
@@ -214,7 +214,7 @@ public class TimelineTracks {
                     kfX, trackMiddle - KEYFRAME_HALF_HEIGHT, // top
                     kfX + KEYFRAME_HALF_WIDTH, trackMiddle,  // right
                     kfX, trackMiddle + KEYFRAME_HALF_HEIGHT, // bottom
-                    ImGuiColors.WHITE
+                    ImGuiColors.withAlpha(ImGuiColors.WHITE)
             );
 
             return true;
@@ -225,7 +225,7 @@ public class TimelineTracks {
                 kfX + KEYFRAME_HALF_WIDTH, trackMiddle,    // right
                 kfX, trackMiddle + KEYFRAME_HALF_HEIGHT,   // bottom
                 kfX - KEYFRAME_HALF_WIDTH, trackMiddle,    // left
-                ImGuiColors.WHITE
+                ImGuiColors.withAlpha(ImGuiColors.WHITE)
         );
 
         return true;
@@ -254,7 +254,7 @@ public class TimelineTracks {
                         kfX, trackMiddle - KEYFRAME_HALF_HEIGHT, // top
                         kfX + KEYFRAME_HALF_WIDTH, trackMiddle,  // right
                         kfX, trackMiddle + KEYFRAME_HALF_HEIGHT, // bottom
-                        ImGuiColors.WHITE,
+                        ImGuiColors.withAlpha(ImGuiColors.BB_SELECTED),
                         1f
                 );
             }
@@ -264,7 +264,7 @@ public class TimelineTracks {
                         kfX + KEYFRAME_HALF_WIDTH, trackMiddle,    // right
                         kfX, trackMiddle + KEYFRAME_HALF_HEIGHT,   // bottom
                         kfX - KEYFRAME_HALF_WIDTH, trackMiddle,    // left
-                        ImGuiColors.BB_SELECTED,
+                        ImGuiColors.withAlpha(ImGuiColors.BB_SELECTED),
                         1f
                 );
             }
@@ -299,7 +299,7 @@ public class TimelineTracks {
 
                 dl.addText(
                         drawX - (textDims.x / 2), windowOrigin.y + lineHeight - textDims.y - 5,
-                        ImGuiColors.TRACKS_GRAY,
+                        ImGuiColors.withAlpha(ImGuiColors.TRACKS_GRAY),
                         secondsString
                 );
             }
@@ -311,7 +311,7 @@ public class TimelineTracks {
             dl.addLine(
                     drawX, drawYBase,
                     drawX, drawYBase - lineHeight,
-                    ImGuiColors.TRACKS_GRAY
+                    ImGuiColors.withAlpha(ImGuiColors.TRACKS_GRAY)
             );
 
             numLines++;
