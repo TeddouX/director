@@ -67,10 +67,11 @@ public class DirectorScreen extends Screen {
 
         isMouseOverGUI = ImGui.getIO().getWantCaptureMouse();
 
-        ImGuiColors.windowsAlpha = ImGuiRendering.isUsingAnyGuizmo ? 50 : 255;
-        ImGui.pushStyleVar(ImGuiStyleVar.Alpha, ImGuiColors.windowsAlpha / 255f);
+        int alpha = ImGuiRendering.isUsingAnyGizmos ? 50 : 255;
+        ImGuiColors.setWindowsAlpha(alpha);
+        ImGui.pushStyleVar(ImGuiStyleVar.Alpha, alpha / 255f);
 
-        ImGuiRendering.isUsingAnyGuizmo = false;
+        ImGuiRendering.resetGizmos();
 
         ImGui.dockSpaceOverViewport(0, ImGui.getMainViewport(), ImGuiDockNodeFlags.PassthruCentralNode);
 
@@ -84,7 +85,7 @@ public class DirectorScreen extends Screen {
 
         uiBusyLastFrame = ImGui.isAnyItemActive()
                 || ImGui.isAnyItemHovered()
-                || ImGuiRendering.isUsingAnyGuizmo;
+                || ImGuiRendering.isUsingAnyGizmos;
     }
 
     @Override

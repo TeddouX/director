@@ -21,7 +21,8 @@ public class ImGuiRendering {
             {0,4},{1,5},{2,6},{3,7}    // verticals
     };
 
-    public static boolean isUsingAnyGuizmo = false;
+    public static boolean isUsingAnyGizmos = false;
+    private static int gizmoId = 0;
 
     public static void drawBoundingBox(AABB bb, int color) {
         Vec3[] c = new Vec3[8];
@@ -111,20 +112,57 @@ public class ImGuiRendering {
         );
     }
 
+    public static void resetGizmos() {
+        isUsingAnyGizmos = false;
+        gizmoId = 0;
+    }
+
     @Nullable
     public static Matrix4f drawRXRYTGizmos(float[] view, float[] proj, float[] model) {
-        ImGuizmo.setID(1);
+        ImGuizmo.setID(gizmoId++);
         ImGuizmo.manipulate(view, proj, Operation.TRANSLATE | Operation.ROTATE_Y, Mode.WORLD, model);
         boolean usedA = ImGuizmo.isUsing();
-        isUsingAnyGuizmo |= usedA;
+        isUsingAnyGizmos |= usedA;
 
-        ImGuizmo.setID(2);
+        ImGuizmo.setID(gizmoId++);
         ImGuizmo.manipulate(view, proj, Operation.ROTATE_X, Mode.LOCAL, model);
         boolean usedB = ImGuizmo.isUsing();
-        isUsingAnyGuizmo |= usedB;
+        isUsingAnyGizmos |= usedB;
 
         if (usedA || usedB)
             return new Matrix4f().set(model);
-        return null;
+        else
+            return null;
+    }
+
+    @Nullable
+    public static Matrix4f drawRXRYGizmos(float[] view, float[] proj, float[] model) {
+        ImGuizmo.setID(gizmoId++);
+        ImGuizmo.manipulate(view, proj, Operation.ROTATE_X, Mode.LOCAL, model);
+        boolean usedX = ImGuizmo.isUsing();
+        isUsingAnyGizmos |= usedX;
+
+        ImGuizmo.setID(gizmoId++);
+        ImGuizmo.manipulate(view, proj, Operation.ROTATE_Y, Mode.WORLD, model);
+        boolean usedY = ImGuizmo.isUsing();
+        isUsingAnyGizmos |= usedY;
+
+        if (usedX || usedY)
+            return new Matrix4f().set(model);
+        else
+            return null;
+    }
+
+    @Nullable
+    public static Matrix4f drawTGizmo(float[] view, float[] proj, float[] model) {
+        ImGuizmo.setID(gizmoId++);
+        ImGuizmo.manipulate(view, proj, Operation.TRANSLATE, Mode.WORLD, model);
+        boolean used = ImGuizmo.isUsing();
+        isUsingAnyGizmos |= used;
+
+        if (used)
+            return new Matrix4f().set(model);
+        else
+            return null;
     }
 }

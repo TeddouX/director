@@ -21,9 +21,15 @@ public class Vec3Input {
         value[2] = (float)val.z;
     }
 
-    public void draw(Consumer<Vec3> onChange) {
-        if (ImGui.dragFloat3(label, value, speed))
+    public boolean draw(Consumer<Vec3> onChange) {
+        if (ImGui.dragFloat3(label, value, speed)) {
             onChange.accept(getValue());
+
+            return true;
+        }
+        else {
+            return false;
+        }
     }
 
     public Vec3 getValue() {

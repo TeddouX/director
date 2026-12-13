@@ -1,4 +1,4 @@
-package teddy.director.client.playback;
+package teddy.director.client.rendering;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;

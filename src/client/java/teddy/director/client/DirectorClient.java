@@ -28,7 +28,7 @@ import teddy.director.client.data.track.AbstractTrack;
 import teddy.director.client.data.track.TrackRegistry;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.rendering.DummyEntityRenderer;
-import teddy.director.client.playback.ScenePlaybackController;
+import teddy.director.client.rendering.ScenePlaybackController;
 import teddy.director.client.rendering.Recorder;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.screen.DirectorScreen;
@@ -53,7 +53,7 @@ public class DirectorClient implements ClientModInitializer {
 	public static Recorder recorder = null;
 
 	public static MovieData currentMovie = null;
-	public static SceneData currentScene = null;
+	public static volatile SceneData currentScene = null;
 	public static TimelineData currentTimeline = null;
 	public static int currentTimelineIdx = -1;
 

@@ -9,7 +9,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.phys.Vec3;
 import teddy.director.client.data.DummyData;
-import teddy.director.client.playback.ScenePlaybackController;
+import teddy.director.client.rendering.ScenePlaybackController;
 import teddy.director.client.utils.imgui.FilteredCombo;
 import teddy.director.client.utils.imgui.ImGuiColors;
 

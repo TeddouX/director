@@ -13,7 +13,7 @@ import org.joml.Vector4f;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.DummyData;
 import teddy.director.client.entity.DummyEntity;
-import teddy.director.client.playback.ScenePlaybackController;
+import teddy.director.client.rendering.ScenePlaybackController;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.screen.window.timeline.TimelineWindow;

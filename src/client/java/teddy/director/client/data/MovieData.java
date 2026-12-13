@@ -48,7 +48,7 @@ public class MovieData extends Named {
 
     public UUID uuid;
     public List<SceneData> scenes = new ArrayList<>();
-    public Recorder.Settings recordingSettings = new Recorder.Settings(1920, 1080, 60, 3, defaultExportFolder());
+    public Recorder.Settings recordingSettings = new Recorder.Settings(defaultExportFolder());
 
     public MovieData() {
         super("");

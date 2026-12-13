@@ -11,7 +11,6 @@ import teddy.director.client.data.SceneData;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;
-import java.nio.file.Files;
 import java.nio.file.Path;
 
 public class Recorder {
@@ -21,8 +20,6 @@ public class Recorder {
 
     public Recorder(Settings settings) throws IOException {
         this.settings = settings;
-
-        Files.createDirectories(settings.outputFolderPath());
 
         readbacks = new GpuBuffer[settings.numBuffers];
         for (int i = 0; i < readbacks.length; i++) {
@@ -48,7 +45,8 @@ public class Recorder {
                 getOutputFile(scene),
                 settings.width, settings.height,
                 settings.fps,
-                settings.numBuffers
+                settings.numBuffers,
+                settings.debugLog
         );
 
         RenderClock.fps = settings.fps;
@@ -120,18 +118,15 @@ public class Recorder {
     }
 
     public static class Settings {
-        public int width, height;
-        public int fps;
-        public int numBuffers;
+        public int width = 1920, height = 1080;
+        public int fps = 60;
+        public int numBuffers = 3;
+        public boolean debugLog = false;
         public String outputFolder;
 
         public Settings() {}
 
-        public Settings(int width, int height, int fps, int numBuffers, String outputFolder) {
-            this.width = width;
-            this.height = height;
-            this.fps = fps;
-            this.numBuffers = numBuffers;
+        public Settings(String outputFolder) {
             this.outputFolder = outputFolder;
         }
 

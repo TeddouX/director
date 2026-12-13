@@ -125,6 +125,16 @@ public class Freecam {
                 .get(new float[16]);
     }
 
+    public static float[] getModelMat(float yaw, float pitch) {
+        return new Matrix4f()
+                .translation((float)(pos.x),
+                        (float)(pos.y),
+                        (float)(pos.z))
+                .rotateY((float)(Mth.PI - Math.toRadians(yaw)))
+                .rotateX((float) -Math.toRadians(pitch))
+                .get(new float[16]);
+    }
+
     public static boolean isInFront(Vec3 otherPos) {
         Vec3 dPos = otherPos.subtract(pos);
         double dot = dPos.dot(Freecam.forwards);

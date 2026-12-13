@@ -75,9 +75,9 @@ public class SceneData extends Named {
     public long getLastKeyframeMs() {
         long longest = 0;
         for (TimelineData timeline : timelines) {
-            long trackLast = timeline.getLastKeyframeMs();
-            if (trackLast > longest)
-                longest = trackLast;
+            long timelineLast = timeline.getLastKeyframeMs();
+            if (timelineLast > longest)
+                longest = timelineLast;
         }
         return longest;
     }

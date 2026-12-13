@@ -51,7 +51,8 @@ public class TrackRegistry {
 
     static {
         register(DummyModelPartTrack.TYPE_ID, DummyModelPartTrack::new);
-        register(CameraPosTrack.TYPE_ID, CameraPosTrack::new);
+        register(CameraPositionTrack.TYPE_ID, CameraPositionTrack::new);
+        register(CameraRotationTrack.TYPE_ID, CameraRotationTrack::new);
 
         registrationFinished();
     }

@@ -2,6 +2,7 @@ package teddy.director.client.screen.window;
 
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
+import imgui.type.ImBoolean;
 import imgui.type.ImInt;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.MovieData;
@@ -25,6 +26,7 @@ public class MovieWindow {
     private static final FolderDialog folderDialog = new FolderDialog("Select folder");
 
     private static final ImInt selectedExportFPS = new ImInt(60);
+    private static final ImBoolean selectedShouldLogFFmpeg = new ImBoolean(false);
 
     private static boolean saveError = false;
     private static boolean loadError = false;
@@ -207,6 +209,9 @@ public class MovieWindow {
             selectedExportFPS.set(Math.clamp(selectedExportFPS.get(), 1, 60));
 
         exportSettings.fps = selectedExportFPS.get();
+
+        ImGui.checkbox("Debug Logging", selectedShouldLogFFmpeg);
+        exportSettings.debugLog = selectedShouldLogFFmpeg.get();
 
         ImGui.separatorText("Render");
 

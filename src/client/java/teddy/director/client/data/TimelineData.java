@@ -77,9 +77,11 @@ public class TimelineData extends Named {
 
     public long getLastKeyframeMs() {
         long longest = 0;
-        for (AbstractTrack<?> track : tracks)
+        for (AbstractTrack<?> track : tracks) {
+            track.computeLastKeyframeMs();
             if (track.lastKeyframeMs > longest)
                 longest = track.lastKeyframeMs;
+        }
         return longest;
     }
 

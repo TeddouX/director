@@ -22,26 +22,33 @@ public class FFmpegEncoder {
     private volatile boolean closed;
     private final int bufferCount;
 
-    public FFmpegEncoder(Path output, int width, int height, int fps, int bufferCount) throws IOException {
+    public FFmpegEncoder(Path output, int width, int height, int fps, int bufferCount, boolean debugLog) throws IOException {
         if (width % 2 != 0 || height % 2 != 0)
             throw new IllegalArgumentException("H.264 needs even dimensions");
 
         List<String> cmd = List.of(
-                "ffmpeg", "-y",
+                "ffmpeg",
+                "-y",
+                "-hide_banner",
+                "-loglevel", debugLog ? "info" : "error",
                 "-f", "rawvideo", "-pix_fmt", "rgba",
                 "-s", width + "x" + height,
                 "-framerate", String.valueOf(fps),
                 "-i", "-",
                 "-vf", "vflip",
-                "-c:v", "libx264", "-preset", "fast", "-crf", "16",
+                "-c:v", "libx264",
+                "-preset", "fast",
+                "-crf", "16",
                 "-pix_fmt", "yuv420p",
                 "-movflags", "+faststart",
                 output.toString()
         );
 
         ProcessBuilder pb = new ProcessBuilder(cmd);
+        // Merge stderr into stdout
         pb.redirectErrorStream(true);
-        pb.redirectOutput(output.resolveSibling(output.getFileName() + ".log").toFile());
+        // Redirect the processe's stdout into our stdout
+        pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
 
         process = pb.start();
         ffmpegOut = Channels.newChannel(process.getOutputStream());

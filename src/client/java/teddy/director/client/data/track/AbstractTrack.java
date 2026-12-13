@@ -78,9 +78,14 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
 
         kf.ms = toMs;
         getKeyframes().put(toMs, kf);
+    }
 
-        if (toMs > lastKeyframeMs)
-            lastKeyframeMs = toMs;
+    public void computeLastKeyframeMs() {
+        long last = 0;
+        for (T kf : getKeyframes().values())
+            if (kf.ms > last)
+                last = kf.ms;
+        lastKeyframeMs = last;
     }
 
     protected @Nullable KeyframePair<T> getKeyframesAround(long ms) {
@@ -118,6 +123,6 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         return windowOpen.get();
     }
 
-    public abstract void drawEditWindow();
+    public void drawEditWindow() {}
 }
 

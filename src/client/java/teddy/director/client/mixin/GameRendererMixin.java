@@ -20,7 +20,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.mixin.access.SkyRendererAccessor;
-import teddy.director.client.playback.ScenePlaybackController;
+import teddy.director.client.rendering.ScenePlaybackController;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.rendering.RenderClock;
 import teddy.director.client.screen.DirectorScreen;
