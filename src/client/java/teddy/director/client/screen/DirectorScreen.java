@@ -12,11 +12,14 @@ import teddy.director.client.DirectorClient;
 import teddy.director.client.screen.window.MovieWindow;
 import teddy.director.client.screen.window.scene.SceneWindow;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
+import teddy.director.client.utils.imgui.ImGuiRendering;
 
 public class DirectorScreen extends Screen {
     private static boolean isInFreecam = false;
     private static boolean isMouseOverGUI = false;
     private double lastMouseX = 0, lastMouseY = 0;
+
+    public static boolean uiBusyLastFrame = false;
 
     public static boolean active = false;
 
@@ -66,6 +69,10 @@ public class DirectorScreen extends Screen {
         MovieWindow.draw();
         SceneWindow.draw();
         TimelineWindow.draw();
+
+        uiBusyLastFrame = ImGui.isAnyItemActive()
+                || ImGui.isAnyItemHovered()
+                || ImGuiRendering.isUsingAnyGuizmo;
     }
 
     @Override

@@ -35,6 +35,7 @@ import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.screen.DirectorScreen;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.utils.Named;
+import teddy.director.client.utils.imgui.ImGuiRendering;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -144,6 +145,7 @@ public class DirectorClient implements ClientModInitializer {
 			ImGui.dockSpaceOverViewport(0, ImGui.getMainViewport(), ImGuiDockNodeFlags.PassthruCentralNode);
 
 			DirectorScreen.renderImGui();
+			ImGuiRendering.isUsingAnyGuizmo = false;
 		});
 	}
 

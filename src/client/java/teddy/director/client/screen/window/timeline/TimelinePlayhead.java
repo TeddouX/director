@@ -7,6 +7,7 @@ import imgui.ImVec2;
 import imgui.flag.ImGuiMouseButton;
 import imgui.flag.ImGuiMouseCursor;
 import teddy.director.client.playback.ScenePlaybackController;
+import teddy.director.client.screen.DirectorScreen;
 
 public class TimelinePlayhead {
     private static final int PLAYHEAD_COLOR = ImColor.rgba(255, 80, 80, 255);
@@ -45,12 +46,14 @@ public class TimelinePlayhead {
         boolean mouseIsInDraggableArea = TimelineWindow.mouseIsInRect(
                 TimelineWindow.tracks.startPosX, windowOrigin.y,
                 windowSize.x + windowOrigin.x, DRAGGABLE_AREA_HEIGHT + windowOrigin.y
-        ) && !ImGui.getIO().getWantCaptureMouse();
+        );
+
+        boolean canDrag = !TimelineWindow.tracks.isMovingKf && !DirectorScreen.uiBusyLastFrame;
 
         if (ScenePlaybackController.playbackRunning()) {
             playheadMs = ScenePlaybackController.playbackCurrMilli();
         }
-        else if (isMovingPlayhead || mouseIsInDraggableArea && !TimelineWindow.tracks.isMovingKf) {
+        else if (isMovingPlayhead || (mouseIsInDraggableArea && canDrag)) {
             ImGui.setMouseCursor(ImGuiMouseCursor.ResizeEW);
 
             if (ImGui.isMouseDown(ImGuiMouseButton.Left)) {

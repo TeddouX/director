@@ -32,7 +32,6 @@ public class TimelineWindow {
     public static long scrollMs = 0;
     public static float zoomValue = 34;
 
-    public static boolean hovered = false;
     public static ImVec2 mousePos = new ImVec2();
 
     public static void draw() {
@@ -67,9 +66,6 @@ public class TimelineWindow {
             ImVec2 origin = ImGui.getCursorScreenPos();
             ImVec2 size = ImGui.getContentRegionAvail();
 
-            ImGui.setNextItemAllowOverlap();
-            ImGui.invisibleButton("##timeline", size);
-            hovered = ImGui.isItemHovered();
             mousePos = io.getMousePos();
 
             handleTimelineScrollAndZoom();
@@ -101,7 +97,8 @@ public class TimelineWindow {
                 if (ImGui.menuItem("Pause", "Ctrl+Space"))
                     ScenePlaybackController.pausePlayback();
 
-                if (ImGui.menuItem("Beginning", "Ctrl+Left Arrow"));
+                if (ImGui.menuItem("Beginning", "Ctrl+Left Arrow"))
+                    ScenePlaybackController.updateMilli(0);
 
                 ImGui.endMenu();
             }
@@ -121,7 +118,7 @@ public class TimelineWindow {
     }
 
     private static void handleTimelineScrollAndZoom() {
-        if (!hovered)
+        if (!ImGui.isWindowHovered())
             return;
 
         float mouseWheel = ImGui.getIO().getMouseWheel();

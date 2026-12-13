@@ -21,6 +21,8 @@ public class ImGuiRendering {
             {0,4},{1,5},{2,6},{3,7}    // verticals
     };
 
+    public static boolean isUsingAnyGuizmo = false;
+
     public static void drawBoundingBox(AABB bb, int color) {
         Vec3[] c = new Vec3[8];
         for (int i = 0; i < 8; i++) {
@@ -114,10 +116,12 @@ public class ImGuiRendering {
         ImGuizmo.setID(1);
         ImGuizmo.manipulate(view, proj, Operation.TRANSLATE | Operation.ROTATE_Y, Mode.WORLD, model);
         boolean usedA = ImGuizmo.isUsing();
+        isUsingAnyGuizmo |= usedA;
 
         ImGuizmo.setID(2);
         ImGuizmo.manipulate(view, proj, Operation.ROTATE_X, Mode.LOCAL, model);
         boolean usedB = ImGuizmo.isUsing();
+        isUsingAnyGuizmo |= usedB;
 
         if (usedA || usedB)
             return new Matrix4f().set(model);

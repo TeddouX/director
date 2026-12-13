@@ -7,6 +7,7 @@ import imgui.flag.ImGuiMouseButton;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.track.AbstractKeyframe;
 import teddy.director.client.data.track.AbstractTrack;
+import teddy.director.client.screen.DirectorScreen;
 import teddy.director.client.utils.imgui.ConfirmModal;
 import teddy.director.client.utils.imgui.ImGuiColors;
 import teddy.director.client.utils.imgui.NameInputModal;
@@ -133,12 +134,14 @@ public class TimelineTracks {
 
             for (AbstractKeyframe kf : track.getKeyframes().values()) {
                 float kfX = TimelineWindow.msToX(kf.ms);
-                drawKeyframe(kfX, trackY, dl, windowOrigin, windowSize);
+                boolean visible = drawKeyframe(kfX, trackY, dl, windowOrigin, windowSize);
 
-                long kfMs = handleKeyframeSelectAndDrag(kf, kfX, trackY, dl);
-                if (kfMs >= 0) {
-                    newMs = kfMs;
-                    oldMs = kf.ms;
+                if (visible) {
+                    long kfMs = handleKeyframeSelectAndDrag(kf, kfX, trackY, dl);
+                    if (kfMs >= 0) {
+                        newMs = kfMs;
+                        oldMs = kf.ms;
+                    }
                 }
             }
 
@@ -200,11 +203,23 @@ public class TimelineTracks {
         }
     }
 
-    private void drawKeyframe(float kfX, float trackY, ImDrawList dl, ImVec2 windowOrigin, ImVec2 windowSize) {
-        if (kfX <= startPosX || kfX > windowOrigin.x + windowSize.x)
-            return;
+    private boolean drawKeyframe(float kfX, float trackY, ImDrawList dl, ImVec2 windowOrigin, ImVec2 windowSize) {
+        if (kfX < startPosX || kfX > windowOrigin.x + windowSize.x)
+            return false;
 
         float trackMiddle = trackY + TRACK_HEIGHT / 2;
+        // The keyframe is at the beginning of the track
+        if (kfX == startPosX) {
+            dl.addTriangleFilled(
+                    kfX, trackMiddle - KEYFRAME_HALF_HEIGHT, // top
+                    kfX + KEYFRAME_HALF_WIDTH, trackMiddle,  // right
+                    kfX, trackMiddle + KEYFRAME_HALF_HEIGHT, // bottom
+                    ImGuiColors.WHITE
+            );
+
+            return true;
+        }
+
         dl.addQuadFilled(
                 kfX, trackMiddle - KEYFRAME_HALF_HEIGHT,   // top
                 kfX + KEYFRAME_HALF_WIDTH, trackMiddle,    // right
@@ -212,6 +227,8 @@ public class TimelineTracks {
                 kfX - KEYFRAME_HALF_WIDTH, trackMiddle,    // left
                 ImGuiColors.WHITE
         );
+
+        return true;
     }
 
     private long handleKeyframeSelectAndDrag(AbstractKeyframe kf, float kfX, float trackY, ImDrawList dl) {
@@ -223,25 +240,36 @@ public class TimelineTracks {
         if (isMovingKf && !ImGui.isMouseDown(ImGuiMouseButton.Left))
             isMovingKf = false;
 
-        if (isMouseOverKf && ImGui.isMouseDown(ImGuiMouseButton.Left) && !isMovingKf && !TimelineWindow.playhead.isMovingPlayhead) {
+        boolean canDrag = !TimelineWindow.playhead.isMovingPlayhead && !DirectorScreen.uiBusyLastFrame;
+        if (isMouseOverKf && ImGui.isMouseDown(ImGuiMouseButton.Left) && !isMovingKf && canDrag) {
             selectedKeyframe = kf;
             isMovingKf = true;
         }
 
         if (isMovingKf && selectedKeyframe == kf) {
-            long newMs = TimelineWindow.xToMs(TimelineWindow.mousePos.x);
-
             float trackMiddle = trackY + TRACK_HEIGHT / 2;
-            dl.addQuad(
-                    kfX, trackMiddle - KEYFRAME_HALF_HEIGHT,   // top
-                    kfX + KEYFRAME_HALF_WIDTH, trackMiddle,    // right
-                    kfX, trackMiddle + KEYFRAME_HALF_HEIGHT,   // bottom
-                    kfX - KEYFRAME_HALF_WIDTH, trackMiddle,    // left
-                    ImGuiColors.BB_SELECTED,
-                    1f
-            );
 
-            return newMs;
+            if (kfX == startPosX) {
+                dl.addTriangle(
+                        kfX, trackMiddle - KEYFRAME_HALF_HEIGHT, // top
+                        kfX + KEYFRAME_HALF_WIDTH, trackMiddle,  // right
+                        kfX, trackMiddle + KEYFRAME_HALF_HEIGHT, // bottom
+                        ImGuiColors.WHITE,
+                        1f
+                );
+            }
+            else {
+                dl.addQuad(
+                        kfX, trackMiddle - KEYFRAME_HALF_HEIGHT,   // top
+                        kfX + KEYFRAME_HALF_WIDTH, trackMiddle,    // right
+                        kfX, trackMiddle + KEYFRAME_HALF_HEIGHT,   // bottom
+                        kfX - KEYFRAME_HALF_WIDTH, trackMiddle,    // left
+                        ImGuiColors.BB_SELECTED,
+                        1f
+                );
+            }
+
+            return TimelineWindow.xToMs(TimelineWindow.mousePos.x);
         }
 
         return -1;
