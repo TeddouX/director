@@ -1,19 +1,19 @@
 package teddy.director.client.entity.rendering;
 
+import com.mojang.authlib.GameProfile;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntitySpawnReason;
-import net.minecraft.world.entity.EntitySpawnRequest;
-import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.*;
 import teddy.director.client.mixin.access.ModelPartAccessor;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.UUID;
 import java.util.WeakHashMap;
 
 public class ModelPartLookup {
@@ -35,9 +35,16 @@ public class ModelPartLookup {
             if (mc.level == null) return null;
 
             EntityRenderDispatcher dispatcher = mc.getEntityRenderDispatcher();
-            Entity entity = entityType.create(mc.level, new EntitySpawnRequest(EntitySpawnReason.LOAD, true));
-            if (entity == null) return null;
 
+            Entity entity;
+            // The player is registered with EntityType.Builder.createNothing so we can't spawn it
+            if (entityType == EntityTypes.PLAYER)
+                entity = new RemotePlayer(mc.level, new GameProfile(UUID.randomUUID(), "TempPlayer"));
+            else
+                entity = entityType.create(mc.level, new EntitySpawnRequest(EntitySpawnReason.LOAD, true));
+
+            if (entity == null) return null;
+                
             EntityRenderer<?, ?> renderer = dispatcher.getRenderer(entity);
             if (renderer instanceof LivingEntityRenderer<?, ?, ?> living)
                 return living.getModel();

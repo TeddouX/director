@@ -12,7 +12,6 @@ public class RenderClock {
     public static void start() {
         baseMs = Util.getMillis() + offset;
         frame = 0;
-        fps = fps;
         active = true;
     }
 

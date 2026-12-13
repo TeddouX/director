@@ -79,7 +79,8 @@ public class SceneWindow {
     }
 
     private static void drawDummiesControl() {
-        ImGui.separatorText("Dummies");
+        if (!ImGui.collapsingHeader("Dummies##header"))
+            return;
 
         if (ImGui.button("Create dummy..."))
             createDummyPopup.open();

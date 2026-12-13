@@ -92,7 +92,7 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         );
     }
 
-    public void showEditWindow() {
+    public void openEditWindow() {
         windowOpen.set(true);
     }
 

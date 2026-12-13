@@ -13,6 +13,7 @@ import teddy.director.client.data.DummyData;
 import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.entity.rendering.ModelPartLookup;
 import teddy.director.client.playback.ScenePlaybackController;
+import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.Vec3Input;
 
 import java.lang.reflect.Type;
@@ -191,8 +192,8 @@ public class DummyModelPartTrack extends AbstractTrack<DummyModelPartTrack.Keyfr
 
         EntityType<?> entityType = getDummyEntityType();
         if (entityType != null) {
-            Model<?> dummyModel = ModelPartLookup.getEntityModel(entityType);
             if (ImGui.beginCombo("Model part", dummyModelPart.isEmpty() ? "Select a model part..." : dummyModelPart)) {
+                Model<?> dummyModel = ModelPartLookup.getEntityModel(entityType);
                 for (String modelPart : ModelPartLookup.get(dummyModel).keySet()) {
                     if (ImGui.selectable(modelPart, dummyModelPart.equals(modelPart)))
                         dummyModelPart = modelPart;
@@ -235,6 +236,8 @@ public class DummyModelPartTrack extends AbstractTrack<DummyModelPartTrack.Keyfr
 
             posInput.draw(pos -> position = pos);
             rotInput.draw(rot -> rotation = rot);
+
+            track.update(TimelineWindow.playhead.getMs());
         }
     }
 }

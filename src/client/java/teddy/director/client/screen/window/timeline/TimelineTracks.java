@@ -22,6 +22,7 @@ public class TimelineTracks {
     private static final float MS_LINE_HEIGHT = 6;
     private static final float SECOND_LINE_HEIGHT = 10;
 
+    private String deleteTrackTitle = "";
     private final ConfirmModal deleteTrackModal = new ConfirmModal("Delete Track");
     private final NameInputModal renameTrackModal = new NameInputModal("Rename Track");
 
@@ -49,13 +50,8 @@ public class TimelineTracks {
 
         if (trackNameRightClickMenuIdx >= 0)  {
             AbstractTrack<?> rightClickMenuTrack = DirectorClient.getTrack(trackNameRightClickMenuIdx);
-            if (rightClickMenuTrack.isEditWindowOpen())
-                rightClickMenuTrack.drawEditWindow();
-            else
-                trackNameRightClickMenuIdx = -1;
+            rightClickMenuTrack.drawEditWindow();
         }
-
-        renameTrackModal.draw(name -> DirectorClient.renameTrack(trackNameRightClickMenuIdx, name));
 
         if (ImGui.beginPopup("track_right_click_menu")) {
             if (ImGui.selectable("Add keyframe"))
@@ -70,16 +66,21 @@ public class TimelineTracks {
         boolean openRenameTrackModal = false;
         if (ImGui.beginPopup("track_name_right_click_menu")) {
             if (ImGui.selectable("Edit")) {
-                AbstractTrack<?> track = DirectorClient.currentTimeline.tracks.get(trackNameRightClickMenuIdx);
-                track.showEditWindow();
+                AbstractTrack<?> track = DirectorClient.getTrack(trackNameRightClickMenuIdx);
+                track.openEditWindow();
             }
 
             ImGui.separator();
 
             if (ImGui.selectable("Rename"))
                 openRenameTrackModal = true;
-            else if (ImGui.selectable("Delete"))
+            else if (ImGui.selectable("Delete")) {
+                deleteTrackTitle =
+                        "Are you sure you want to delete track \"%s\" ?"
+                        .formatted(DirectorClient.getTrackName(trackNameRightClickMenuIdx));
+
                 openDeleteTrackModal = true;
+            }
 
             ImGui.endPopup();
         }
@@ -87,18 +88,15 @@ public class TimelineTracks {
         if (openRenameTrackModal) renameTrackModal.open();
         if (openDeleteTrackModal) deleteTrackModal.open();
 
-        if (trackNameRightClickMenuIdx != -1) {
-            String deleteTrackTitle = "Are you sure you want to delete track \"%s\" ?"
-                    .formatted(DirectorClient.getTrackName(trackNameRightClickMenuIdx));
+        deleteTrackModal.draw(deleteTrackTitle, confirmed -> {
+            if (!confirmed)
+                return;
 
-            deleteTrackModal.draw(deleteTrackTitle, confirmed -> {
-                if (!confirmed)
-                    return;
+            DirectorClient.deleteTrack(trackNameRightClickMenuIdx);
+            deleteTrackTitle = null;
+        });
 
-                DirectorClient.deleteTrack(trackNameRightClickMenuIdx);
-                trackNameRightClickMenuIdx = -1;
-            });
-        }
+        renameTrackModal.draw(name -> DirectorClient.renameTrack(trackNameRightClickMenuIdx, name));
     }
 
     private void drawTracks(ImDrawList dl, ImVec2 windowOrigin, ImVec2 windowSize) {

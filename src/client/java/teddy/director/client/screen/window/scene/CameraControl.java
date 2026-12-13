@@ -24,7 +24,8 @@ public class CameraControl {
     }
 
     public void draw() {
-        ImGui.separatorText("Camera");
+        if (!ImGui.collapsingHeader("Camera##header"))
+            return;
 
         if (ImGui.button("Open preview"))
             camPreviewWinOpen.set(true);

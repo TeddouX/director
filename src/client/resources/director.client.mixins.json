@@ -3,6 +3,8 @@
   "package": "teddy.director.client.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "access.ModelPartAccessor",
+    "access.SkyRendererAccessor",
     "CameraMixin",
     "ClientPacketListenerMixin",
     "DeltaTrackerMixin",

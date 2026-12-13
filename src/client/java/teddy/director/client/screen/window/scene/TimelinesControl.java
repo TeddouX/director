@@ -28,7 +28,8 @@ public class TimelinesControl {
     }
 
     public void draw() {
-        ImGui.separatorText("Timelines");
+        if (!ImGui.collapsingHeader("Timelines##header"))
+            return;
 
         List<TimelineData> timelines = DirectorClient.currentScene.timelines;
 

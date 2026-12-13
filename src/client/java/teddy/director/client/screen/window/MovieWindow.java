@@ -117,7 +117,8 @@ public class MovieWindow {
     private static void drawSceneControl() {
         List<SceneData> scenes = DirectorClient.currentMovie.scenes;
 
-        ImGui.separatorText("Scene");
+        if (!ImGui.collapsingHeader("Scenes##header"))
+            return;
 
         if (ImGui.button("New scene..."))
             createSceneModal.open();
@@ -186,7 +187,8 @@ public class MovieWindow {
     }
 
     private static void drawExportControl() {
-        ImGui.separatorText("Export settings");
+        if (!ImGui.collapsingHeader("Export##header"))
+            return;
 
         Recorder.Settings exportSettings = DirectorClient.currentMovie.recordingSettings;
 

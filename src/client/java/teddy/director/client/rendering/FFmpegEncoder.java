@@ -10,7 +10,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
 
-public final class FFmpegEncoder {
+public class FFmpegEncoder {
     private static final Slot STOP_SLOT = new Slot(-1, ByteBuffer.allocate(0));
 
     private final Process process;
@@ -21,7 +21,6 @@ public final class FFmpegEncoder {
     private volatile Throwable writerThreadError;
     private volatile boolean closed;
     private final int bufferCount;
-
 
     public FFmpegEncoder(Path output, int width, int height, int fps, int bufferCount) throws IOException {
         if (width % 2 != 0 || height % 2 != 0)
