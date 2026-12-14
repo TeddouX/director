@@ -2,6 +2,9 @@ package teddy.director.client.utils.imgui;
 
 import imgui.ImColor;
 
+import java.awt.*;
+import java.util.concurrent.ThreadLocalRandom;
+
 public class ImGuiColors {
     public static final int ERROR_TEXT = ImColor.rgba(245, 13, 13, 255);
     public static final int WHITE = ImColor.rgba(255, 255, 255, 255);
@@ -17,5 +20,11 @@ public class ImGuiColors {
 
     public static void setWindowsAlpha(int windowsAlpha) {
         ImGuiColors.windowsAlpha = windowsAlpha;
+    }
+
+    public static int randomLightColor() {
+        float h = ThreadLocalRandom.current().nextFloat();
+        float s = 0.6f + ThreadLocalRandom.current().nextFloat() * 0.4f; // 0.6 to 1.0
+        return Color.HSBtoRGB(h, s, 1.0f);
     }
 }

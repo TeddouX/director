@@ -95,6 +95,7 @@ public class TimelineTracks {
 
             DirectorClient.deleteTrack(trackNameRightClickMenuIdx);
             deleteTrackTitle = null;
+            trackNameRightClickMenuIdx = -1;
         });
 
         renameTrackModal.draw(name -> DirectorClient.renameTrack(trackNameRightClickMenuIdx, name));
@@ -134,7 +135,7 @@ public class TimelineTracks {
 
             for (AbstractKeyframe kf : track.getKeyframes().values()) {
                 float kfX = TimelineWindow.msToX(kf.ms);
-                boolean visible = drawKeyframe(kfX, trackY, dl, windowOrigin, windowSize);
+                boolean visible = drawKeyframe(kfX, trackY, track.getKeyframeColor(), dl, windowOrigin, windowSize);
 
                 if (visible) {
                     long kfMs = handleKeyframeSelectAndDrag(kf, kfX, trackY, dl);
@@ -203,7 +204,7 @@ public class TimelineTracks {
         }
     }
 
-    private boolean drawKeyframe(float kfX, float trackY, ImDrawList dl, ImVec2 windowOrigin, ImVec2 windowSize) {
+    private boolean drawKeyframe(float kfX, float trackY, int color, ImDrawList dl, ImVec2 windowOrigin, ImVec2 windowSize) {
         if (kfX < startPosX || kfX > windowOrigin.x + windowSize.x)
             return false;
 
@@ -214,7 +215,7 @@ public class TimelineTracks {
                     kfX, trackMiddle - KEYFRAME_HALF_HEIGHT, // top
                     kfX + KEYFRAME_HALF_WIDTH, trackMiddle,  // right
                     kfX, trackMiddle + KEYFRAME_HALF_HEIGHT, // bottom
-                    ImGuiColors.withAlpha(ImGuiColors.WHITE)
+                    ImGuiColors.withAlpha(color)
             );
 
             return true;
@@ -225,7 +226,7 @@ public class TimelineTracks {
                 kfX + KEYFRAME_HALF_WIDTH, trackMiddle,    // right
                 kfX, trackMiddle + KEYFRAME_HALF_HEIGHT,   // bottom
                 kfX - KEYFRAME_HALF_WIDTH, trackMiddle,    // left
-                ImGuiColors.withAlpha(ImGuiColors.WHITE)
+                ImGuiColors.withAlpha(color)
         );
 
         return true;

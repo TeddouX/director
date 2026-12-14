@@ -2,6 +2,7 @@ package teddy.director.client.data.track;
 
 import com.google.common.reflect.TypeToken;
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import imgui.ImGui;
 import net.minecraft.client.model.Model;
@@ -35,22 +36,15 @@ public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> ex
 
         Type dummyUUIDsTy = new TypeToken<List<UUID>>(){}.getType();
 
-        this.controlledDummies = gson.fromJson(obj.get("controlled_dummies"), dummyUUIDsTy);
-        this.dummyEntityTypeId = obj.get("controlled_entity_type").getAsString();
-        this.dummyModelPart = obj.get("controlled_model_part").getAsString();
+        JsonElement controlledDummiesElem = obj.get("controlled_dummies");
+        if (controlledDummiesElem != null)
+            this.controlledDummies = gson.fromJson(controlledDummiesElem, dummyUUIDsTy);
+        this.dummyEntityTypeId = obj.has("controlled_entity_type") ? obj.get("controlled_entity_type").getAsString() : "";
+        this.dummyModelPart = obj.has("controlled_model_part") ? obj.get("controlled_model_part").getAsString() : "";
     }
 
     @Override
-    public void drawEditWindow() {
-        if (!windowOpen.get())
-            return;
-
-        ImGui.begin("Edit Track: \"%s\"###%s".formatted(name, uuid.toString()), windowOpen);
-
-        ImGui.separatorText("Track Info");
-        ImGui.text("Name: %s".formatted(name));
-        ImGui.text("UUID: %s".formatted(uuid.toString()));
-
+    public void drawEditWindowContents() {
         ImGui.separatorText("Controlled Dummies");
 
         if (!controlledDummies.isEmpty())
@@ -143,8 +137,6 @@ public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> ex
                 ImGui.endCombo();
             }
         }
-
-        ImGui.end();
     }
 
     private EntityType<?> getDummyEntityType() {

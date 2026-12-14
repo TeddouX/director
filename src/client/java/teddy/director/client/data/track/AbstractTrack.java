@@ -1,11 +1,16 @@
 package teddy.director.client.data.track;
 
 import com.google.gson.Gson;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.reflect.TypeToken;
+import imgui.ImGui;
+import imgui.ImVec4;
 import imgui.type.ImBoolean;
+import imgui.type.ImString;
 import org.jspecify.annotations.Nullable;
 import teddy.director.client.utils.Named;
+import teddy.director.client.utils.imgui.ImGuiColors;
 
 import java.lang.reflect.ParameterizedType;
 import java.lang.reflect.Type;
@@ -14,11 +19,14 @@ import java.util.TreeMap;
 import java.util.UUID;
 
 public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
-    public ImBoolean windowOpen = new ImBoolean(false);
-    public UUID uuid;
-    public long lastKeyframeMs = 0;
+    private int keyframeColor = ImGuiColors.randomLightColor();
+    private UUID uuid = UUID.randomUUID();
+    private long lastKeyframeMs = 0;
+    private final ImBoolean windowOpen = new ImBoolean(false);
 
     private TreeMap<Long, T> keyframes = new TreeMap<>();
+
+    private final ImString trackNameImString = new ImString();
 
     public AbstractTrack() {
         super("");
@@ -30,23 +38,28 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         obj.addProperty("uuid", uuid.toString());
         obj.addProperty("name", name);
         obj.addProperty("last_kf_ms", lastKeyframeMs);
+        obj.addProperty("kf_color", keyframeColor);
         obj.add("keyframes", gson.toJsonTree(keyframes));
     }
 
     public void load(JsonObject obj, Gson gson) {
-        this.uuid = UUID.fromString(obj.get("uuid").getAsString());
-        this.name = obj.get("name").getAsString();
-        this.lastKeyframeMs = obj.get("last_kf_ms").getAsLong();
+        this.uuid = obj.has("uuid") ? UUID.fromString(obj.get("uuid").getAsString()) : UUID.randomUUID();
+        this.name = obj.has("name") ? obj.get("name").getAsString() : "Unnamed Track";
+        this.lastKeyframeMs = obj.has("last_kf_ms") ? obj.get("last_kf_ms").getAsLong() : 0;
+        this.keyframeColor = obj.has("kf_color") ? obj.get("kf_color").getAsInt() : 0xFFFFFFFF;
 
         Type kfClass = ((ParameterizedType) getClass().getGenericSuperclass()).getActualTypeArguments()[0];
         Type keyframesTy = TypeToken
                 .getParameterized(TreeMap.class, Long.class, kfClass)
                 .getType();
 
-        this.keyframes = gson.fromJson(obj.get("keyframes"), keyframesTy);
-        for (T kf : keyframes.values()) {
-            kf.setParentTrack(this);
-            kf.updateInputs();
+        JsonElement kfElement = obj.get("keyframes");
+        if (kfElement != null) {
+            this.keyframes = gson.fromJson(kfElement, keyframesTy);
+            for (T kf : keyframes.values()) {
+                kf.setParentTrack(this);
+                kf.updateInputs();
+            }
         }
     }
 
@@ -54,7 +67,7 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
 
     public abstract T createKeyframe(long ms);
 
-    public void addKeyframe(long ms, T kf) {
+    public final void addKeyframe(long ms, T kf) {
         getKeyframes().put(ms, kf);
         kf.setParentTrack(this);
 
@@ -66,7 +79,7 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         return keyframes;
     }
 
-    public void moveKeyframe(long fromMs, long toMs) {
+    public final void moveKeyframe(long fromMs, long toMs) {
         if (fromMs == toMs) return;
 
         T kf = getKeyframes().remove(fromMs);
@@ -82,7 +95,7 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         getKeyframes().put(toMs, kf);
     }
 
-    public void computeLastKeyframeMs() {
+    public final void computeLastKeyframeMs() {
         long last = 0;
         for (T kf : getKeyframes().values())
             if (kf.ms > last)
@@ -90,7 +103,7 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         lastKeyframeMs = last;
     }
 
-    protected @Nullable KeyframePair<T> getKeyframesAround(long ms) {
+    protected final @Nullable KeyframePair<T> getKeyframesAround(long ms) {
         if (getKeyframes().isEmpty())
             return null;
 
@@ -106,7 +119,7 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         return new KeyframePair<>(lower.getValue(), higher.getValue());
     }
 
-    protected float getLerpCoeff(KeyframePair<T> keyframes, long curr) {
+    protected final float getLerpCoeff(KeyframePair<T> keyframes, long curr) {
         T before = keyframes.before();
         T after = keyframes.after();
 
@@ -119,12 +132,49 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
 
     public void openEditWindow() {
         windowOpen.set(true);
+        trackNameImString.set(name);
     }
 
     public boolean isEditWindowOpen() {
         return windowOpen.get();
     }
 
-    public void drawEditWindow() {}
+    public final void drawEditWindow() {
+        if (!windowOpen.get()) return;
+
+        ImGui.begin("Edit Track: \"%s\"###%s".formatted(name, uuid.toString()), windowOpen);
+
+        ImGui.separatorText("Track Info");
+        ImGui.inputText("Name", trackNameImString);
+        name = trackNameImString.get();
+
+        ImGui.text("Type: %s".formatted(getTypeID()));
+        ImGui.text("UUID: %s".formatted(uuid.toString()));
+
+        ImGui.separatorText("Keyframes");
+
+        ImVec4 colVec = ImGui.colorConvertU32ToFloat4(keyframeColor);
+        float[] colFloats = new float[]{ colVec.x, colVec.y, colVec.z };
+        ImGui.colorEdit3("Keyframe color", colFloats);
+        keyframeColor = ImGui.colorConvertFloat4ToU32(colFloats[0], colFloats[1], colFloats[2], 1);
+
+        drawEditWindowContents();
+
+        ImGui.end();
+    }
+
+    public void drawEditWindowContents() {}
+
+    public int getKeyframeColor() {
+        return keyframeColor;
+    }
+
+    public long getLastKeyframeMs() {
+        return lastKeyframeMs;
+    }
+
+    public UUID getUUID() {
+        return uuid;
+    }
 }
 

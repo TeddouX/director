@@ -42,9 +42,9 @@ public class TimelineData extends Named {
         saveData.uuid = uuid;
 
         for (AbstractTrack<?> track : tracks) {
-            saveData.trackUUIDs.add(track.uuid);
+            saveData.trackUUIDs.add(track.getUUID());
 
-            Path trackFile = timelineFolderPath.resolve(track.uuid.toString() + ".json");
+            Path trackFile = timelineFolderPath.resolve(track.getUUID().toString() + ".json");
 
             JsonObject obj = TrackRegistry.write(track, gson);
             Files.writeString(trackFile, gson.toJson(obj));
@@ -79,8 +79,8 @@ public class TimelineData extends Named {
         long longest = 0;
         for (AbstractTrack<?> track : tracks) {
             track.computeLastKeyframeMs();
-            if (track.lastKeyframeMs > longest)
-                longest = track.lastKeyframeMs;
+            if (track.getLastKeyframeMs() > longest)
+                longest = track.getLastKeyframeMs();
         }
         return longest;
     }

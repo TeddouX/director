@@ -285,7 +285,6 @@ public class DirectorClient implements ClientModInitializer {
 
 		AbstractTrack<?> track = TrackRegistry.getTrackFactory(type).get();
 		track.name = name;
-		track.uuid = UUID.randomUUID();
 
 		currentTimeline.tracks.add(track);
 

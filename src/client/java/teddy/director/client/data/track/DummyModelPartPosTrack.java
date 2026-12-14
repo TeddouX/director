@@ -10,7 +10,7 @@ import teddy.director.client.utils.imgui.Vec3Input;
 import java.util.UUID;
 
 public class DummyModelPartPosTrack extends AbstractDummyModelPartTrack<DummyModelPartPosTrack.Keyframe> {
-    public static final String TYPE_ID = "dummy_model_part";
+    public static final String TYPE_ID = "dummy_model_part_pos";
 
     @Override
     public String getTypeID() {
