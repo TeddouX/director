@@ -63,6 +63,14 @@ public class CameraPositionTrack extends AbstractTrack<CameraPositionTrack.Keyfr
 
             boolean changed = posInput.draw(newPos -> pos = newPos);
 
+            if (ImGui.button("Copy freecam")) {
+                pos = Freecam.pos;
+
+                updateInputs();
+
+                changed = true;
+            }
+
             changed |= drawGizmos();
 
             if (changed)

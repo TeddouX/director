@@ -67,6 +67,15 @@ public class CameraRotationTrack extends AbstractTrack<CameraRotationTrack.Keyfr
             boolean changed = ImGui.dragFloat("Yaw", yawInputVal, 0.2f, -180f, 180f);
             changed |= ImGui.dragFloat("Pitch", pitchInputVal, 0.1f, -90f, 90f);
 
+            if (ImGui.button("Copy freecam")) {
+                yaw = Freecam.yaw % 360;
+                pitch = Freecam.pitch;
+
+                updateInputs();
+
+                changed = true;
+            }
+
             yaw = yawInputVal[0];
             // -90 is up for some reason
             pitch = -pitchInputVal[0];
