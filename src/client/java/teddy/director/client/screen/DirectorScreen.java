@@ -12,14 +12,12 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 import teddy.director.client.DirectorClient;
-import teddy.director.client.screen.window.ShortcutsHelper;
 import teddy.director.client.screen.window.MovieWindow;
+import teddy.director.client.screen.window.ShortcutsHelper;
 import teddy.director.client.screen.window.scene.SceneWindow;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.ImGuiColors;
 import teddy.director.client.utils.imgui.ImGuiRendering;
-
-import java.io.IOException;
 
 public class DirectorScreen extends Screen {
     private static boolean isInFreecam = false;
@@ -152,15 +150,6 @@ public class DirectorScreen extends Screen {
     }
 
     static {
-        ShortcutsHelper.registerShortcut("Save", ImGuiKey.S, true, false, false, () -> {
-            try {
-                if (DirectorClient.currentMovie != null)
-                    DirectorClient.currentMovie.save();
-            } catch (IOException e) {
-                // TODO: ERROR MODAL
-            }
-        });
-
         ShortcutsHelper.registerShortcut("Hide UI", ImGuiKey.H, true, true, false, () -> uiHidden = !uiHidden);
     }
 }

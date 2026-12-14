@@ -6,31 +6,19 @@ import com.google.gson.JsonObject;
 import imgui.ImGui;
 import net.minecraft.client.model.Model;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.phys.Vec3;
 import teddy.director.Director;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.DummyData;
-import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.entity.rendering.ModelPartLookup;
-import teddy.director.client.rendering.ScenePlaybackController;
-import teddy.director.client.screen.window.timeline.TimelineWindow;
-import teddy.director.client.utils.imgui.Vec3Input;
 
 import java.lang.reflect.Type;
 import java.util.*;
 
-public class DummyModelPartTrack extends AbstractTrack<DummyModelPartTrack.Keyframe> {
-    public static final String TYPE_ID = "dummy_model_part";
-
-    private List<UUID> controlledDummies = new ArrayList<>();
+public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> extends AbstractTrack<T> {
+    protected List<UUID> controlledDummies = new ArrayList<>();
+    protected EntityType<?> dummyEntityType = null;
+    protected String dummyModelPart = "";
     private String dummyEntityTypeId = "";
-    private EntityType<?> dummyEntityType = null;
-    private String dummyModelPart = "";
-
-    @Override
-    public String getTypeID() {
-        return TYPE_ID;
-    }
 
     @Override
     public void save(JsonObject obj, Gson gson) {
@@ -53,31 +41,6 @@ public class DummyModelPartTrack extends AbstractTrack<DummyModelPartTrack.Keyfr
     }
 
     @Override
-    public void update(long ms) {
-        KeyframePair<Keyframe> keyframes = getKeyframesAround(ms);
-        if (keyframes == null) return;
-
-        Keyframe before = keyframes.before();
-        Keyframe after = keyframes.after();
-
-        float t = getLerpCoeff(keyframes, ms);
-        Vec3 lerpedPos = before.position.lerp(after.position, t);
-        Vec3 lerpedRot = before.rotation.lerp(after.rotation, t);
-
-        for (UUID controlledDummyUUID : controlledDummies) {
-            DummyEntity dummyEntity = ScenePlaybackController.dummyEntities.get(controlledDummyUUID);
-            dummyEntity.updateModelPart(dummyModelPart, lerpedPos, lerpedRot);
-        }
-    }
-
-    @Override
-    public Keyframe createKeyframe(long ms) {
-        Keyframe kf = new Keyframe(ms);
-        addKeyframe(ms, kf);
-        return kf;
-    }
-
-    @Override
     public void drawEditWindow() {
         if (!windowOpen.get())
             return;
@@ -86,7 +49,6 @@ public class DummyModelPartTrack extends AbstractTrack<DummyModelPartTrack.Keyfr
 
         ImGui.separatorText("Track Info");
         ImGui.text("Name: %s".formatted(name));
-        ImGui.text("Type: %s".formatted(TYPE_ID));
         ImGui.text("UUID: %s".formatted(uuid.toString()));
 
         ImGui.separatorText("Controlled Dummies");
@@ -192,31 +154,5 @@ public class DummyModelPartTrack extends AbstractTrack<DummyModelPartTrack.Keyfr
         if (dummyEntityType == null && !dummyEntityTypeId.isEmpty())
             dummyEntityType = Director.entityTypeFromStringId(dummyEntityTypeId);
         return dummyEntityType;
-    }
-
-    public static class Keyframe extends AbstractKeyframe {
-        public Vec3 position = new Vec3(0, 0, 0);
-        public Vec3 rotation = new Vec3(0, 0, 0);
-
-        private final transient Vec3Input posInput = new Vec3Input("Position", 0.01f);
-        private final transient Vec3Input rotInput = new Vec3Input("Rotation", 0.01f);
-
-        public Keyframe() {
-            super(0);
-        }
-
-        public Keyframe(long ms) {
-            super(ms);
-        }
-
-        @Override
-        protected void drawImGuiWindowContents() {
-            ImGui.separatorText("Edit model part");
-
-            posInput.draw(pos -> position = pos);
-            rotInput.draw(rot -> rotation = rot);
-
-            track.update(TimelineWindow.playhead.getMs());
-        }
     }
 }

@@ -44,4 +44,6 @@ public abstract class AbstractKeyframe {
 
         ImGui.end();
     }
+
+    public void updateInputs() {}
 }

@@ -29,22 +29,30 @@ public abstract class ModelFeatureRendererMixin<S> {
             return;
 
         DummyEntityAnimationState animState = access.director$getAnimState();
-        if (animState == null || animState.partTransforms == null)
+        if (animState == null || animState.partPositions == null || animState.partRotations == null)
             return;
 
         Map<String, ModelPart> partLookup = ModelPartLookup.get(model);
-        animState.partTransforms.forEach((path, transform) -> {
+        animState.partPositions.forEach((path, pos) -> {
             ModelPart part = partLookup.get(path);
             if (part == null) return;
 
-            part.x += transform.dx();
+            part.x += (float)pos.x();
             // +Y is down
-            part.y -= transform.dy();
-            part.z += transform.dz();
-
-            part.xRot += (float) Math.toRadians(transform.rx());
-            part.yRot += (float) Math.toRadians(transform.ry());
-            part.zRot += (float) Math.toRadians(transform.rz());
+            part.y -= (float)pos.y();
+            part.z += (float)pos.z();
         });
+
+        animState.partRotations.forEach((path, rot) -> {
+            ModelPart part = partLookup.get(path);
+            if (part == null) return;
+
+            part.xRot += (float)rot.x();
+            part.yRot += (float)rot.y();
+            part.zRot += (float)rot.z();
+        });
+
+        animState.partPositions.clear();
+        animState.partRotations.clear();
     }
 }

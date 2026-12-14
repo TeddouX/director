@@ -50,7 +50,8 @@ public class TrackRegistry {
     }
 
     static {
-        register(DummyModelPartTrack.TYPE_ID, DummyModelPartTrack::new);
+        register(DummyModelPartPosTrack.TYPE_ID, DummyModelPartPosTrack::new);
+        register(DummyModelPartRotTrack.TYPE_ID, DummyModelPartRotTrack::new);
         register(CameraPositionTrack.TYPE_ID, CameraPositionTrack::new);
         register(CameraRotationTrack.TYPE_ID, CameraRotationTrack::new);
 

@@ -53,6 +53,7 @@ public class CameraPositionTrack extends AbstractTrack<CameraPositionTrack.Keyfr
             super(ms);
         }
 
+        @Override
         public void updateInputs() {
             posInput.setValue(pos);
         }

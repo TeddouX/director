@@ -44,8 +44,10 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
                 .getType();
 
         this.keyframes = gson.fromJson(obj.get("keyframes"), keyframesTy);
-        for (T kf : keyframes.values())
+        for (T kf : keyframes.values()) {
             kf.setParentTrack(this);
+            kf.updateInputs();
+        }
     }
 
     public abstract void update(long ms);

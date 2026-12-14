@@ -32,13 +32,12 @@ public class DummyEntity extends Entity {
         displayEntityType = entity;
     }
 
-    public void updateModelPart(String partPath, Vec3 newPos, Vec3 newRot) {
-        animationState.partTransforms.put(partPath,
-                new DummyEntityAnimationState.Transform(
-                        (float) newPos.x, (float) newPos.y, (float) newPos.z,
-                        (float) newRot.x, (float) newRot.y, (float) newRot.z
-                )
-        );
+    public void updateModelPartPos(String partPath, Vec3 newPos) {
+        animationState.partPositions.put(partPath, newPos);
+    }
+
+    public void updateModelPartRot(String partPath, Vec3 newRot) {
+        animationState.partRotations.put(partPath, newRot);
     }
 
     @Override

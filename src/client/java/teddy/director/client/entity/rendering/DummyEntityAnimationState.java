@@ -1,11 +1,11 @@
 package teddy.director.client.entity.rendering;
 
+import net.minecraft.world.phys.Vec3;
+
 import java.util.HashMap;
 import java.util.Map;
 
 public class DummyEntityAnimationState {
-    public record Transform(float dx, float dy, float dz, float rx, float ry, float rz) {
-    }
-
-    public Map<String, Transform> partTransforms = new HashMap<>();
+    public Map<String, Vec3> partRotations = new HashMap<>();
+    public Map<String, Vec3> partPositions = new HashMap<>();
 }

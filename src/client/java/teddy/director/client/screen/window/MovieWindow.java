@@ -1,6 +1,7 @@
 package teddy.director.client.screen.window;
 
 import imgui.ImGui;
+import imgui.flag.ImGuiKey;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
 import imgui.type.ImInt;
@@ -251,5 +252,16 @@ public class MovieWindow {
         }
 
         ImGui.end();
+    }
+
+    static {
+        ShortcutsHelper.registerShortcut("Save", ImGuiKey.S, true, false, false, () -> {
+            if (DirectorClient.currentMovie == null) return;
+            try {
+                DirectorClient.currentMovie.save();
+            } catch (IOException e) {
+                saveError = true;
+            }
+        });
     }
 }

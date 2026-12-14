@@ -55,6 +55,7 @@ public class CameraRotationTrack extends AbstractTrack<CameraRotationTrack.Keyfr
             super(ms);
         }
 
+        @Override
         public void updateInputs() {
             yawInputVal[0] = yaw;
             pitchInputVal[0] = -pitch;
