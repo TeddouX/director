@@ -55,6 +55,7 @@ public class SceneWindow {
             }
 
             ImGui.text("Current scene: %s".formatted(DirectorClient.currentScene.name));
+            ImGui.separator();
 
             timelinesControl.draw();
             drawDummiesControl();

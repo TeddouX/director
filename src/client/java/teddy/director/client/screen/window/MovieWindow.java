@@ -16,6 +16,7 @@ import teddy.director.client.utils.imgui.NameInputModal;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Map;
 
 public class MovieWindow {
     private static final NameInputModal createMovieModal = new NameInputModal("Create Movie");
@@ -27,6 +28,7 @@ public class MovieWindow {
 
     private static final ImInt selectedExportFPS = new ImInt(60);
     private static final ImBoolean selectedShouldLogFFmpeg = new ImBoolean(false);
+    private static final ImBoolean shortcutHelpWindowOpen = new ImBoolean(false);
 
     private static boolean saveError = false;
     private static boolean loadError = false;
@@ -49,10 +51,13 @@ public class MovieWindow {
             }
             else {
                 ImGui.text("Current movie: %s".formatted(DirectorClient.currentMovie.name));
+                ImGui.separator();
 
                 drawSceneControl();
                 drawExportControl();
             }
+
+            drawShortcutsHelpWindow();
 
             createMovieModal.draw(name -> {
                 reset();
@@ -97,7 +102,7 @@ public class MovieWindow {
                     ImGui.endMenu();
                 }
 
-                if (ImGui.menuItem("Save")) {
+                if (ImGui.menuItem("Save", "Ctrl+S")) {
                     try {
                         DirectorClient.currentMovie.save();
                     }
@@ -105,6 +110,13 @@ public class MovieWindow {
                         saveError = true;
                     }
                 }
+
+                ImGui.endMenu();
+            }
+
+            if (ImGui.beginMenu("Help")) {
+                if (ImGui.menuItem("See all shortcuts"))
+                    shortcutHelpWindowOpen.set(true);
 
                 ImGui.endMenu();
             }
@@ -217,5 +229,27 @@ public class MovieWindow {
 
         if (ImGui.button("Render all scenes..."))
             DirectorClient.renderAllScenes();
+    }
+
+    private static void drawShortcutsHelpWindow() {
+        if (!shortcutHelpWindowOpen.get())
+            return;
+
+        ImGui.begin("Shortcuts Help", shortcutHelpWindowOpen);
+
+        ImGui.separatorText("All Shortcuts");
+        for (Map.Entry<String, ShortcutsHelper.Shortcut> entry : ShortcutsHelper.getRegisteredShortcuts().entrySet()) {
+            String name = entry.getKey();
+            ShortcutsHelper.Shortcut shortcut = entry.getValue();
+
+            StringBuilder keyStrBuilder = new StringBuilder();
+            if (shortcut.hasCtrl()) keyStrBuilder.append("Ctrl+");
+            if (shortcut.hasShift()) keyStrBuilder.append("Shift+");
+            keyStrBuilder.append(ImGui.getKeyName(shortcut.key()));
+
+            ImGui.bulletText("%s: %s".formatted(name, keyStrBuilder.toString()));
+        }
+
+        ImGui.end();
     }
 }
