@@ -4,10 +4,11 @@ import org.lwjgl.PointerBuffer;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.util.tinyfd.TinyFileDialogs;
 
-import java.util.concurrent.atomic.AtomicReference;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
 
 public class FileDialog {
-    private final AtomicReference<String> RESULT = new AtomicReference<>();
+    private volatile CompletableFuture<String> future = CompletableFuture.completedFuture(null);
     private volatile boolean isOpen = false;
     private final String title;
     private final String[] extensions;
@@ -22,6 +23,9 @@ public class FileDialog {
     public void open(String defaultPath) {
         if (isOpen) return;
         isOpen = true;
+
+        CompletableFuture<String> f = new CompletableFuture<>();
+        future = f;
 
         new Thread(() -> {
             try (MemoryStack stack = MemoryStack.stackPush()) {
@@ -38,7 +42,10 @@ public class FileDialog {
                         false
                 );
 
-                RESULT.set(selected);
+                f.complete(selected);
+            }
+            catch (Throwable t) {
+                f.completeExceptionally(t);
             }
             finally {
                 isOpen = false;
@@ -46,8 +53,24 @@ public class FileDialog {
         }, "folder_dialog_%s".formatted(title)).start();
     }
 
+    public String get() {
+        try {
+            return future.get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (ExecutionException e) {
+            return null;
+        }
+    }
+
     public String poll() {
-        return RESULT.getAndSet(null);
+        CompletableFuture<String> f = future;
+        if (!f.isDone()) return null;
+
+        String res = f.getNow(null);
+        future = CompletableFuture.completedFuture(null);
+        return res;
     }
 
     public boolean isOpen() {

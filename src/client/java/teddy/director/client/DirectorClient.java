@@ -20,10 +20,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import org.jspecify.annotations.Nullable;
 import teddy.director.Director;
-import teddy.director.client.data.DummyData;
-import teddy.director.client.data.MovieData;
-import teddy.director.client.data.SceneData;
-import teddy.director.client.data.TimelineData;
+import teddy.director.client.data.*;
 import teddy.director.client.data.track.AbstractTrack;
 import teddy.director.client.data.track.TrackRegistry;
 import teddy.director.client.entity.ClientEntities;
@@ -230,6 +227,18 @@ public class DirectorClient implements ClientModInitializer {
 	public static DummyData getDummy(UUID uuid) {
 		if (currentScene == null) return null;
 		return currentScene.dummies.get(uuid);
+	}
+
+	public static void createSkin(String name, String file) throws IOException {
+		SkinData skinData = new SkinData(name, file);
+		ScenePlaybackController.skins.add(skinData);
+		currentScene.skins.put(skinData.uuid, skinData);
+	}
+
+	public static void deleteSkin(int idx) {
+		SkinData skin = currentScene.getOrderedSkins().get(idx);
+		ScenePlaybackController.skins.release(skin);
+		currentScene.skins.remove(skin.uuid);
 	}
 
 	// --- TIMELINES ---

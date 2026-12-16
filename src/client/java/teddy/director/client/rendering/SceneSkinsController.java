@@ -31,6 +31,19 @@ public class SceneSkinsController {
         skinOverrides.put(skinData.uuid, texId);
     }
 
+    public void reload(SkinData skin) throws IOException {
+        release(skin);
+        add(skin);
+    }
+
+    public void release(SkinData skin) {
+        Identifier id = skinOverrides.remove(skin.uuid);
+        if (id == null)
+            return;
+
+        Minecraft.getInstance().getTextureManager().release(id);
+    }
+
     public Identifier getOverride(UUID skinUUID) {
         return skinOverrides.get(skinUUID);
     }

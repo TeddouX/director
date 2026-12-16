@@ -10,16 +10,22 @@ import teddy.director.client.DirectorClient;
 import teddy.director.client.data.SkinData;
 import teddy.director.client.rendering.ScenePlaybackController;
 import teddy.director.client.utils.FileDialog;
+import teddy.director.client.utils.imgui.ConfirmModal;
+import teddy.director.client.utils.imgui.NameInputModal;
 
 import java.io.File;
 import java.io.IOException;
+import java.util.List;
 
 public class SkinsControl {
     private static final String NEW_SKIN_MODAL_NAME = "New Skin";
 
+    private final ConfirmModal skinDeleteConfirmModal = new ConfirmModal("Delete Skin");
+    private final NameInputModal skinRenameModal = new NameInputModal("Rename Skin");
     private final FileDialog fileDialog = new FileDialog("Select skin texture", new String[]{"*.png"}, "PNG Files");
     private final ImString skinNameImString = new ImString();
     private String selectedSkinFile = null;
+    private int popupSkinIdx = -1;
 
     public SkinsControl() {}
 
@@ -30,9 +36,57 @@ public class SkinsControl {
         if (ImGui.button("Add skin"))
             ImGui.openPopup(NEW_SKIN_MODAL_NAME);
 
+        drawAllSkinsTreeNode();
+        drawNewSkinModal();
+    }
+
+    public void drawAllSkinsTreeNode() {
+        List<SkinData> skins = DirectorClient.currentScene.getOrderedSkins();
+
+        boolean shouldOpenRenameModal = false;
+        boolean shouldOpenDeleteModal = false;
+
         if (ImGui.treeNode("All Skins")) {
-            for (SkinData skin : DirectorClient.currentScene.skins.values()) {
+            for (int i = 0; i < skins.size(); i++) {
+                SkinData skin = skins.get(i);
                 ImGui.selectable(skin.name);
+
+                if (ImGui.beginPopupContextItem()) {
+                    if (ImGui.menuItem("Reload")) {
+                        try {
+                            ScenePlaybackController.skins.reload(skin);
+                        }
+                        catch (IOException e) {
+                            // TODO: error
+                        }
+                    }
+
+                    ImGui.separator();
+
+                    if (ImGui.menuItem("Rename")) {
+                        popupSkinIdx = i;
+                        shouldOpenRenameModal = true;
+                    }
+
+                    if (ImGui.menuItem("Change path")) {
+                        fileDialog.open(homeFolder());
+                        skin.path = fileDialog.get();
+
+                        try {
+                            ScenePlaybackController.skins.reload(skin);
+                        } catch (IOException e) {
+                            // TODO: error
+                        }
+                    }
+
+                    if (ImGui.menuItem("Delete")) {
+                        popupSkinIdx = i;
+                        shouldOpenDeleteModal = true;
+                    }
+
+                    ImGui.endPopup();
+                }
+
                 ImGui.sameLine();
                 ImGui.textDisabled(skin.path);
             }
@@ -40,7 +94,24 @@ public class SkinsControl {
             ImGui.treePop();
         }
 
-        drawNewSkinModal();
+        if (shouldOpenDeleteModal) skinDeleteConfirmModal.open();
+        if (shouldOpenRenameModal) skinRenameModal.open();
+
+        if (popupSkinIdx != -1) {
+            SkinData popupSkin = skins.get(popupSkinIdx);
+
+            skinDeleteConfirmModal.draw("Are you sure you want to delete %s".formatted(popupSkin.name), confirmed -> {
+                if (!confirmed) return;
+
+                DirectorClient.deleteSkin(popupSkinIdx);
+                popupSkinIdx = -1;
+            });
+
+            skinRenameModal.draw(newName -> {
+                popupSkin.name = newName;
+                popupSkinIdx = -1;
+            });
+        }
     }
 
     public void drawNewSkinModal() {
@@ -50,31 +121,26 @@ public class SkinsControl {
         if (!ImGui.beginPopupModal(NEW_SKIN_MODAL_NAME, null, ImGuiWindowFlags.AlwaysAutoResize))
             return;
 
-        if (ImGui.button("Select skin file..."))
-            fileDialog.open(System.getProperty("user.home") + File.separator);
-        ImGui.textDisabled("Selected skin file: %s".formatted(selectedSkinFile == null ? "none" : selectedSkinFile));
+        if (ImGui.button("Select skin file...")) {
+            fileDialog.open(homeFolder());
+            selectedSkinFile = fileDialog.get();
+        }
 
-        String selectedFile = fileDialog.poll();
-        if (selectedFile != null)
-            selectedSkinFile = selectedFile;
+        ImGui.textDisabled("Selected skin file: %s".formatted(selectedSkinFile == null ? "none" : selectedSkinFile));
 
         ImGui.inputText("Name", skinNameImString);
 
         if (ImGui.button("Done")) {
             String name = skinNameImString.get();
             if (!name.isEmpty() && selectedSkinFile != null) {
-                SkinData skinData = new SkinData(name, selectedSkinFile);
-
                 try {
-                    ScenePlaybackController.skins.add(skinData);
+                    DirectorClient.createSkin(name, selectedSkinFile);
                 }
                 catch (IOException e) {
                     Director.LOGGER.error(e.getMessage());
                     // TODO: error modal
                 }
                 finally {
-                    DirectorClient.currentScene.skins.put(skinData.uuid, skinData);
-
                     resetNewSkinModalData();
                     ImGui.closeCurrentPopup();
                 }
@@ -94,5 +160,9 @@ public class SkinsControl {
     public void resetNewSkinModalData() {
         skinNameImString.clear();
         selectedSkinFile = null;
+    }
+
+    private static String homeFolder() {
+        return System.getProperty("user.home") + File.separator;
     }
 }
