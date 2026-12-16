@@ -6,18 +6,25 @@ import imgui.type.ImString;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ai.attributes.DefaultAttributes;
 import net.minecraft.world.phys.Vec3;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.data.DummyData;
+import teddy.director.client.data.SkinData;
 import teddy.director.client.rendering.ScenePlaybackController;
 import teddy.director.client.utils.imgui.FilteredCombo;
 import teddy.director.client.utils.imgui.ImGuiColors;
 
+import java.util.List;
+
 public class DummyEditWindow {
     private final FilteredCombo entityTypeCombo = new FilteredCombo("Display Entity", "Select a display entity...");
+    private final FilteredCombo skinCombo = new FilteredCombo("Skin", "Select a skin...");
 
     private final ImBoolean dummyEditWindowOpen = new ImBoolean(false);
     private final ImString dummyRenameImString = new ImString();
+    private final ImBoolean isDummySlimPlayerImBool = new ImBoolean(false);
 
     private boolean dummyEditWindowWasOpened = false;
     private boolean hasEmptyRenameDummyStrErr = false;
@@ -51,6 +58,8 @@ public class DummyEditWindow {
         ImGui.text("Original position: (%.2f, %.2f, %.2f)".formatted(pos.x, pos.y, pos.z));
 
         ImGui.separator();
+
+        drawPlayerSpecials();
 
         if (ImGui.button("Done")) {
             hasEmptyRenameDummyStrErr = dummyRenameImString.isEmpty();
@@ -99,6 +108,7 @@ public class DummyEditWindow {
 
     public void open(DummyData dummyData) {
         dummyEditWindowOpen.set(true);
+
         selectedDummy = dummyData;
         dummyRenameImString.set(dummyData.name);
 
@@ -108,6 +118,18 @@ public class DummyEditWindow {
 
         entityTypeCombo.setSelectedItemIdx(idx);
         selectedEntityType = entityType;
+
+        if (dummyData.isPlayer()) {
+            List<SkinData> skins = DirectorClient.currentScene.getOrderedSkins();
+            for (int i = 0; i < skins.size(); i++) {
+                if (skins.get(i).uuid == dummyData.skinUUID) {
+                    skinCombo.setSelectedItemIdx(i);
+                    break;
+                }
+            }
+
+            isDummySlimPlayerImBool.set(dummyData.isSlim);
+        }
     }
 
     private int drawEntityTypeCombo() {
@@ -120,5 +142,19 @@ public class DummyEditWindow {
 
             return id.toString();
         });
+    }
+
+    private void drawPlayerSpecials() {
+        if (selectedEntityType != EntityTypes.PLAYER) return;
+
+        List<SkinData> skins = DirectorClient.currentScene.getOrderedSkins();
+        int skinIdx = skinCombo.draw(skins.size(), i -> skins.get(i).name);
+        if (skinIdx != -1)
+            selectedDummy.skinUUID = skins.get(skinIdx).uuid;
+
+        ImGui.checkbox("Slim", isDummySlimPlayerImBool);
+        selectedDummy.isSlim = isDummySlimPlayerImBool.get();
+
+        ImGui.separator();
     }
 }

@@ -1,6 +1,7 @@
 package teddy.director.client.data;
 
 import com.google.gson.Gson;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.utils.Named;
 
 import java.io.IOException;
@@ -15,6 +16,7 @@ public class SceneData extends Named {
     public UUID uuid;
     public List<TimelineData> timelines = new ArrayList<>();
     public Map<UUID, DummyData> dummies = new HashMap<>();
+    public Map<UUID, SkinData> skins = new LinkedHashMap<>();
     public CameraData camera = new CameraData();
 
     public SceneData() {
@@ -36,6 +38,7 @@ public class SceneData extends Named {
         saveData.name = name;
         saveData.uuid = uuid;
         saveData.dummies = dummies;
+        saveData.skins = skins;
         saveData.camera = camera;
 
         for (TimelineData timelineData : timelines) {
@@ -61,6 +64,7 @@ public class SceneData extends Named {
             sceneData.uuid = uuid;
             sceneData.name = saveData.name;
             sceneData.dummies = saveData.dummies;
+            sceneData.skins = saveData.skins;
             sceneData.camera = saveData.camera;
 
             for (SaveData.TinyTimelineData tinyTimelineData : saveData.timelines) {
@@ -82,6 +86,10 @@ public class SceneData extends Named {
         return longest;
     }
 
+    public List<SkinData> getOrderedSkins() {
+        return new ArrayList<>(DirectorClient.currentScene.skins.values());
+    }
+
     public static class SaveData {
         public static class TinyTimelineData {
             public String name;
@@ -91,6 +99,7 @@ public class SceneData extends Named {
         public String name;
         public UUID uuid;
         public Map<UUID, DummyData> dummies = new HashMap<>();
+        public Map<UUID, SkinData> skins = new HashMap<>();
         public List<TinyTimelineData> timelines = new ArrayList<>();
         public CameraData camera;
     }

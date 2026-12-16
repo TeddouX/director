@@ -24,6 +24,12 @@ public class DummyEntity extends Entity {
         this.animationState = new DummyEntityAnimationState();
     }
 
+    public DummyEntity(EntityType<DummyEntity> type, Level level, DummyData data) {
+        super(type, level);
+        this.animationState = new DummyEntityAnimationState();
+        this.data = data;
+    }
+
     public EntityType<?> getDisplayEntity() {
         return displayEntityType;
     }

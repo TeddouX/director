@@ -11,4 +11,7 @@ public class DummyEntityRenderState extends EntityRenderState {
     public LivingEntityRenderState delegateState;
     public EntityType<?> delegateEntityType;
     public DummyEntityAnimationState animState;
+
+    public boolean isPlayer = false;
+    public boolean isSlim = false;
 }

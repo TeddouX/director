@@ -1,6 +1,8 @@
 package teddy.director.client.entity.rendering;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -14,16 +16,20 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import teddy.director.client.entity.DummyEntity;
+import teddy.director.client.mixin.access.LivingEntityRendererAccessor;
 
 import java.util.Objects;
 
 public class DummyEntityRenderer extends EntityRenderer<DummyEntity, DummyEntityRenderState> {
     private final EntityRenderDispatcher dispatcher;
+    private final PlayerModel playerModelSlim, playerModelWide;
 
     public DummyEntityRenderer(EntityRendererProvider.Context context) {
         super(context);
 
         this.dispatcher = context.getEntityRenderDispatcher();
+        this.playerModelSlim = new PlayerModel(context.bakeLayer(ModelLayers.PLAYER_SLIM), true);
+        this.playerModelWide = new PlayerModel(context.bakeLayer(ModelLayers.PLAYER), false);
     }
 
     @Override
@@ -37,7 +43,12 @@ public class DummyEntityRenderer extends EntityRenderer<DummyEntity, DummyEntity
 
         EntityType<?> target = entity.getDisplayEntity();
         LivingEntityRenderState tempRenderState;
-        if (target == EntityTypes.PLAYER) {
+
+        boolean isPlayer = target == EntityTypes.PLAYER;
+        if (isPlayer) {
+            state.isPlayer = true;
+            state.isSlim = entity.data.isSlim;
+
             AvatarRenderState avatarState = new AvatarRenderState();
             avatarState.skin = DefaultPlayerSkin.getDefaultSkin();
             tempRenderState = avatarState;
@@ -52,17 +63,28 @@ public class DummyEntityRenderer extends EntityRenderer<DummyEntity, DummyEntity
 
         state.delegateRenderer = renderer;
         state.delegateState = renderer.createRenderState();
+
+        if (isPlayer) {
+            ((AvatarRenderState) state.delegateState).id = entity.getId();
+        }
+
         state.delegateEntityType = target;
         state.animState = entity.animationState;
 
-        ((Director$LivingEntityState) state.delegateState).director$setAnimState(entity.animationState);
+        ((Director$LivingEntityRenderState) state.delegateState).director$setAnimState(entity.animationState);
     }
 
     @Override
     public void submit(DummyEntityRenderState state, PoseStack poseStack, SubmitNodeCollector submitNodeCollector, CameraRenderState camera) {
         if (state.delegateState == null)
             return;
-        
+
+        if (state.isPlayer) {
+            @SuppressWarnings("unchecked")
+            var accessor = (LivingEntityRendererAccessor<?, ?, PlayerModel>) state.delegateRenderer;
+            accessor.setModel(state.isSlim ? playerModelSlim : playerModelWide);
+        }
+
         state.delegateRenderer.submit(state.delegateState, poseStack, submitNodeCollector, camera);
     }
 }

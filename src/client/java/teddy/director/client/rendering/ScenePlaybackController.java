@@ -10,15 +10,20 @@ import teddy.director.Director;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.DummyData;
 import teddy.director.client.data.SceneData;
+import teddy.director.client.data.SkinData;
 import teddy.director.client.data.TimelineData;
 import teddy.director.client.data.track.AbstractTrack;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.DummyEntity;
 
-import java.util.*;
+import java.io.IOException;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
 
 public class ScenePlaybackController {
-    public static Map<UUID, DummyEntity> dummyEntities = new HashMap<>();
+    public static final Map<UUID, DummyEntity> dummyEntities = new HashMap<>();
+    public static final SceneSkinsController skins = new SceneSkinsController();
     private static long currMs = 0;
     private static boolean running = false;
     private static Runnable onFinishedRun = null;
@@ -29,6 +34,16 @@ public class ScenePlaybackController {
 
         if (newData != null) {
             summonAllDummies(newData.dummies);
+
+            for (SkinData skin : newData.getOrderedSkins()) {
+                try {
+                    skins.add(skin);
+                    // TODO: error modal?
+                }
+                catch (IOException e) {
+                    Director.LOGGER.error(e.getMessage());
+                }
+            }
 
             updateMilli(0);
         }
@@ -112,8 +127,7 @@ public class ScenePlaybackController {
 
         EntityType<?> entityType = BuiltInRegistries.ENTITY_TYPE.getValue(id);
 
-        DummyEntity dummyEntity = new DummyEntity(ClientEntities.DUMMY, level);
-        dummyEntity.data = dummy;
+        DummyEntity dummyEntity = new DummyEntity(ClientEntities.DUMMY, level, dummy);
         dummyEntity.displayEntityType = entityType;
 
         dummyEntity.setPos(dummy.pos);

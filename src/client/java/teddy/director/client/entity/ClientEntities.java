@@ -12,7 +12,7 @@ import teddy.director.Director;
 public class ClientEntities {
     public static final EntityType<DummyEntity> DUMMY = register(
             "dummy_entity",
-            EntityType.Builder.of(DummyEntity::new, MobCategory.MISC)
+            EntityType.Builder.<DummyEntity>of(DummyEntity::new, MobCategory.MISC)
                     .sized(0.6f, 1.8f)
                     .noSave()
                     .noSummon()
