@@ -98,7 +98,7 @@ public class TimelineWindow {
                     ScenePlaybackController.pausePlayback();
 
                 if (ImGui.menuItem("Beginning", "Ctrl+Left Arrow"))
-                    ScenePlaybackController.updateMilli(0);
+                    playhead.setMs(0);
 
                 ImGui.endMenu();
             }
