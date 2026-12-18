@@ -57,8 +57,8 @@ public class MovieWindow {
                 ImGui.separator();
 
                 drawSceneControl();
-                drawExportControl();
                 skinsControl.draw();
+                drawExportControl();
             }
 
             drawShortcutsHelpWindow();
@@ -92,10 +92,8 @@ public class MovieWindow {
                     for (MovieData.SaveData saveData : MovieData.listAllSavedMovies(reloadCache)) {
                         if (ImGui.menuItem(saveData.name + "##" + saveData.uuid.toString())) {
                             try {
-                                DirectorClient.resetData();
-                                DirectorClient.currentMovie = MovieData.load(saveData.uuid);
-
                                 reset();
+                                DirectorClient.setCurrentMovie(MovieData.load(saveData.uuid));
                             }
                             catch (IOException e) {
                                 loadError = true;
