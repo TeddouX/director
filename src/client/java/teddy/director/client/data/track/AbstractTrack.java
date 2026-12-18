@@ -75,6 +75,10 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
             lastKeyframeMs = ms;
     }
 
+    public final void deleteKeyframe(AbstractKeyframe kf) {
+        getKeyframes().remove(kf.ms);
+    }
+
     public TreeMap<Long, T> getKeyframes() {
         return keyframes;
     }
