@@ -1,9 +1,9 @@
 package teddy.director.client.data;
 
 import com.google.gson.*;
-import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.world.phys.Vec3;
 import teddy.director.Director;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.rendering.Recorder;
 import teddy.director.client.utils.Named;
 
@@ -37,7 +37,6 @@ public class MovieData extends Named {
             })
             .create();
 
-    public static final String ROOT_DIR_NAME = "director";
     private static final String MOVIE_DATA_SAVE_FILE_NAME = "movie_data.json";
     private static final String MOVIE_SAVE_DIR_NAME = "movies";
 
@@ -59,10 +58,7 @@ public class MovieData extends Named {
     }
 
     private static Path rootSaveDir() {
-        return FabricLoader.getInstance()
-                .getGameDir()
-                .resolve(ROOT_DIR_NAME)
-                .resolve(MOVIE_SAVE_DIR_NAME);
+        return DirectorClient.rootDir().resolve(MOVIE_SAVE_DIR_NAME);
     }
 
     public void save() throws IOException {
@@ -157,8 +153,7 @@ public class MovieData extends Named {
     }
 
     public static String defaultExportFolder() {
-        return FabricLoader.getInstance().getGameDir()
-                .resolve(ROOT_DIR_NAME)
+        return DirectorClient.rootDir()
                 .resolve("renders")
                 .toString();
     }

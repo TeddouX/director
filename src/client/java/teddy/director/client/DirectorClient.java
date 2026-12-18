@@ -4,6 +4,7 @@ import com.mojang.brigadier.CommandDispatcher;
 import foundry.imgui.fabric.api.event.ImGuiLoadEventsFabric;
 import foundry.imgui.fabric.api.event.RenderImGuiEventsFabric;
 import imgui.ImGui;
+import imgui.ImGuiIO;
 import imgui.ImVec2;
 import imgui.extension.imguizmo.ImGuizmo;
 import imgui.flag.ImGuiConfigFlags;
@@ -14,6 +15,7 @@ import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -35,6 +37,7 @@ import teddy.director.client.screen.window.LogsWindow;
 import teddy.director.client.utils.Named;
 
 import java.io.IOException;
+import java.nio.file.Path;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -43,6 +46,8 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
 public class DirectorClient implements ClientModInitializer {
+	private static final String ROOT_DIR_NAME = "director";
+
 	private static boolean openTimelineScreen = false;
 	private static int nextId = Integer.MIN_VALUE / 2;
 
@@ -63,6 +68,12 @@ public class DirectorClient implements ClientModInitializer {
 
 	public static int nextClientID() {
 		return nextId++;
+	}
+
+	public static Path rootDir() {
+		return FabricLoader.getInstance()
+				.getGameDir()
+				.resolve(ROOT_DIR_NAME);
 	}
 
 	@Override
@@ -125,7 +136,12 @@ public class DirectorClient implements ClientModInitializer {
 	}
 
 	private void registerImGuiEvents() {
-		ImGuiLoadEventsFabric.POST.register(() -> ImGui.getIO().addConfigFlags(ImGuiConfigFlags.DockingEnable));
+		ImGuiLoadEventsFabric.POST.register(() -> {
+			ImGuiIO io = ImGui.getIO();
+
+			io.setIniFilename(rootDir().resolve("imgui.ini").toString());
+			io.addConfigFlags(ImGuiConfigFlags.DockingEnable);
+		});
 
 		RenderImGuiEventsFabric.PRE.register(() -> {
 			ImVec2 size = ImGui.getIO().getDisplaySize();
