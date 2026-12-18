@@ -120,7 +120,7 @@ public class DummyEditWindow {
         selectedEntityType = entityType;
 
         if (dummyData.isPlayer()) {
-            List<SkinData> skins = DirectorClient.currentScene.getOrderedSkins();
+            List<SkinData> skins = DirectorClient.currentMovie.getOrderedSkins();
             for (int i = 0; i < skins.size(); i++) {
                 if (skins.get(i).uuid == dummyData.skinUUID) {
                     skinCombo.setSelectedItemIdx(i);
@@ -147,7 +147,7 @@ public class DummyEditWindow {
     private void drawPlayerSpecials() {
         if (selectedEntityType != EntityTypes.PLAYER) return;
 
-        List<SkinData> skins = DirectorClient.currentScene.getOrderedSkins();
+        List<SkinData> skins = DirectorClient.currentMovie.getOrderedSkins();
         int skinIdx = skinCombo.draw(skins.size(), i -> skins.get(i).name);
         if (skinIdx != -1)
             selectedDummy.skinUUID = skins.get(skinIdx).uuid;

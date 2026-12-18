@@ -14,10 +14,10 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
-public class SceneSkinsController {
+public class MovieSkinsController {
     private final Map<UUID, Identifier> skinOverrides = new HashMap<>();
 
-    public SceneSkinsController() {}
+    public MovieSkinsController() {}
 
     public void add(SkinData skinData) throws IOException {
         Identifier texId = Director.id("skins/" + skinData.uuid);
@@ -41,7 +41,13 @@ public class SceneSkinsController {
         if (id == null)
             return;
 
-        Minecraft.getInstance().getTextureManager().release(id);
+    }
+
+    public void clear() {
+        for (Identifier id : skinOverrides.values())
+            Minecraft.getInstance().getTextureManager().release(id);
+
+        skinOverrides.clear();
     }
 
     public Identifier getOverride(UUID skinUUID) {

@@ -13,10 +13,7 @@ import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
-import java.util.UUID;
+import java.util.*;
 import java.util.stream.Stream;
 
 public class MovieData extends Named {
@@ -48,6 +45,7 @@ public class MovieData extends Named {
 
     public UUID uuid;
     public List<SceneData> scenes = new ArrayList<>();
+    public Map<UUID, SkinData> skins = new LinkedHashMap<>();
     public Recorder.Settings recordingSettings = new Recorder.Settings(defaultExportFolder());
 
     public MovieData() {
@@ -79,6 +77,7 @@ public class MovieData extends Named {
         saveData.name = name;
         saveData.uuid = uuid;
         saveData.recordingSettings = recordingSettings;
+        saveData.skins = skins;
 
         for (SceneData sceneData : scenes) {
             SaveData.TinySceneData tinySceneData = new SaveData.TinySceneData();
@@ -101,6 +100,7 @@ public class MovieData extends Named {
         MovieData movieData = new MovieData();
         movieData.uuid = saveData.uuid;
         movieData.name = saveData.name;
+        movieData.skins = saveData.skins;
         movieData.recordingSettings = saveData.recordingSettings;
 
         for (SaveData.TinySceneData tinySceneData : saveData.scenes) {
@@ -163,6 +163,10 @@ public class MovieData extends Named {
                 .toString();
     }
 
+    public List<SkinData> getOrderedSkins() {
+        return new ArrayList<>(skins.values());
+    }
+
     public static class SaveData {
         public static class TinySceneData {
             public String name;
@@ -172,6 +176,7 @@ public class MovieData extends Named {
         public String name;
         public UUID uuid;
         public List<TinySceneData> scenes = new ArrayList<>();
+        public Map<UUID, SkinData> skins = new HashMap<>();
         public Recorder.Settings recordingSettings = new Recorder.Settings();
     }
 }

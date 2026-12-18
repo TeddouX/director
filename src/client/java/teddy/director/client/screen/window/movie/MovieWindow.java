@@ -1,4 +1,4 @@
-package teddy.director.client.screen.window;
+package teddy.director.client.screen.window.movie;
 
 import imgui.ImGui;
 import imgui.flag.ImGuiKey;
@@ -9,6 +9,7 @@ import teddy.director.client.DirectorClient;
 import teddy.director.client.data.MovieData;
 import teddy.director.client.data.SceneData;
 import teddy.director.client.rendering.Recorder;
+import teddy.director.client.screen.window.ShortcutsHelper;
 import teddy.director.client.screen.window.scene.SceneWindow;
 import teddy.director.client.utils.FolderDialog;
 import teddy.director.client.utils.imgui.ConfirmModal;
@@ -26,6 +27,7 @@ public class MovieWindow {
     private static final ConfirmModal deleteSceneModal = new ConfirmModal("Delete Scene");
     private static final FilteredCombo scenesCombo = new FilteredCombo("Scenes", "Select a scene...");
     private static final FolderDialog folderDialog = new FolderDialog("Select folder");
+    private static final SkinsControl skinsControl = new SkinsControl();
 
     private static final ImInt selectedExportFPS = new ImInt(60);
     private static final ImBoolean selectedShouldLogFFmpeg = new ImBoolean(false);
@@ -56,6 +58,7 @@ public class MovieWindow {
 
                 drawSceneControl();
                 drawExportControl();
+                skinsControl.draw();
             }
 
             drawShortcutsHelpWindow();

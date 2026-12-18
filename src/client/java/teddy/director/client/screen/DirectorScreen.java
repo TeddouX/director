@@ -13,7 +13,7 @@ import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.screen.window.LogsWindow;
-import teddy.director.client.screen.window.MovieWindow;
+import teddy.director.client.screen.window.movie.MovieWindow;
 import teddy.director.client.screen.window.ShortcutsHelper;
 import teddy.director.client.screen.window.scene.SceneWindow;
 import teddy.director.client.screen.window.timeline.TimelineWindow;

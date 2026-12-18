@@ -10,8 +10,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.entity.DummyEntity;
-import teddy.director.client.rendering.ScenePlaybackController;
 
 @Mixin(AvatarRenderer.class)
 public abstract class AvatarRendererMixin {
@@ -29,7 +29,7 @@ public abstract class AvatarRendererMixin {
         if (!(entity instanceof DummyEntity dummyEntity))
             return;
 
-        Identifier texture = ScenePlaybackController.skins.getOverride(dummyEntity.data.skinUUID);
+        Identifier texture = DirectorClient.skinsController.getOverride(dummyEntity.data.skinUUID);
         if (texture != null)
             cir.setReturnValue(texture);
     }

@@ -1,4 +1,4 @@
-package teddy.director.client.screen.window.scene;
+package teddy.director.client.screen.window.movie;
 
 import imgui.ImGui;
 import imgui.ImVec2;
@@ -7,7 +7,6 @@ import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImString;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.SkinData;
-import teddy.director.client.rendering.ScenePlaybackController;
 import teddy.director.client.screen.window.LogsWindow;
 import teddy.director.client.utils.FileDialog;
 import teddy.director.client.utils.imgui.ConfirmModal;
@@ -41,7 +40,7 @@ public class SkinsControl {
     }
 
     public void drawAllSkinsTreeNode() {
-        List<SkinData> skins = DirectorClient.currentScene.getOrderedSkins();
+        List<SkinData> skins = DirectorClient.currentMovie.getOrderedSkins();
 
         boolean shouldOpenRenameModal = false;
         boolean shouldOpenDeleteModal = false;
@@ -54,7 +53,7 @@ public class SkinsControl {
                 if (ImGui.beginPopupContextItem()) {
                     if (ImGui.menuItem("Reload")) {
                         try {
-                            ScenePlaybackController.skins.reload(skin);
+                            DirectorClient.skinsController.reload(skin);
                         }
                         catch (IOException e) {
                             LogsWindow.addLog(
@@ -76,7 +75,7 @@ public class SkinsControl {
                         skin.path = fileDialog.get();
 
                         try {
-                            ScenePlaybackController.skins.reload(skin);
+                            DirectorClient.skinsController.reload(skin);
                         } catch (IOException e) {
                             LogsWindow.addLog(
                                     LogsWindow.Level.ERROR,

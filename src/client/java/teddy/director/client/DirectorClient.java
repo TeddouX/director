@@ -25,11 +25,13 @@ import teddy.director.client.data.track.AbstractTrack;
 import teddy.director.client.data.track.TrackRegistry;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.rendering.DummyEntityRenderer;
+import teddy.director.client.rendering.MovieSkinsController;
 import teddy.director.client.rendering.ScenePlaybackController;
 import teddy.director.client.rendering.Recorder;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.screen.DirectorScreen;
 import teddy.director.client.screen.Freecam;
+import teddy.director.client.screen.window.LogsWindow;
 import teddy.director.client.utils.Named;
 
 import java.io.IOException;
@@ -55,6 +57,7 @@ public class DirectorClient implements ClientModInitializer {
 	public static int currentTimelineIdx = -1;
 
 	public static RenderCamera renderCamera = null;
+	public static MovieSkinsController skinsController = new MovieSkinsController();
 
 	public static boolean isActive = true;
 
@@ -164,9 +167,32 @@ public class DirectorClient implements ClientModInitializer {
 		resetData();
 
 		MovieData movieData = new MovieData(name);
-		currentMovie = movieData;
+		setCurrentMovie(movieData);
 
 		Director.LOGGER.info("Created movie \"{}\"", movieData.name);
+	}
+
+	public static void setCurrentMovie(MovieData movie) {
+		resetData();
+		skinsController.clear();
+		ScenePlaybackController.removeAllDummyEntities();
+
+		currentMovie = movie;
+		loadAllCurrentMovieSkins();
+	}
+
+	private static void loadAllCurrentMovieSkins() {
+		for (SkinData skin : currentMovie.getOrderedSkins()) {
+			try {
+				skinsController.add(skin);
+			}
+			catch (IOException e) {
+				LogsWindow.addLog(
+						LogsWindow.Level.ERROR,
+						"Failed to load skin \"%s\": %s".formatted(skin.name, e.toString())
+				);
+			}
+		}
 	}
 
 	// --- SCENES ---
@@ -231,14 +257,14 @@ public class DirectorClient implements ClientModInitializer {
 
 	public static void createSkin(String name, String file) throws IOException {
 		SkinData skinData = new SkinData(name, file);
-		ScenePlaybackController.skins.add(skinData);
-		currentScene.skins.put(skinData.uuid, skinData);
+		skinsController.add(skinData);
+		currentMovie.skins.put(skinData.uuid, skinData);
 	}
 
 	public static void deleteSkin(int idx) {
-		SkinData skin = currentScene.getOrderedSkins().get(idx);
-		ScenePlaybackController.skins.release(skin);
-		currentScene.skins.remove(skin.uuid);
+		SkinData skin = currentMovie.getOrderedSkins().get(idx);
+		skinsController.release(skin);
+		currentMovie.skins.remove(skin.uuid);
 	}
 
 	// --- TIMELINES ---

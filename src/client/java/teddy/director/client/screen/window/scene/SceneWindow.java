@@ -13,8 +13,8 @@ import org.joml.Vector4f;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.DummyData;
 import teddy.director.client.entity.DummyEntity;
-import teddy.director.client.rendering.ScenePlaybackController;
 import teddy.director.client.rendering.RenderCamera;
+import teddy.director.client.rendering.ScenePlaybackController;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.ImGuiColors;
@@ -33,7 +33,6 @@ public class SceneWindow {
     private static final TimelinesControl timelinesControl = new TimelinesControl();
     private static final DummyEditWindow dummyEditWindow = new DummyEditWindow();
     private static final CreateDummyPopup createDummyPopup = new CreateDummyPopup("Create Dummy");
-    private static final SkinsControl skinsControl = new SkinsControl();
 
     private static final double DUMMY_SELECT_REACH = 75;
     private static final double CAMERA_SELECT_REACH = 100;
@@ -61,7 +60,6 @@ public class SceneWindow {
             timelinesControl.draw();
             drawDummiesControl();
             camerasControl.draw();
-            skinsControl.draw();
 
             dummyEditWindow.draw();
             createDummyPopup.draw();
