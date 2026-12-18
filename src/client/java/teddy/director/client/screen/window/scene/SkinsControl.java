@@ -5,10 +5,10 @@ import imgui.ImVec2;
 import imgui.flag.ImGuiCond;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImString;
-import teddy.director.Director;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.SkinData;
 import teddy.director.client.rendering.ScenePlaybackController;
+import teddy.director.client.screen.window.LogsWindow;
 import teddy.director.client.utils.FileDialog;
 import teddy.director.client.utils.imgui.ConfirmModal;
 import teddy.director.client.utils.imgui.NameInputModal;
@@ -57,7 +57,10 @@ public class SkinsControl {
                             ScenePlaybackController.skins.reload(skin);
                         }
                         catch (IOException e) {
-                            // TODO: error
+                            LogsWindow.addLog(
+                                    LogsWindow.Level.ERROR,
+                                    "Failed to reload skin \"%s\": %s".formatted(skin.name, e.toString())
+                            );
                         }
                     }
 
@@ -75,7 +78,10 @@ public class SkinsControl {
                         try {
                             ScenePlaybackController.skins.reload(skin);
                         } catch (IOException e) {
-                            // TODO: error
+                            LogsWindow.addLog(
+                                    LogsWindow.Level.ERROR,
+                                    "Failed to reload skin \"%s\": %s".formatted(skin.name, e.toString())
+                            );
                         }
                     }
 
@@ -137,8 +143,10 @@ public class SkinsControl {
                     DirectorClient.createSkin(name, selectedSkinFile);
                 }
                 catch (IOException e) {
-                    Director.LOGGER.error(e.getMessage());
-                    // TODO: error modal
+                    LogsWindow.addLog(
+                            LogsWindow.Level.ERROR,
+                            "Failed to create skin \"%s\": %s".formatted(name, e.toString())
+                    );
                 }
                 finally {
                     resetNewSkinModalData();

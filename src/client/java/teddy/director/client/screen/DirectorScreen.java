@@ -12,6 +12,7 @@ import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 import teddy.director.client.DirectorClient;
+import teddy.director.client.screen.window.LogsWindow;
 import teddy.director.client.screen.window.MovieWindow;
 import teddy.director.client.screen.window.ShortcutsHelper;
 import teddy.director.client.screen.window.scene.SceneWindow;
@@ -85,6 +86,7 @@ public class DirectorScreen extends Screen {
         MovieWindow.draw();
         SceneWindow.draw();
         TimelineWindow.draw();
+        LogsWindow.draw();
 
         ImGui.popStyleVar();
 

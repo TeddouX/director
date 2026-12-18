@@ -15,6 +15,7 @@ import teddy.director.client.data.TimelineData;
 import teddy.director.client.data.track.AbstractTrack;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.DummyEntity;
+import teddy.director.client.screen.window.LogsWindow;
 
 import java.io.IOException;
 import java.util.HashMap;
@@ -38,10 +39,12 @@ public class ScenePlaybackController {
             for (SkinData skin : newData.getOrderedSkins()) {
                 try {
                     skins.add(skin);
-                    // TODO: error modal?
                 }
                 catch (IOException e) {
-                    Director.LOGGER.error(e.getMessage());
+                    LogsWindow.addLog(
+                            LogsWindow.Level.ERROR,
+                            "Failed to load skin \"%s\": %s".formatted(skin.name, e.toString())
+                    );
                 }
             }
 
