@@ -12,10 +12,9 @@
     "LevelRendererMixin",
     "LivingEntityRenderStateMixin",
     "ModelFeatureRendererMixin",
-    "SectionOcclusionGraphMixin",
+    "access.LivingEntityRendererAccessor",
     "access.ModelPartAccessor",
-    "access.SkyRendererAccessor",
-    "access.LivingEntityRendererAccessor"
+    "access.SkyRendererAccessor"
   ],
   "injectors": {
     "defaultRequire": 1

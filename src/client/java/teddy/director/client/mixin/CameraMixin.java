@@ -13,6 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.rendering.Director$Camera;
+import teddy.director.client.screen.DirectorScreen;
 import teddy.director.client.screen.Freecam;
 
 @Mixin(Camera.class)
@@ -49,6 +50,9 @@ public abstract class CameraMixin implements Director$Camera {
             Freecam.projMat = cameraState.projectionMatrix;
             Freecam.viewMat = cameraState.viewRotationMatrix;
         }
+
+        if (cameraState.smartCull)
+            cameraState.smartCull = !DirectorScreen.active;
     }
 
     @Override

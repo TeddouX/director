@@ -106,13 +106,12 @@ public class DirectorClient implements ClientModInitializer {
 	private void registerEventCallbacks() {
 		// The mod is only active in singleplayer
 		ClientPlayConnectionEvents.JOIN.register((_, _, client) -> {
-				boolean isSinglePlayer = client.hasSingleplayerServer();
-				isActive = isSinglePlayer;
+			boolean isSinglePlayer = client.hasSingleplayerServer();
+			isActive = isSinglePlayer;
 
-				if (isSinglePlayer)
-					renderCamera = new RenderCamera();
-			}
-		);
+			if (isSinglePlayer)
+				renderCamera = new RenderCamera();
+		});
 
 		ClientPlayConnectionEvents.DISCONNECT.register((_, _) -> {
 			resetData();
