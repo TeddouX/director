@@ -57,7 +57,7 @@ public class BakedPlayerPathData {
     }
 
     private static List<Tick> ticksFromBytes(ByteBuffer buf) {
-        List<Tick> ticks = new ArrayList<>(buf.remaining() / Tick.SIZE);
+        List<Tick> ticks = new ArrayList<>();
         while (buf.remaining() >= Tick.SIZE)
             ticks.add(Tick.fromBytes(buf));
         return ticks;
