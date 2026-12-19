@@ -66,6 +66,8 @@ public class DummyEntityRenderer extends EntityRenderer<DummyEntity, DummyEntity
 
         LivingEntityRenderState delegateState = state.delegateState;
         delegateState.bodyRot = entity.yBodyRot;
+        delegateState.xRot = entity.getXRot();
+        delegateState.yRot = entity.yHeadRot;
         delegateState.walkAnimationPos = entity.walkAnimation.position(partialTicks);
         delegateState.walkAnimationSpeed = entity.walkAnimation.speed(partialTicks);
 
