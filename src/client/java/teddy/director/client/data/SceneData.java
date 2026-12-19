@@ -17,6 +17,7 @@ public class SceneData extends Named {
     public Map<UUID, DummyData> dummies = new HashMap<>();
     public CameraData camera = new CameraData();
     public Map<UUID, BakedPlayerPathData> bakedPlayerPaths = new LinkedHashMap<>();
+    public Map<UUID, BakedBlockStateData> bakedBlockStateChanges = new LinkedHashMap<>();
 
     public SceneData() {
         super("");

@@ -28,10 +28,7 @@ import teddy.director.client.data.track.AbstractTrack;
 import teddy.director.client.data.track.TrackRegistry;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.rendering.DummyEntityRenderer;
-import teddy.director.client.rendering.MovieSkinsController;
-import teddy.director.client.rendering.Recorder;
-import teddy.director.client.rendering.RenderCamera;
-import teddy.director.client.rendering.ScenePlaybackController;
+import teddy.director.client.rendering.*;
 import teddy.director.client.screen.DirectorScreen;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.screen.ingame.InGameHUD;
@@ -72,7 +69,7 @@ public class DirectorClient implements ClientModInitializer {
 	public static MovieSkinsController skinsController = new MovieSkinsController();
 
 	public static boolean isRecordingPlayerPath = false;
-	private static BakedPlayerPathData currPlayerPathRecording = null;
+	public static BakedPlayerPathData currPlayerPathRecording = null;
 
 	public static boolean isActive = true;
 
@@ -443,13 +440,24 @@ public class DirectorClient implements ClientModInitializer {
 		currPlayerPathRecording = null;
 		isRecordingPlayerPath = false;
 
+		BakedBlockStateData bsData = BlockStatePlaybackController.stopRecording();
+		if (bsData != null) {
+			currentScene.bakedBlockStateChanges.put(bsData.uuid, bsData);
+			BlockStatePlaybackController.undoAllRecordedChanges();
+		}
+
 		Minecraft.getInstance().gui.setScreen(new DirectorScreen());
 	}
 
 	private static void toggleRecordingPlayer() {
 		isRecordingPlayerPath = !isRecordingPlayerPath;
-		if (!isRecordingPlayerPath)
+		if (isRecordingPlayerPath) {
+			if (inGameHUD.getShouldSaveBSChanges())
+				BlockStatePlaybackController.startRecording(Minecraft.getInstance().getSingleplayerServer(), currPlayerPathRecording.name);
+		}
+		else {
 			exitPlayerRecordingMode();
+		}
 	}
 
 	static {
