@@ -64,8 +64,10 @@ public class DummyEntityRenderer extends EntityRenderer<DummyEntity, DummyEntity
         state.delegateRenderer = renderer;
         state.delegateState = renderer.createRenderState();
 
+        state.delegateState.bodyRot = entity.yBodyRot;
         if (isPlayer) {
-            ((AvatarRenderState) state.delegateState).id = entity.getId();
+            AvatarRenderState avatarRenderState = (AvatarRenderState) state.delegateState;
+            avatarRenderState.id = entity.getId();
         }
 
         state.delegateEntityType = target;

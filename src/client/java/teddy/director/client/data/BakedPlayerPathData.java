@@ -32,6 +32,10 @@ public class BakedPlayerPathData {
         this.name = name;
     }
 
+    public int lengthTicks() {
+        return ticks.size();
+    }
+
     public void savePlayerTransform(Minecraft mc) {
         LocalPlayer player = mc.player;
         if (player == null) return;

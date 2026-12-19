@@ -21,7 +21,7 @@ import java.util.UUID;
 public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
     private int keyframeColor = ImGuiColors.randomLightColor();
     private UUID uuid = UUID.randomUUID();
-    private long lastKeyframeMs = 0;
+    protected long lastKeyframeMs = 0;
     private final ImBoolean windowOpen = new ImBoolean(false);
 
     private TreeMap<Long, T> keyframes = new TreeMap<>();
@@ -83,7 +83,7 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         return keyframes;
     }
 
-    public final void moveKeyframe(long fromMs, long toMs) {
+    public void moveKeyframe(long fromMs, long toMs) {
         if (fromMs == toMs) return;
 
         T kf = getKeyframes().remove(fromMs);
@@ -99,7 +99,7 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         getKeyframes().put(toMs, kf);
     }
 
-    public final void computeLastKeyframeMs() {
+    public void computeLastKeyframeMs() {
         long last = 0;
         for (T kf : getKeyframes().values())
             if (kf.ms > last)

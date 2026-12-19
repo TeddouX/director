@@ -1,0 +1,202 @@
+package teddy.director.client.data.track;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import imgui.ImGui;
+import net.minecraft.util.Mth;
+import org.jspecify.annotations.Nullable;
+import teddy.director.client.DirectorClient;
+import teddy.director.client.data.BakedPlayerPathData;
+import teddy.director.client.data.DummyData;
+import teddy.director.client.entity.DummyEntity;
+import teddy.director.client.rendering.ScenePlaybackController;
+import teddy.director.client.utils.imgui.FilteredCombo;
+
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+
+public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
+    public static final String TYPE_ID = "player_path";
+    private static final long MS_PER_TICK = 1000/20;
+    private static final float SECOND_PER_TICK = 1f/20;
+
+    private UUID controlledDummy = null;
+
+    @Override
+    public String getTypeID() {
+        return TYPE_ID;
+    }
+
+    @Override
+    public void save(JsonObject obj, Gson gson) {
+        super.save(obj, gson);
+        obj.addProperty("controlled_dummy", controlledDummy.toString());
+    }
+
+    @Override
+    public void load(JsonObject obj, Gson gson) {
+        super.load(obj, gson);
+        this.controlledDummy = obj.has("controlled_dummy") ? UUID.fromString(obj.get("controlled_dummy").getAsString()) : null;
+    }
+
+    @Override
+    public void update(long ms) {
+        if (controlledDummy == null) return;
+
+        KeyframePair<Keyframe> keyframes = getKeyframesAround(ms);
+
+        if (keyframes == null) return;
+
+        long tick = ms / MS_PER_TICK;
+        Keyframe kf = keyframes.before();
+        UUID pathUUID = kf.pathUUID;
+
+        if (pathUUID == null) return;
+
+        BakedPlayerPathData pathData = DirectorClient.currentScene.bakedPlayerPaths.get(pathUUID);
+
+        int idx = (int)(tick - kf.getStartingTick());
+        if (idx >= 0) {
+            int nextIdx = Math.min(idx + 1, pathData.ticks.size() - 1);
+
+            BakedPlayerPathData.Tick pathTick1 = pathData.ticks.get(idx);
+            BakedPlayerPathData.Tick pathTick2 = pathData.ticks.get(nextIdx);
+            DummyEntity dummyEntity = ScenePlaybackController.getDummyEntity(controlledDummy);
+
+            long pathTick1Ms = (kf.getStartingTick() + idx) * MS_PER_TICK;
+            long pathTick2Ms = (kf.getStartingTick() + nextIdx) * MS_PER_TICK;
+
+            long dPathTick = pathTick2Ms - pathTick1Ms;
+            double t = (double) (ms - pathTick1Ms) / dPathTick;
+
+            // We have reached the end
+            if (dPathTick == 0) t = 0;
+
+            dummyEntity.setPos(pathTick1.pos().lerp(pathTick2.pos(), t));
+            dummyEntity.setXRot((float)Mth.lerp(t, pathTick1.xRot(), pathTick2.xRot()));
+            dummyEntity.yBodyRot = (float)Mth.lerp(t, pathTick1.yBodyRot(), pathTick2.yBodyRot());
+            dummyEntity.yHeadRot = (float)Mth.lerp(t, pathTick1.yHeadRot(), pathTick2.yHeadRot());
+        }
+    }
+
+    @Override
+    public void moveKeyframe(long fromMs, long toMs) {
+        long remainder = Math.floorMod(toMs, MS_PER_TICK);
+        toMs = remainder > MS_PER_TICK / 2
+                ? toMs - remainder + MS_PER_TICK
+                : toMs - remainder;
+
+        if (fromMs == toMs) return;
+
+        Keyframe kf = getKeyframes().remove(fromMs);
+        if (kf == null) return;
+
+        if (getKeyframes().containsKey(toMs))
+            toMs = toMs > fromMs
+                    ? toMs + MS_PER_TICK
+                    : toMs - MS_PER_TICK;
+
+        kf.ms = toMs;
+        getKeyframes().put(toMs, kf);
+    }
+
+    @Override
+    public void computeLastKeyframeMs() {
+        long last = 0;
+        for (Keyframe kf : getKeyframes().values())
+            if (kf.endMs() > last)
+                last = kf.endMs();
+        lastKeyframeMs = last;
+    }
+
+    @Override
+    public Keyframe createKeyframe(long ms) {
+        Keyframe kf = new Keyframe(ms);
+        addKeyframe(ms, kf);
+        return kf;
+    }
+
+    @Override
+    public void drawEditWindowContents() {
+        ImGui.separatorText("Controlled Dummies");
+
+        Map<UUID, DummyData> allDummies = DirectorClient.getAllDummies();
+
+        String comboDefault = "Set controlled dummy...";
+        if (controlledDummy != null)
+            comboDefault = allDummies.get(controlledDummy).name;
+
+        if (ImGui.beginCombo("Dummy##combo", comboDefault)) {
+            boolean anyDrawn = false;
+            for (DummyData dummy : allDummies.values()) {
+                if (!dummy.isPlayer()) continue;
+
+                anyDrawn = true;
+                if (ImGui.selectable(dummy.name))
+                    controlledDummy = dummy.uuid;
+            }
+
+            if (!anyDrawn)
+                ImGui.textDisabled("There are no player dummies in this scene");
+
+            ImGui.endCombo();
+        }
+    }
+
+    public static class Keyframe extends AbstractKeyframe {
+        private static final FilteredCombo pathsCombo = new FilteredCombo("Path", "Select a path...");
+
+        public UUID pathUUID = null;
+
+        public Keyframe() { super(); }
+
+        public Keyframe(long ms) {
+            super(ms);
+        }
+
+        public long getStartingTick() {
+            return ms / MS_PER_TICK;
+        }
+
+        @Override
+        protected void drawImGuiWindowContents() {
+            List<BakedPlayerPathData> paths = DirectorClient.currentScene.getOrderedPaths();
+            ImGui.separatorText("Select Track");
+
+            int selectedIdx = pathsCombo.draw(paths.size(), i -> paths.get(i).name);
+            if (selectedIdx >= 0)
+                pathUUID = paths.get(selectedIdx).uuid;
+
+            if (pathUUID != null) {
+                BakedPlayerPathData path = getPath();
+                if (path == null) return;
+
+                ImGui.separatorText("Track Info");
+
+                int lengthTicks = path.lengthTicks();
+                ImGui.text("Length (in ticks): %d".formatted(lengthTicks));
+                ImGui.text("Length (in seconds): %.2f".formatted((float)lengthTicks * SECOND_PER_TICK));
+                ImGui.text("End (in seconds): %.2f".formatted((float)endMs() / 1000));
+            }
+        }
+
+        public long endMs() {
+            BakedPlayerPathData path = getPath();
+            if (path == null) return ms;
+
+            return ms + path.lengthTicks() * MS_PER_TICK;
+        }
+
+        private @Nullable BakedPlayerPathData getPath() {
+            BakedPlayerPathData path = DirectorClient.currentScene.bakedPlayerPaths.get(pathUUID);
+            // The path was deleted
+            if (path == null) {
+                pathUUID = null;
+                return null;
+            }
+
+            return path;
+        }
+    }
+}

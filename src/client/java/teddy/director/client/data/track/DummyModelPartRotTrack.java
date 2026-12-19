@@ -30,7 +30,7 @@ public class DummyModelPartRotTrack extends AbstractDummyModelPartTrack<DummyMod
 
         for (UUID controlledDummyUUID : controlledDummies) {
             DummyEntity dummyEntity = ScenePlaybackController.dummyEntities.get(controlledDummyUUID);
-            dummyEntity.updateModelPartPos(dummyModelPart, lerpedRot);
+            dummyEntity.updateModelPartRot(dummyModelPart, lerpedRot);
         }
     }
 

@@ -4,7 +4,10 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.function.Supplier;
 
 public class TrackRegistry {
@@ -54,6 +57,7 @@ public class TrackRegistry {
         register(DummyModelPartRotTrack.TYPE_ID, DummyModelPartRotTrack::new);
         register(CameraPositionTrack.TYPE_ID, CameraPositionTrack::new);
         register(CameraRotationTrack.TYPE_ID, CameraRotationTrack::new);
+        register(PlayerPathTrack.TYPE_ID, PlayerPathTrack::new);
 
         registrationFinished();
     }

@@ -18,6 +18,8 @@ public class DummyEntity extends Entity {
     public EntityType<?> displayEntityType;
     public DummyData data;
     public DummyEntityAnimationState animationState;
+    public float yBodyRot = 0;
+    public float yHeadRot = 0;
 
     public DummyEntity(EntityType<DummyEntity> type, Level level) {
         super(type, level);
