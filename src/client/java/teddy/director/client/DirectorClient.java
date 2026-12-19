@@ -37,6 +37,8 @@ import teddy.director.client.screen.Freecam;
 import teddy.director.client.screen.ingame.InGameHUD;
 import teddy.director.client.screen.window.LogsWindow;
 import teddy.director.client.screen.window.ShortcutsHelper;
+import teddy.director.client.screen.window.scene.SceneWindow;
+import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.Named;
 
 import java.io.IOException;
@@ -259,6 +261,8 @@ public class DirectorClient implements ClientModInitializer {
 	}
 
 	public static void setCurrentScene(int idx) {
+		SceneWindow.reset();
+
 		currentScene = currentMovie.scenes.get(idx);
 		renderCamera.cameraData = currentScene.camera;
 		if (currentScene.camera != null)
@@ -326,6 +330,8 @@ public class DirectorClient implements ClientModInitializer {
 	}
 
 	public static void setCurrentTimeline(int idx) {
+		TimelineWindow.reset();
+
 		currentTimeline = currentScene.timelines.get(idx);
 		currentTimelineIdx = idx;
 	}

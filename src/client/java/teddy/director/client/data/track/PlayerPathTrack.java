@@ -70,20 +70,22 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
             long pathTick2Ms = (kf.getStartingTick() + nextIdx) * MS_PER_TICK;
 
             long dPathTick = pathTick2Ms - pathTick1Ms;
-            float t = (float) (ms - pathTick1Ms) / dPathTick;
+            double t = (double) (ms - pathTick1Ms) / dPathTick;
 
             // We have reached the end
             if (dPathTick == 0) t = 0;
 
             Vec3 lerpedPos = pathTick1.pos().lerp(pathTick2.pos(), t);
-            float xRot = Mth.rotLerp(t, pathTick1.xRot(), pathTick2.xRot());
-            float body = Mth.rotLerp(t, pathTick1.yBodyRot(), pathTick2.yBodyRot());
-            float head = Mth.rotLerp(t, pathTick1.yHeadRot(), pathTick2.yHeadRot());
+            float xRot = (float)Mth.rotLerp(t, pathTick1.xRot(), pathTick2.xRot());
+            float body = (float)Mth.rotLerp(t, pathTick1.yBodyRot(), pathTick2.yBodyRot());
+            float head = (float)Mth.rotLerp(t, pathTick1.yHeadRot(), pathTick2.yHeadRot());
 
             dummyEntity.setPos(lerpedPos.x, lerpedPos.y, lerpedPos.z);
             dummyEntity.setXRot(xRot);
             dummyEntity.yBodyRot = body;
             dummyEntity.yHeadRot = head;
+
+            dummyEntity.setOldPosAndRot();
         }
     }
 
@@ -126,7 +128,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
 
     @Override
     public void drawEditWindowContents() {
-        ImGui.separatorText("Controlled Dummies");
+        ImGui.separatorText("Controlled Dummy");
 
         Map<UUID, DummyData> allDummies = DirectorClient.getAllDummies();
 
