@@ -84,6 +84,8 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
             dummyEntity.setXRot(xRot);
             dummyEntity.yBodyRot = body;
             dummyEntity.yHeadRot = head;
+            dummyEntity.crouching = pathTick1.sneaking();
+            dummyEntity.sprinting = pathTick1.sprinting();
 
             dummyEntity.setOldPosAndRot();
         }

@@ -18,6 +18,8 @@ public class DummyEntity extends Entity {
     public DummyEntityAnimationState animationState;
     public float yBodyRot = 0;
     public float yHeadRot = 0;
+    public boolean crouching = false;
+    public boolean sprinting = false;
     // I don't understand how Minecraft updates its last position, so we're doing it ourselves
     public Vec3 lastPos = new Vec3(0, 0, 0);
 
