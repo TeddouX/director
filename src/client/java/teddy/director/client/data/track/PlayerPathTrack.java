@@ -69,16 +69,20 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
             long pathTick2Ms = (kf.getStartingTick() + nextIdx) * MS_PER_TICK;
 
             long dPathTick = pathTick2Ms - pathTick1Ms;
-            double t = (double) (ms - pathTick1Ms) / dPathTick;
+            float t = (float) (ms - pathTick1Ms) / dPathTick;
 
             // We have reached the end
             if (dPathTick == 0) t = 0;
 
             Vec3 lerpedPos = pathTick1.pos().lerp(pathTick2.pos(), t);
+            float xRot = Mth.rotLerp(t, pathTick1.xRot(), pathTick2.xRot());
+            float body = Mth.rotLerp(t, pathTick1.yBodyRot(), pathTick2.yBodyRot());
+            float head = Mth.rotLerp(t, pathTick1.yHeadRot(), pathTick2.yHeadRot());
+
             dummyEntity.setPos(lerpedPos.x, lerpedPos.y, lerpedPos.z);
-            dummyEntity.setXRot((float)Mth.lerp(t, pathTick1.xRot(), pathTick2.xRot()));
-            dummyEntity.yBodyRot = (float)Mth.lerp(t, pathTick1.yBodyRot(), pathTick2.yBodyRot());
-            dummyEntity.yHeadRot = (float)Mth.lerp(t, pathTick1.yHeadRot(), pathTick2.yHeadRot());
+            dummyEntity.setXRot(xRot);
+            dummyEntity.yBodyRot = body;
+            dummyEntity.yHeadRot = head;
         }
     }
 

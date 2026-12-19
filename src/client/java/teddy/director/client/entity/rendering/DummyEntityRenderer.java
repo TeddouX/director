@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -67,7 +68,7 @@ public class DummyEntityRenderer extends EntityRenderer<DummyEntity, DummyEntity
         LivingEntityRenderState delegateState = state.delegateState;
         delegateState.bodyRot = entity.yBodyRot;
         delegateState.xRot = entity.getXRot();
-        delegateState.yRot = entity.yHeadRot;
+        delegateState.yRot = Mth.wrapDegrees(entity.yHeadRot - delegateState.bodyRot);;
         delegateState.walkAnimationPos = entity.walkAnimation.position(partialTicks);
         delegateState.walkAnimationSpeed = entity.walkAnimation.speed(partialTicks);
 
