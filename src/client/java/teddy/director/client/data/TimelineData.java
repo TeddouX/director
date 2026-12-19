@@ -85,9 +85,9 @@ public class TimelineData extends Named {
         return longest;
     }
 
-    public static class SaveData {
-        public String name;
-        public UUID uuid;
-        public List<UUID> trackUUIDs = new ArrayList<>();
+    static class SaveData {
+        String name;
+        UUID uuid;
+        List<UUID> trackUUIDs = new ArrayList<>();
     }
 }

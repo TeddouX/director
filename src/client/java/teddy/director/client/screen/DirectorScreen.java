@@ -30,8 +30,8 @@ public class DirectorScreen extends Screen {
     public static boolean active = false;
     private static boolean uiHidden = false;
 
-    public DirectorScreen(Component title) {
-        super(title);
+    public DirectorScreen() {
+        super(Component.empty());
 
         active = true;
 
@@ -68,8 +68,6 @@ public class DirectorScreen extends Screen {
     public static void renderImGui() {
         if (!active)
             return;
-
-        ShortcutsHelper.update();
 
         isMouseOverGUI = ImGui.getIO().getWantCaptureMouse();
 

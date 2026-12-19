@@ -8,6 +8,7 @@ import imgui.ImGuiIO;
 import imgui.ImVec2;
 import imgui.extension.imguizmo.ImGuizmo;
 import imgui.flag.ImGuiConfigFlags;
+import imgui.flag.ImGuiKey;
 import imgui.flag.ImGuiPopupFlags;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
@@ -16,9 +17,9 @@ import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRenderers;
 import net.minecraft.core.registries.BuiltInRegistries;
-import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntityType;
 import org.jspecify.annotations.Nullable;
 import teddy.director.Director;
@@ -28,12 +29,14 @@ import teddy.director.client.data.track.TrackRegistry;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.rendering.DummyEntityRenderer;
 import teddy.director.client.rendering.MovieSkinsController;
-import teddy.director.client.rendering.ScenePlaybackController;
 import teddy.director.client.rendering.Recorder;
 import teddy.director.client.rendering.RenderCamera;
+import teddy.director.client.rendering.ScenePlaybackController;
 import teddy.director.client.screen.DirectorScreen;
 import teddy.director.client.screen.Freecam;
+import teddy.director.client.screen.ingame.InGameHUD;
 import teddy.director.client.screen.window.LogsWindow;
+import teddy.director.client.screen.window.ShortcutsHelper;
 import teddy.director.client.utils.Named;
 
 import java.io.IOException;
@@ -51,6 +54,8 @@ public class DirectorClient implements ClientModInitializer {
 	private static boolean openTimelineScreen = false;
 	private static int nextId = Integer.MIN_VALUE / 2;
 
+	private static final InGameHUD inGameHUD = new InGameHUD();
+
 	public static boolean renderingUsingRenderCam = false;
 	public static boolean freezeCulling = false;
 	public static boolean renderingMovie = false;
@@ -63,6 +68,9 @@ public class DirectorClient implements ClientModInitializer {
 
 	public static RenderCamera renderCamera = null;
 	public static MovieSkinsController skinsController = new MovieSkinsController();
+
+	public static boolean isRecordingPlayerPath = false;
+	private static BakedPlayerPathData currPlayerPathRecording = null;
 
 	public static boolean isActive = true;
 
@@ -126,11 +134,14 @@ public class DirectorClient implements ClientModInitializer {
 
 			if (openTimelineScreen) {
 				openTimelineScreen = false;
-				mc.gui.setScreen(new DirectorScreen(Component.empty()));
+				mc.gui.setScreen(new DirectorScreen());
 			}
 
 			if (DirectorKeybinds.openDirectorUIKey.isDown() && !DirectorScreen.active)
-				mc.gui.setScreen(new DirectorScreen(Component.empty()));
+				mc.gui.setScreen(new DirectorScreen());
+
+			if (isRecordingPlayerPath)
+				currPlayerPathRecording.savePlayerTransform(mc);
 		});
 	}
 
@@ -154,7 +165,14 @@ public class DirectorClient implements ClientModInitializer {
 			ImGuizmo.enable(!popupOpen);
 		});
 
-		RenderImGuiEventsFabric.POST.register(DirectorScreen::renderImGui);
+		RenderImGuiEventsFabric.POST.register(() -> {
+			ShortcutsHelper.update();
+
+			if (inGameHUD.isOpen())
+				inGameHUD.draw();
+			else
+				DirectorScreen.renderImGui();
+		});
 	}
 
 	public static void resetData() {
@@ -208,6 +226,22 @@ public class DirectorClient implements ClientModInitializer {
 				);
 			}
 		}
+	}
+
+	public static void createSkin(String name, String file) throws IOException {
+		if (currentMovie == null) return;
+
+		SkinData skinData = new SkinData(name, file);
+		skinsController.add(skinData);
+		currentMovie.skins.put(skinData.uuid, skinData);
+	}
+
+	public static void deleteSkin(int idx) {
+		if (currentMovie == null) return;
+
+		SkinData skin = currentMovie.getOrderedSkins().get(idx);
+		skinsController.release(skin);
+		currentMovie.skins.remove(skin.uuid);
 	}
 
 	// --- SCENES ---
@@ -270,16 +304,11 @@ public class DirectorClient implements ClientModInitializer {
 		return currentScene.dummies.get(uuid);
 	}
 
-	public static void createSkin(String name, String file) throws IOException {
-		SkinData skinData = new SkinData(name, file);
-		skinsController.add(skinData);
-		currentMovie.skins.put(skinData.uuid, skinData);
-	}
+	public static void deleteBakedPlayerPath(int idx) {
+		if (currentScene == null) return;
 
-	public static void deleteSkin(int idx) {
-		SkinData skin = currentMovie.getOrderedSkins().get(idx);
-		skinsController.release(skin);
-		currentMovie.skins.remove(skin.uuid);
+		BakedPlayerPathData path = currentScene.getOrderedPaths().get(idx);
+		currentScene.bakedPlayerPaths.remove(path.uuid);
 	}
 
 	// --- TIMELINES ---
@@ -339,7 +368,6 @@ public class DirectorClient implements ClientModInitializer {
 		currentTimeline.tracks.add(track);
 
 		Director.LOGGER.info("Created track \"{}\"", name);
-
 	}
 
 	public static void renderAllScenes() {
@@ -391,5 +419,38 @@ public class DirectorClient implements ClientModInitializer {
 		} catch (IOException e) {
 			Director.LOGGER.info(e.getMessage());
 		}
+	}
+
+	public static void enterPlayerRecordingMode(String name) {
+		inGameHUD.togglePlayerPathRecordingMode();
+		currPlayerPathRecording = new BakedPlayerPathData(name);
+
+		DirectorScreen.active = false;
+		Minecraft.getInstance().gui.setScreen(null);
+	}
+
+	public static void exitPlayerRecordingMode() {
+		inGameHUD.togglePlayerPathRecordingMode();
+
+		currentScene.addPlayerPath(currPlayerPathRecording);
+
+		currPlayerPathRecording = null;
+		isRecordingPlayerPath = false;
+
+		Minecraft.getInstance().gui.setScreen(new DirectorScreen());
+	}
+
+	private static void toggleRecordingPlayer() {
+		isRecordingPlayerPath = !isRecordingPlayerPath;
+		if (!isRecordingPlayerPath)
+			exitPlayerRecordingMode();
+	}
+
+	static {
+		ShortcutsHelper.registerShortcut("Start/Stop recording player path", ImGuiKey.F12, true, false, false, DirectorClient::toggleRecordingPlayer);
+		ShortcutsHelper.registerShortcut("Exit player recording mode", ImGuiKey.F11, true, false, false, () -> {
+			if (inGameHUD.getMode() == InGameHUD.Mode.REC_PLAYER_PATH)
+				exitPlayerRecordingMode();
+		});
 	}
 }

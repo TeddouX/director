@@ -32,6 +32,7 @@ public class SceneWindow {
     private static final CameraControl camerasControl = new CameraControl();
     private static final TimelinesControl timelinesControl = new TimelinesControl();
     private static final DummyEditWindow dummyEditWindow = new DummyEditWindow();
+    private static final PlayerPathsControl playerPathsControl = new PlayerPathsControl();
     private static final CreateDummyPopup createDummyPopup = new CreateDummyPopup("Create Dummy");
 
     private static final double DUMMY_SELECT_REACH = 75;
@@ -60,6 +61,7 @@ public class SceneWindow {
             timelinesControl.draw();
             drawDummiesControl();
             camerasControl.draw();
+            playerPathsControl.draw();
 
             dummyEditWindow.draw();
             createDummyPopup.draw();

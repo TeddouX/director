@@ -2,6 +2,7 @@ package teddy.director.client.screen.window;
 
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
+import teddy.director.Director;
 import teddy.director.client.utils.CircularStack;
 
 import java.time.Instant;
@@ -45,6 +46,12 @@ public class LogsWindow {
 
     public static void addLog(Level level, String message) {
         lines.push(new Line(Instant.now(), level, message));
+
+        switch (level) {
+            case INFO -> Director.LOGGER.info(message);
+            case WARN -> Director.LOGGER.warn(message);
+            case ERROR -> Director.LOGGER.error(message);
+        }
     }
 
     public enum Level {

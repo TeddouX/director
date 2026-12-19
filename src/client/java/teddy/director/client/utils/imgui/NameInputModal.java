@@ -57,6 +57,10 @@ public class NameInputModal {
         }
     }
 
+    public void setDefaultName(String name) {
+        input.set(name);
+    }
+
     private void resetData() {
         hasEmptyNameError = false;
         input.clear();

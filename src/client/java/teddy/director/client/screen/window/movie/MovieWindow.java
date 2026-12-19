@@ -9,6 +9,7 @@ import teddy.director.client.DirectorClient;
 import teddy.director.client.data.MovieData;
 import teddy.director.client.data.SceneData;
 import teddy.director.client.rendering.Recorder;
+import teddy.director.client.screen.window.LogsWindow;
 import teddy.director.client.screen.window.ShortcutsHelper;
 import teddy.director.client.screen.window.scene.SceneWindow;
 import teddy.director.client.utils.FolderDialog;
@@ -33,8 +34,6 @@ public class MovieWindow {
     private static final ImBoolean selectedShouldLogFFmpeg = new ImBoolean(false);
     private static final ImBoolean shortcutHelpWindowOpen = new ImBoolean(false);
 
-    private static boolean saveError = false;
-    private static boolean loadError = false;
     private static int currentSelectedSceneIdx = -1;
     private static boolean openSceneRenameModal = false;
     private static boolean openSceneDeleteModal = false;
@@ -42,12 +41,6 @@ public class MovieWindow {
     public static void draw() {
         if (ImGui.begin("Movie", null, ImGuiWindowFlags.MenuBar)) {
             drawMenuBar();
-
-            if (saveError)
-                ImGui.textColored(255, 0, 0, 255, "Failed to save movie. See logs for more info");
-
-            if (loadError)
-                ImGui.textColored(255, 0, 0, 255, "Failed to load movie. See logs for more info");
 
             if (DirectorClient.currentMovie == null) {
                 ImGui.text("No movie currently loaded");
@@ -96,7 +89,7 @@ public class MovieWindow {
                                 DirectorClient.setCurrentMovie(MovieData.load(saveData.uuid));
                             }
                             catch (IOException e) {
-                                loadError = true;
+                                LogsWindow.addLog(LogsWindow.Level.ERROR, "Failed to load movie: %s".formatted(e.toString()));
                             }
                         }
                     }
@@ -104,14 +97,8 @@ public class MovieWindow {
                     ImGui.endMenu();
                 }
 
-                if (ImGui.menuItem("Save", "Ctrl+S")) {
-                    try {
-                        DirectorClient.currentMovie.save();
-                    }
-                    catch (IOException _) {
-                        saveError = true;
-                    }
-                }
+                if (ImGui.menuItem("Save", "Ctrl+S"))
+                    saveMovie();
 
                 ImGui.endMenu();
             }
@@ -255,14 +242,17 @@ public class MovieWindow {
         ImGui.end();
     }
 
+    private static void saveMovie() {
+        if (DirectorClient.currentMovie == null) return;
+
+        try {
+            DirectorClient.currentMovie.save();
+        } catch (IOException e) {
+            LogsWindow.addLog(LogsWindow.Level.ERROR, "Failed to save movie: %s".formatted(e.toString()));
+        }
+    }
+
     static {
-        ShortcutsHelper.registerShortcut("Save", ImGuiKey.S, true, false, false, () -> {
-            if (DirectorClient.currentMovie == null) return;
-            try {
-                DirectorClient.currentMovie.save();
-            } catch (IOException e) {
-                saveError = true;
-            }
-        });
+        ShortcutsHelper.registerShortcut("Save", ImGuiKey.S, true, false, false, MovieWindow::saveMovie);
     }
 }
