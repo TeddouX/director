@@ -124,7 +124,7 @@ public class BakedPlayerPathData {
             float yHeadRot,
             boolean sneaking, boolean sprinting
     ) {
-        public static final int SIZE = 3 * Double.BYTES + 3 * Float.BYTES + 1;
+        public static final int SIZE = 3 * Float.BYTES + 3 * Float.BYTES + 1;
 
         public void write(ByteBuffer buf) {
             buf.putFloat((float)pos.x).putFloat((float)pos.y).putFloat((float)pos.z);
