@@ -46,4 +46,12 @@ public abstract class AbstractKeyframe {
     }
 
     public void updateInputs() {}
+
+    public boolean hasDuration() {
+        return false;
+    }
+
+    public long getEndMs() {
+        return -1;
+    }
 }

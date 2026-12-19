@@ -103,12 +103,8 @@ public class TimelineWindow {
                 ImGui.endMenu();
             }
 
-            if (ImGui.beginMenu("Track")) {
-                if (ImGui.menuItem("New"))
-                    openCreateTrackPopup = true;
-
-                ImGui.endMenu();
-            }
+            if (ImGui.menuItem("New Track"))
+                openCreateTrackPopup = true;
 
             ImGui.endMenuBar();
         }

@@ -84,11 +84,10 @@ public class TimelineTracks {
 
             boolean caughtRightClick = false;
             for (AbstractKeyframe kf : track.getKeyframes().values()) {
-                float kfX = TimelineWindow.msToX(kf.ms);
-                boolean visible = drawKeyframe(kfX, trackY, track.getKeyframeColor(), dl, windowOrigin, windowSize);
+                boolean visible = drawKeyframe(kf, trackY, track.getKeyframeColor(), dl, windowOrigin, windowSize);
 
                 if (visible) {
-                    long kfMs = handleKeyframeSelectAndDrag(kf, kfX, trackY, trackIdx, dl);
+                    long kfMs = handleKeyframeSelectAndDrag(kf, trackY, trackIdx, dl, windowOrigin, windowSize);
                     if (kfMs >= 0) {
                         newMs = kfMs;
                         oldMs = kf.ms;
@@ -164,11 +163,30 @@ public class TimelineTracks {
         }
     }
 
-    private boolean drawKeyframe(float kfX, float trackY, int color, ImDrawList dl, ImVec2 windowOrigin, ImVec2 windowSize) {
+    private boolean drawKeyframe(
+            AbstractKeyframe kf,
+            float trackY,
+            int color,
+            ImDrawList dl,
+            ImVec2 windowOrigin, ImVec2 windowSize
+    ) {
+        float kfX = TimelineWindow.msToX(kf.ms);
+        float trackMiddle = trackY + TRACK_HEIGHT / 2;
+
+        if (kf.hasDuration()) {
+            float endX = TimelineWindow.msToX(kf.getEndMs());
+
+            dl.addLine(
+                    Math.max(kfX, startPosX), trackMiddle,
+                    Math.min(endX, windowOrigin.x + windowSize.x), trackMiddle,
+                    ImGuiColors.withAlpha(color),
+                    2
+            );
+        }
+
         if (kfX < startPosX || kfX > windowOrigin.x + windowSize.x)
             return false;
 
-        float trackMiddle = trackY + TRACK_HEIGHT / 2;
         // The keyframe is at the beginning of the track
         if (kfX == startPosX) {
             dl.addTriangleFilled(
@@ -192,7 +210,14 @@ public class TimelineTracks {
         return true;
     }
 
-    private long handleKeyframeSelectAndDrag(AbstractKeyframe kf, float kfX, float trackY, int trackIdx, ImDrawList dl) {
+    private long handleKeyframeSelectAndDrag(
+            AbstractKeyframe kf,
+            float trackY,
+            int trackIdx,
+            ImDrawList dl,
+            ImVec2 windowOrigin, ImVec2 windowSize
+    ) {
+        float kfX = TimelineWindow.msToX(kf.ms);
         boolean isMouseOverKf = TimelineWindow.mouseIsInRect(
                 kfX - KEYFRAME_HALF_HEIGHT, trackY,
                 kfX + KEYFRAME_HALF_HEIGHT, trackY + TRACK_HEIGHT
@@ -240,8 +265,10 @@ public class TimelineTracks {
                 );
             }
 
-            if (isMovingKf)
-                return TimelineWindow.xToMs(TimelineWindow.mousePos.x);
+            if (isMovingKf) {
+                float clampedMousePos = Math.clamp(TimelineWindow.mousePos.x, startPosX, windowOrigin.x + windowSize.x);
+                return TimelineWindow.xToMs(clampedMousePos);
+            }
         }
 
         return -1;

@@ -57,9 +57,10 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
 
         BakedPlayerPathData pathData = DirectorClient.currentScene.bakedPlayerPaths.get(pathUUID);
 
-        int idx = (int)(tick - kf.getStartingTick());
+        int numTicks = pathData.ticks.size();
+        int idx = Math.min((int)(tick - kf.getStartingTick()), numTicks - 1);
         if (idx >= 0) {
-            int nextIdx = Math.min(idx + 1, pathData.ticks.size() - 1);
+            int nextIdx = Math.min(idx + 1, numTicks - 1);
 
             BakedPlayerPathData.Tick pathTick1 = pathData.ticks.get(idx);
             BakedPlayerPathData.Tick pathTick2 = pathData.ticks.get(nextIdx);
@@ -111,8 +112,8 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
     public void computeLastKeyframeMs() {
         long last = 0;
         for (Keyframe kf : getKeyframes().values())
-            if (kf.endMs() > last)
-                last = kf.endMs();
+            if (kf.getEndMs() > last)
+                last = kf.getEndMs();
         lastKeyframeMs = last;
     }
 
@@ -183,11 +184,17 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
                 int lengthTicks = path.lengthTicks();
                 ImGui.text("Length (in ticks): %d".formatted(lengthTicks));
                 ImGui.text("Length (in seconds): %.2f".formatted((float)lengthTicks * SECOND_PER_TICK));
-                ImGui.text("End (in seconds): %.2f".formatted((float)endMs() / 1000));
+                ImGui.text("End (in seconds): %.2f".formatted((float)getEndMs() / 1000));
             }
         }
 
-        public long endMs() {
+        @Override
+        public boolean hasDuration() {
+            return true;
+        }
+
+        @Override
+        public long getEndMs() {
             BakedPlayerPathData path = getPath();
             if (path == null) return ms;
 
