@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import imgui.ImGui;
 import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.BakedPlayerPathData;
@@ -73,7 +74,8 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
             // We have reached the end
             if (dPathTick == 0) t = 0;
 
-            dummyEntity.setPos(pathTick1.pos().lerp(pathTick2.pos(), t));
+            Vec3 lerpedPos = pathTick1.pos().lerp(pathTick2.pos(), t);
+            dummyEntity.setPos(lerpedPos.x, lerpedPos.y, lerpedPos.z);
             dummyEntity.setXRot((float)Mth.lerp(t, pathTick1.xRot(), pathTick2.xRot()));
             dummyEntity.yBodyRot = (float)Mth.lerp(t, pathTick1.yBodyRot(), pathTick2.yBodyRot());
             dummyEntity.yHeadRot = (float)Mth.lerp(t, pathTick1.yHeadRot(), pathTick2.yHeadRot());

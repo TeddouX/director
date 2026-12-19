@@ -2,11 +2,9 @@ package teddy.director.client.entity;
 
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
-import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityDimensions;
-import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.Pose;
+import net.minecraft.world.entity.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -20,6 +18,10 @@ public class DummyEntity extends Entity {
     public DummyEntityAnimationState animationState;
     public float yBodyRot = 0;
     public float yHeadRot = 0;
+    // I don't understand how Minecraft updates its last position, so we're doing it ourselves
+    public Vec3 lastPos = new Vec3(0, 0, 0);
+
+    public WalkAnimationState walkAnimation = new WalkAnimationState();
 
     public DummyEntity(EntityType<DummyEntity> type, Level level) {
         super(type, level);
@@ -30,6 +32,23 @@ public class DummyEntity extends Entity {
         super(type, level);
         this.animationState = new DummyEntityAnimationState();
         this.data = data;
+    }
+
+    @Override
+    public void tick() {
+        updateWalkAnimation();
+    }
+
+    public void updateWalkAnimation() {
+        float distance = (float) Mth.length(getX() - lastPos.x(), getZ() - lastPos.z());
+        float targetSpeed = Math.min(distance * 35, 1.0F);
+        walkAnimation.update(targetSpeed, 0.4F, 1.0F);
+    }
+
+    @Override
+    public void setPos(double x, double y, double z) {
+        lastPos = position();
+        super.setPos(x, y, z);
     }
 
     public EntityType<?> getDisplayEntity() {
