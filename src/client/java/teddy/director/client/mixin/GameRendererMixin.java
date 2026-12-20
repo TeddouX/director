@@ -53,9 +53,6 @@ public abstract class GameRendererMixin {
 
         DirectorClient.freezeCulling = true;
 
-        Freecam.update(minecraft);
-        director$renderLevelShort(deltaTracker);
-
         RenderCamera renderCam = DirectorClient.renderCamera;
         if (renderCam != null && (renderCam.active || DirectorClient.renderingMovie)) {
             renderCam.updateMcCam(minecraft);
@@ -75,6 +72,9 @@ public abstract class GameRendererMixin {
 
             skyRenderer.director$setRenderTarget(mainRenderTarget());
         }
+
+        Freecam.update(minecraft);
+        director$renderLevelShort(deltaTracker);
 
         DirectorClient.freezeCulling = false;
 
@@ -109,7 +109,7 @@ public abstract class GameRendererMixin {
 
     @Unique
     private void director$renderLevelShort(final DeltaTracker deltaTracker) {
-        if (DirectorClient.renderingUsingRenderCam) {
+        if (!DirectorClient.renderingUsingRenderCam) {
             update(deltaTracker);
             extract(deltaTracker, true);
         }
