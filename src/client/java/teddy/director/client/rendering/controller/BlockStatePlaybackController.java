@@ -2,6 +2,7 @@ package teddy.director.client.rendering.controller;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -52,29 +53,31 @@ public class BlockStatePlaybackController {
     }
 
     public static void undoChange(SavedBlockChangesData.Change change) {
-        doChange(change, false);
+        doChange(change, false, false);
     }
 
-    public static void applyChange(SavedBlockChangesData.Change change) {
-        doChange(change, true);
+    public static void applyChange(SavedBlockChangesData.Change change, boolean doEffects) {
+        doChange(change, true, doEffects);
     }
 
-    private static void doChange(SavedBlockChangesData.Change change, boolean forward) {
-        BlockState newBlockState = forward ? change.newBS() : change.oldBS();
-        server.execute(() -> server.getLevel(change.dim()).setBlock(
-            change.pos(),
-            newBlockState,
-            Block.UPDATE_IMMEDIATE | Block.UPDATE_CLIENTS
-        ));
+    private static void doChange(SavedBlockChangesData.Change change, boolean forward, boolean doEffects) {
+        BlockState from = forward ? change.oldBS() : change.newBS();
+        BlockState to = forward ? change.newBS() : change.oldBS();
 
-        Minecraft.getInstance().level.setBlock(
+        ClientLevel level = Minecraft.getInstance().level;
+        if (level == null) return;
+
+        level.setBlock(
                 change.pos(),
-                newBlockState,
+                to,
                 Block.UPDATE_IMMEDIATE | Block.UPDATE_CLIENTS
         );
+
+        if (doEffects && !from.isAir() && from.getBlock() != to.getBlock())
+            level.levelEvent(2001, change.pos(), Block.getId(from));
     }
 
-    public static void tickTo(int tick, SavedBlockChangesData data) {
+    public static void tickTo(int tick, SavedBlockChangesData data, boolean doEffects) {
         if (tick == lastAppliedTick) return;
 
         int from = data.firstIndexAfter(Math.min(lastAppliedTick, tick));
@@ -82,7 +85,7 @@ public class BlockStatePlaybackController {
 
         if (tick > lastAppliedTick) {
             for (int i = from; i < to; i++)
-                applyChange(data.changes.get(i));
+                applyChange(data.changes.get(i), doEffects);
         }
         else {
             for (int i = to - 1; i >= from; i--)

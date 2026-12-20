@@ -93,7 +93,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
         if (kf.playbackBlockChanges) {
             SavedBlockChangesData data = pathData.blockChangesData;
             if (data != null)
-                BlockStatePlaybackController.tickTo((int)tick, data);
+                BlockStatePlaybackController.tickTo((int)tick, data, kf.doBlockBreakEffects);
         }
     }
 
@@ -132,11 +132,14 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
     }
 
     public static class Keyframe extends AbstractKeyframe {
-        private final FilteredCombo pathsCombo = new FilteredCombo("Path", "Select a path...");
-        private final ImBoolean playbackBlockChangesIB = new ImBoolean(true);
+        private transient final FilteredCombo pathsCombo = new FilteredCombo("Path", "Select a path...");
+        private transient final ImBoolean playbackBlockChangesIB = new ImBoolean(true);
+        private transient final ImBoolean doBlockBreakEffectsIB = new ImBoolean(false);
 
         public UUID pathUUID = null;
+
         public boolean playbackBlockChanges = true;
+        public boolean doBlockBreakEffects = true;
 
         public Keyframe() { super(); }
 
@@ -173,6 +176,11 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
                     ImGui.separatorText("Block Changes Playback");
                     ImGui.checkbox("Enable block changes playback", playbackBlockChangesIB);
                     playbackBlockChanges = playbackBlockChangesIB.get();
+
+                    ImGui.beginDisabled();
+                    ImGui.checkbox("Do block break effects", doBlockBreakEffectsIB);
+                    ImGui.endDisabled();
+                    doBlockBreakEffects = doBlockBreakEffectsIB.get();
                 }
             }
         }
