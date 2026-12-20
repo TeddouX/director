@@ -32,7 +32,8 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
     @Override
     public void save(JsonObject obj, Gson gson) {
         super.save(obj, gson);
-        obj.addProperty("controlled_dummy", controlledDummy.toString());
+        if (controlledDummy != null)
+            obj.addProperty("controlled_dummy", controlledDummy.toString());
     }
 
     @Override
