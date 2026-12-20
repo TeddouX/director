@@ -1,4 +1,4 @@
-package teddy.director.client.rendering;
+package teddy.director.client.rendering.controller;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;

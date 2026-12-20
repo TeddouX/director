@@ -6,7 +6,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import teddy.director.client.rendering.RenderClock;
+import teddy.director.client.recording.RenderClock;
 
 @Mixin(ClientPacketListener.class)
 public class ClientPacketListenerMixin {

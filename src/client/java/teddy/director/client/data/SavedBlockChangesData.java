@@ -26,7 +26,7 @@ public class SavedBlockChangesData {
 
     public UUID uuid = UUID.randomUUID();
     public String name = "Unnamed";
-    public LinkedHashMap<Integer, Change> changes = new LinkedHashMap<>();
+    public List<Change> changes = new ArrayList<>();
 
     public SavedBlockChangesData() {}
 
@@ -35,11 +35,11 @@ public class SavedBlockChangesData {
     }
 
     public int lengthTicks() {
-        return changes.lastEntry().getKey();
+        return changes.getLast().tick;
     }
 
     public void saveBSChange(int tick, ResourceKey<Level> dim, BlockPos pos, BlockState oldBS, BlockState newBS) {
-        changes.put(tick, new Change(
+        changes.add(new Change(
                 tick,
                 dim,
                 pos,
@@ -55,7 +55,7 @@ public class SavedBlockChangesData {
         saveData.name = name;
         saveData.uuid = uuid;
 
-        byte[] compressedTickBytes = Compression.compress(changesToBytes(changes.values()));
+        byte[] compressedTickBytes = Compression.compress(changesToBytes(changes));
         saveData.changesB64 = Base64.getEncoder().encodeToString(compressedTickBytes);
 
         Files.writeString(getSaveFilePath(sceneFolderPath, uuid), gson.toJson(saveData));
@@ -76,6 +76,17 @@ public class SavedBlockChangesData {
         }
 
         return data;
+    }
+
+    public int firstIndexAfter(int tick) {
+        int lo = 0, hi = changes.size();
+        while (lo < hi) {
+            int mid = (lo + hi) >>> 1;
+            if (changes.get(mid).tick() <= tick) lo = mid + 1;
+            else hi = mid;
+        }
+
+        return lo;
     }
 
     private static byte[] changesToBytes(Collection<Change> changes) throws IOException {
@@ -120,7 +131,7 @@ public class SavedBlockChangesData {
         return bytes.toByteArray();
     }
 
-    private static LinkedHashMap<Integer, Change> changesFromBytes(byte[] bytes) throws IOException {
+    private static List<Change> changesFromBytes(byte[] bytes) throws IOException {
         try (DataInputStream in =
                      new DataInputStream(
                              new BufferedInputStream(
@@ -140,7 +151,7 @@ public class SavedBlockChangesData {
             }
 
             int numChanges = in.readInt();
-            LinkedHashMap<Integer, Change> changes = new LinkedHashMap<>(numChanges);
+            List<Change> changes = new ArrayList<>(numChanges);
             for (int i = 0; i < numChanges; i++) {
                 int tick = in.readInt();
                 ResourceKey<Level> dim = dims.get(in.readUnsignedByte());
@@ -152,7 +163,7 @@ public class SavedBlockChangesData {
                 CompoundTag oldBE = (flags & 0b01) != 0 ? NbtIo.read(in) : null;
                 CompoundTag newBE = (flags & 0b10) != 0 ? NbtIo.read(in) : null;
 
-                changes.put(tick, new Change(tick, dim, pos, oldBS, newBS, oldBE, newBE));
+                changes.add(new Change(tick, dim, pos, oldBS, newBS, oldBE, newBE));
             }
 
             return changes;

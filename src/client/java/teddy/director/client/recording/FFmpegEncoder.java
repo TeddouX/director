@@ -1,4 +1,4 @@
-package teddy.director.client.rendering;
+package teddy.director.client.recording;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;

@@ -4,7 +4,7 @@ import com.google.gson.*;
 import net.minecraft.world.phys.Vec3;
 import teddy.director.Director;
 import teddy.director.client.DirectorClient;
-import teddy.director.client.rendering.Recorder;
+import teddy.director.client.recording.Recorder;
 import teddy.director.client.utils.Named;
 
 import java.io.File;

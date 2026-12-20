@@ -1,6 +1,7 @@
-package teddy.director.client.rendering;
+package teddy.director.client.rendering.controller;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
@@ -13,6 +14,8 @@ public class BlockStatePlaybackController {
     private static boolean recording = false;
     private static SavedBlockChangesData data = null;
     private static int startTick = -1;
+
+    private static int lastAppliedTick = -1;
 
     public static void init() {
         ClientPlayConnectionEvents.JOIN.register((_, _, client) -> server = client.getSingleplayerServer());
@@ -44,21 +47,48 @@ public class BlockStatePlaybackController {
     }
 
     public static void undoAllChanges(SavedBlockChangesData data) {
-        for (int i = data.changes.size() - 1; i >= 0; i--) {
-            SavedBlockChangesData.Change change = data.changes.get(i);
-            server.getLevel(change.dim()).setBlock(
-                    change.pos(),
-                    change.oldBS(),
-                    Block.UPDATE_IMMEDIATE | Block.UPDATE_CLIENTS
-            );
-        }
+        for (SavedBlockChangesData.Change change : data.changes)
+            undoChange(change);
+    }
+
+    public static void undoChange(SavedBlockChangesData.Change change) {
+        doChange(change, false);
     }
 
     public static void applyChange(SavedBlockChangesData.Change change) {
-        server.getLevel(change.dim()).setBlock(
+        doChange(change, true);
+    }
+
+    private static void doChange(SavedBlockChangesData.Change change, boolean forward) {
+        BlockState newBlockState = forward ? change.newBS() : change.oldBS();
+        server.execute(() -> server.getLevel(change.dim()).setBlock(
+            change.pos(),
+            newBlockState,
+            Block.UPDATE_IMMEDIATE | Block.UPDATE_CLIENTS
+        ));
+
+        Minecraft.getInstance().level.setBlock(
                 change.pos(),
-                change.newBS(),
+                newBlockState,
                 Block.UPDATE_IMMEDIATE | Block.UPDATE_CLIENTS
         );
+    }
+
+    public static void tickTo(int tick, SavedBlockChangesData data) {
+        if (tick == lastAppliedTick) return;
+
+        int from = data.firstIndexAfter(Math.min(lastAppliedTick, tick));
+        int to = data.firstIndexAfter(Math.max(lastAppliedTick, tick));
+
+        if (tick > lastAppliedTick) {
+            for (int i = from; i < to; i++)
+                applyChange(data.changes.get(i));
+        }
+        else {
+            for (int i = to - 1; i >= from; i--)
+                undoChange(data.changes.get(i));
+        }
+
+        lastAppliedTick = tick;
     }
 }

@@ -3,7 +3,7 @@ package teddy.director.client.data.track;
 import imgui.ImGui;
 import net.minecraft.world.phys.Vec3;
 import teddy.director.client.entity.DummyEntity;
-import teddy.director.client.rendering.ScenePlaybackController;
+import teddy.director.client.rendering.controller.ScenePlaybackController;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.Vec3Input;
 

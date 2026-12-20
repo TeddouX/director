@@ -1,4 +1,4 @@
-package teddy.director.client.rendering;
+package teddy.director.client.recording;
 
 import com.mojang.blaze3d.buffers.GpuBuffer;
 import com.mojang.blaze3d.buffers.GpuBufferSlice;
@@ -8,6 +8,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
 import teddy.director.Director;
 import teddy.director.client.data.SceneData;
+import teddy.director.client.rendering.RenderCamera;
 
 import java.io.IOException;
 import java.nio.ByteBuffer;

@@ -12,7 +12,7 @@ import net.minecraft.world.phys.Vec3;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.DummyData;
 import teddy.director.client.data.SkinData;
-import teddy.director.client.rendering.ScenePlaybackController;
+import teddy.director.client.rendering.controller.ScenePlaybackController;
 import teddy.director.client.utils.imgui.FilteredCombo;
 import teddy.director.client.utils.imgui.ImGuiColors;
 

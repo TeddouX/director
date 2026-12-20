@@ -10,12 +10,11 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import teddy.director.client.rendering.BlockStatePlaybackController;
+import teddy.director.client.rendering.controller.BlockStatePlaybackController;
 
 @Mixin(LevelChunk.class)
 public abstract class LevelChunkMixin {
-    @Shadow
-    public abstract Level getLevel();
+    @Shadow public abstract Level getLevel();
 
     @Inject(method = "setBlockState", at = @At("TAIL"))
     private void director$saveBlockStateChange(BlockPos pos, BlockState state, int flags, CallbackInfoReturnable<BlockState> cir) {

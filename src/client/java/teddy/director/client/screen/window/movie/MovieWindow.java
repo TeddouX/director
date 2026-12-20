@@ -8,7 +8,7 @@ import imgui.type.ImInt;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.MovieData;
 import teddy.director.client.data.SceneData;
-import teddy.director.client.rendering.Recorder;
+import teddy.director.client.recording.Recorder;
 import teddy.director.client.screen.window.LogsWindow;
 import teddy.director.client.screen.window.ShortcutsHelper;
 import teddy.director.client.screen.window.scene.SceneWindow;

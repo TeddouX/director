@@ -4,7 +4,7 @@ import imgui.ImGui;
 import org.jspecify.annotations.Nullable;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.SavedBlockChangesData;
-import teddy.director.client.rendering.BlockStatePlaybackController;
+import teddy.director.client.rendering.controller.BlockStatePlaybackController;
 import teddy.director.client.utils.imgui.FilteredCombo;
 
 import java.util.List;
@@ -26,11 +26,8 @@ public class SavedBlockChangesTrack extends AbstractTrack<SavedBlockChangesTrack
         SavedBlockChangesData data = kf.getData();
         if (data == null) return;
 
-        long tick = ms / MS_PER_TICK;
-        SavedBlockChangesData.Change change = data.changes.get((int)tick);
-        if (change == null) return;
-
-        BlockStatePlaybackController.applyChange(change);
+        int tick = (int)(ms / MS_PER_TICK);
+        BlockStatePlaybackController.tickTo(tick, data);
     }
 
     @Override
@@ -41,7 +38,7 @@ public class SavedBlockChangesTrack extends AbstractTrack<SavedBlockChangesTrack
     }
 
     public static class Keyframe extends AbstractKeyframe {
-        private static final FilteredCombo pathsCombo = new FilteredCombo("Block Change", "Select saved block changes...");
+        private static final FilteredCombo changesCombo = new FilteredCombo("Block Change", "Select saved block changes...");
 
         public UUID dataUUID = null;
 
@@ -53,12 +50,12 @@ public class SavedBlockChangesTrack extends AbstractTrack<SavedBlockChangesTrack
 
         @Override
         protected void drawImGuiWindowContents() {
-            List<SavedBlockChangesData> paths = DirectorClient.currentScene.getOrderedBakedBlockStateChanges();
+            List<SavedBlockChangesData> changes = DirectorClient.currentScene.getOrderedBakedBlockStateChanges();
             ImGui.separatorText("Select Block Changes");
 
-            int selectedIdx = pathsCombo.draw(paths.size(), i -> paths.get(i).name);
+            int selectedIdx = changesCombo.draw(changes.size(), i -> changes.get(i).name);
             if (selectedIdx >= 0)
-                dataUUID = paths.get(selectedIdx).uuid;
+                dataUUID = changes.get(selectedIdx).uuid;
 
             if (dataUUID != null) {
                 SavedBlockChangesData blockChanges = getData();
