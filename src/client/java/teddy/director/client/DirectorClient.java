@@ -19,6 +19,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import org.jspecify.annotations.Nullable;
@@ -50,7 +51,9 @@ import java.util.concurrent.ExecutionException;
 public class DirectorClient implements ClientModInitializer {
 	private static final String ROOT_DIR_NAME = "director";
 
-	private static boolean openTimelineScreen = false;
+	private static IntegratedServer integratedServer;
+	private static Minecraft minecraft;
+	private static boolean openDirectorScreen = false;
 	private static int nextId = Integer.MIN_VALUE / 2;
 
 	private static final InGameHUD inGameHUD = new InGameHUD();
@@ -93,6 +96,8 @@ public class DirectorClient implements ClientModInitializer {
 		registerImGuiEvents();
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) -> registerCommands(dispatcher));
+
+		minecraft = Minecraft.getInstance();
 	}
 
 	private void registerCommands(CommandDispatcher<FabricClientCommandSource> dispatcher) {
@@ -100,7 +105,7 @@ public class DirectorClient implements ClientModInitializer {
 			if (!isActive)
 				return 0;
 
-			openTimelineScreen = true;
+			openDirectorScreen = true;
 
 			return 1;
 		}));
@@ -116,12 +121,16 @@ public class DirectorClient implements ClientModInitializer {
 			boolean isSinglePlayer = client.hasSingleplayerServer();
 			isActive = isSinglePlayer;
 
-			if (isSinglePlayer)
+			if (isSinglePlayer) {
 				renderCamera = new RenderCamera();
+				integratedServer = client.getSingleplayerServer();
+			}
 		});
 
 		ClientPlayConnectionEvents.DISCONNECT.register((_, _) -> {
 			resetData();
+
+			inGameHUD.closeAll();
 
 			renderCamera.close();
 			renderCamera = null;
@@ -131,12 +140,12 @@ public class DirectorClient implements ClientModInitializer {
 			if (!isActive)
 				return;
 
-			if (openTimelineScreen) {
-				openTimelineScreen = false;
+			if (openDirectorScreen) {
+				openDirectorScreen = false;
 				mc.gui.setScreen(new DirectorScreen());
 			}
 
-			if (DirectorKeybinds.openDirectorUIKey.isDown() && !DirectorScreen.active)
+			if (DirectorKeybinds.openDirectorUIKey.isDown() && !DirectorScreen.active && !inGameHUD.isOpen())
 				mc.gui.setScreen(new DirectorScreen());
 
 			if (isRecordingPlayerPath)
@@ -429,7 +438,7 @@ public class DirectorClient implements ClientModInitializer {
 		currPlayerPathRecording = new BakedPlayerPathData(name);
 
 		DirectorScreen.active = false;
-		Minecraft.getInstance().gui.setScreen(null);
+		minecraft.gui.setScreen(null);
 	}
 
 	public static void exitPlayerRecordingMode() {
@@ -443,17 +452,19 @@ public class DirectorClient implements ClientModInitializer {
 		BakedBlockStateData bsData = BlockStatePlaybackController.stopRecording();
 		if (bsData != null) {
 			currentScene.bakedBlockStateChanges.put(bsData.uuid, bsData);
-			BlockStatePlaybackController.undoAllRecordedChanges();
+			integratedServer.execute(BlockStatePlaybackController::undoAllRecordedChanges);
 		}
 
-		Minecraft.getInstance().gui.setScreen(new DirectorScreen());
+		minecraft.gui.setScreen(new DirectorScreen());
 	}
 
 	private static void toggleRecordingPlayer() {
+		if (!inGameHUD.isOpen()) return;
+
 		isRecordingPlayerPath = !isRecordingPlayerPath;
 		if (isRecordingPlayerPath) {
 			if (inGameHUD.getShouldSaveBSChanges())
-				BlockStatePlaybackController.startRecording(Minecraft.getInstance().getSingleplayerServer(), currPlayerPathRecording.name);
+				BlockStatePlaybackController.startRecording(integratedServer, currPlayerPathRecording.name);
 		}
 		else {
 			exitPlayerRecordingMode();
@@ -462,7 +473,7 @@ public class DirectorClient implements ClientModInitializer {
 
 	static {
 		ShortcutsHelper.registerShortcut("Start/Stop recording player path", ImGuiKey.F12, true, false, false, DirectorClient::toggleRecordingPlayer);
-		ShortcutsHelper.registerShortcut("Exit player recording mode", ImGuiKey.F11, true, false, false, () -> {
+		ShortcutsHelper.registerShortcut("Exit player recording mode", ImGuiKey.Escape, true, false, false, () -> {
 			if (inGameHUD.getMode() == InGameHUD.Mode.REC_PLAYER_PATH)
 				exitPlayerRecordingMode();
 		});

@@ -13,8 +13,8 @@ import net.minecraft.network.chat.Component;
 import org.lwjgl.glfw.GLFW;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.screen.window.LogsWindow;
-import teddy.director.client.screen.window.movie.MovieWindow;
 import teddy.director.client.screen.window.ShortcutsHelper;
+import teddy.director.client.screen.window.movie.MovieWindow;
 import teddy.director.client.screen.window.scene.SceneWindow;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.ImGuiColors;
@@ -95,7 +95,7 @@ public class DirectorScreen extends Screen {
 
     @Override
     public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-        if (event.button() == 1 && !isMouseOverGUI && !isInFreecam) {
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT && !isMouseOverGUI && !isInFreecam) {
             Window win = this.minecraft.getWindow();
             float middleX = (float) win.getWidth() / 2;
             float middleY = (float) win.getHeight() / 2;
@@ -106,7 +106,7 @@ public class DirectorScreen extends Screen {
             lastMouseX = MouseHandler.getScaledXPos(win, middleX);
             lastMouseY = MouseHandler.getScaledYPos(win, middleY);
 
-            Freecam.toggle();
+            Freecam.activate();
 
             isInFreecam = true;
         }
@@ -116,13 +116,13 @@ public class DirectorScreen extends Screen {
 
     @Override
     public boolean mouseReleased(MouseButtonEvent event) {
-        if (event.button() == 1) {
+        if (event.button() == GLFW.GLFW_MOUSE_BUTTON_RIGHT) {
             Window win = this.minecraft.getWindow();
 
             GLFW.glfwSetCursorPos(win.handle(), (float) win.getWidth() / 2, (float) win.getHeight() / 2);
             GLFW.glfwSetInputMode(win.handle(), GLFW.GLFW_CURSOR, GLFW.GLFW_CURSOR_NORMAL);
 
-            Freecam.toggle();
+            Freecam.deactivate();
 
             isInFreecam = false;
         }

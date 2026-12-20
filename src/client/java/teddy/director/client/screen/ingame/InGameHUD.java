@@ -22,6 +22,11 @@ public class InGameHUD {
         mode = mode == Mode.REC_PLAYER_PATH ? Mode.NONE : Mode.REC_PLAYER_PATH;
     }
 
+    public void closeAll() {
+        open = false;
+        mode = Mode.NONE;
+    }
+
     public boolean isOpen() {
         return open;
     }
@@ -43,7 +48,7 @@ public class InGameHUD {
 
         ImGui.separatorText("Shortcuts");
         ImGui.text("Press Ctrl+F12 to Start/Stop recording");
-        ImGui.text("Press Ctrl+F11 to exit recording mode (only works if not currently recording)");
+        ImGui.text("Press Ctrl+Esc to exit recording mode (only works if not currently recording)");
 
         ImGui.end();
     }

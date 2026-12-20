@@ -6,7 +6,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.TextureFilteringMethod;
-import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.GlobalSettingsUniform;
+import net.minecraft.client.renderer.Lightmap;
+import net.minecraft.client.renderer.RenderBuffers;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.state.GameRenderState;
 import net.minecraft.client.renderer.state.WindowRenderState;
@@ -20,16 +23,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.mixin.access.SkyRendererAccessor;
-import teddy.director.client.rendering.ScenePlaybackController;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.rendering.RenderClock;
+import teddy.director.client.rendering.ScenePlaybackController;
 import teddy.director.client.screen.DirectorScreen;
 import teddy.director.client.screen.Freecam;
 
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
-    @Unique private boolean director$shouldOverrideRenderTarget = false;
-
     @Shadow @Final private RenderTarget mainRenderTarget;
     @Shadow @Final private GlobalSettingsUniform globalSettingsUniform;
     @Shadow @Final private GameRenderState gameRenderState;
@@ -48,16 +49,17 @@ public abstract class GameRendererMixin {
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void director$render(final DeltaTracker deltaTracker, final boolean advanceGameTime, CallbackInfo ci) {
-        if (!DirectorScreen.active)
-            return;
+        if (!DirectorScreen.active) return;
 
         DirectorClient.freezeCulling = true;
+
+        Freecam.update(minecraft);
+        director$renderLevelShort(deltaTracker);
 
         RenderCamera renderCam = DirectorClient.renderCamera;
         if (renderCam != null && (renderCam.active || DirectorClient.renderingMovie)) {
             renderCam.updateMcCam(minecraft);
 
-            director$shouldOverrideRenderTarget = true;
             DirectorClient.renderingUsingRenderCam = true;
 
             SkyRendererAccessor skyRenderer = (SkyRendererAccessor) minecraft.levelRenderer.skyRenderer();
@@ -66,7 +68,6 @@ public abstract class GameRendererMixin {
             try {
                 director$renderUsingRenderCamera(deltaTracker, renderCam);
             } finally {
-                director$shouldOverrideRenderTarget = false;
                 DirectorClient.renderingUsingRenderCam = false;
 
                 renderCam.fixRenderTargetAlpha();
@@ -74,9 +75,6 @@ public abstract class GameRendererMixin {
 
             skyRenderer.director$setRenderTarget(mainRenderTarget());
         }
-
-        Freecam.update(minecraft);
-        director$renderLevelShort(deltaTracker);
 
         DirectorClient.freezeCulling = false;
 
@@ -91,7 +89,7 @@ public abstract class GameRendererMixin {
 
     @Inject(method = "mainRenderTarget", at = @At("HEAD"), cancellable = true)
     private void director$overrideRenderTarget(CallbackInfoReturnable<RenderTarget> cir) {
-        if (director$shouldOverrideRenderTarget) {
+        if (DirectorClient.renderingUsingRenderCam) {
             RenderCamera renderCam = DirectorClient.renderCamera;
             if (renderCam != null)
                 cir.setReturnValue(renderCam.getRenderTarget());
@@ -111,8 +109,10 @@ public abstract class GameRendererMixin {
 
     @Unique
     private void director$renderLevelShort(final DeltaTracker deltaTracker) {
-        update(deltaTracker);
-        extract(deltaTracker, true);
+        if (DirectorClient.renderingUsingRenderCam) {
+            update(deltaTracker);
+            extract(deltaTracker, true);
+        }
 
         WindowRenderState windowRenderState = gameRenderState.windowRenderState;
         if (windowRenderState.width != mainRenderTarget.width || windowRenderState.height != mainRenderTarget.height) {

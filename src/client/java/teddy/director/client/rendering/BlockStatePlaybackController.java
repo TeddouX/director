@@ -3,6 +3,7 @@ package teddy.director.client.rendering;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 import teddy.director.client.data.BakedBlockStateData;
 
@@ -14,7 +15,7 @@ public class BlockStatePlaybackController {
 
     public static void onBlockStateChange(ServerLevel level, BlockPos pos, BlockState oldBS, BlockState newBS) {
         if (!recording || server == null) return;
-        data.saveBSChange(server.getTickCount() - startTick, pos, oldBS, newBS);
+        data.saveBSChange(server.getTickCount() - startTick, level.dimension(), pos, oldBS, newBS);
     }
 
     public static void startRecording(MinecraftServer serv, String name) {
@@ -33,6 +34,15 @@ public class BlockStatePlaybackController {
     }
 
     public static void undoAllRecordedChanges() {
-        
+        for (int i = data.changes.size() - 1; i >= 0; i--) {
+            BakedBlockStateData.Change change = data.changes.get(i);
+            server.getLevel(change.dim()).setBlock(
+                    change.pos(),
+                    change.oldBS(),
+                    Block.UPDATE_IMMEDIATE | Block.UPDATE_CLIENTS
+            );
+        }
+
+        data = null;
     }
 }
