@@ -19,6 +19,9 @@ import java.util.TreeMap;
 import java.util.UUID;
 
 public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
+    protected static final long MS_PER_TICK = 1000/20;
+    protected static final float SECOND_PER_TICK = 1f/20;
+
     private int keyframeColor = ImGuiColors.randomLightColor();
     private UUID uuid = UUID.randomUUID();
     protected long lastKeyframeMs = 0;
@@ -84,16 +87,26 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
     }
 
     public void moveKeyframe(long fromMs, long toMs) {
-        if (fromMs == toMs) return;
-
-        T kf = getKeyframes().remove(fromMs);
+        T kf = getKeyframes().get(fromMs);
         if (kf == null) return;
 
-        T toKf = getKeyframes().get(toMs);
-        if (toKf != null)
+        boolean snapToTicks = kf.snapToTicks();
+        if (snapToTicks) {
+            long remainder = Math.floorMod(toMs, MS_PER_TICK);
+            toMs = remainder > MS_PER_TICK / 2
+                    ? toMs - remainder + MS_PER_TICK
+                    : toMs - remainder;
+        }
+
+        if (fromMs == toMs) return;
+
+        getKeyframes().remove(fromMs);
+        if (getKeyframes().containsKey(toMs)) {
+            long off = snapToTicks ? MS_PER_TICK : 1;
             toMs = toMs > fromMs
-                    ? toMs + 1  // Moving from left to right
-                    : toMs - 1; // Moving from right to left
+                    ? toMs + off  // Moving from left to right
+                    : toMs - off; // Moving from right to left
+        }
 
         kf.ms = toMs;
         getKeyframes().put(toMs, kf);
@@ -101,9 +114,11 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
 
     public void computeLastKeyframeMs() {
         long last = 0;
-        for (T kf : getKeyframes().values())
-            if (kf.ms > last)
-                last = kf.ms;
+        for (T kf : getKeyframes().values()) {
+            long ms = kf.getDurationMs() <= 0 ? kf.ms : kf.getEndMs();
+            if (ms > last)
+                last = ms;
+        }
         lastKeyframeMs = last;
     }
 
@@ -121,6 +136,12 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         if (higher == null) higher = lower;
 
         return new KeyframePair<>(lower.getValue(), higher.getValue());
+    }
+
+    protected final @Nullable T getKeyframeBefore(long ms) {
+        Map.Entry<Long, T> lower  = getKeyframes().floorEntry(ms);
+        if (lower == null) return null;
+        return lower.getValue();
     }
 
     protected final float getLerpCoeff(KeyframePair<T> keyframes, long curr) {
@@ -169,15 +190,15 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
 
     public void drawEditWindowContents() {}
 
-    public int getKeyframeColor() {
+    public final int getKeyframeColor() {
         return keyframeColor;
     }
 
-    public long getLastKeyframeMs() {
+    public final long getLastKeyframeMs() {
         return lastKeyframeMs;
     }
 
-    public UUID getUUID() {
+    public final UUID getUUID() {
         return uuid;
     }
 }

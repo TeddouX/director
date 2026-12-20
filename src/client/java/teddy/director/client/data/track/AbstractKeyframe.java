@@ -21,11 +21,11 @@ public abstract class AbstractKeyframe {
         this.windowOpen.set(true);
     }
 
-    public void setParentTrack(AbstractTrack<?> track) {
+    public final void setParentTrack(AbstractTrack<?> track) {
         this.track = track;
     }
 
-    public void drawImGuiWindow() {
+    public final void drawImGuiWindow() {
         if (!windowOpen.get())
             return;
 
@@ -47,11 +47,19 @@ public abstract class AbstractKeyframe {
 
     public void updateInputs() {}
 
-    public boolean hasDuration() {
-        return false;
+    public long getDurationMs() {
+        return 0;
+    }
+
+    public boolean snapToTicks() { return false; }
+
+    public long getStartingTick() {
+        return ms / AbstractTrack.MS_PER_TICK;
     }
 
     public long getEndMs() {
-        return -1;
+        long duration = getDurationMs();
+        if (duration <= 0) return -1;
+        return ms + duration;
     }
 }

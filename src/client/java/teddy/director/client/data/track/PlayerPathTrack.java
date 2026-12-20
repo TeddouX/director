@@ -19,8 +19,6 @@ import java.util.UUID;
 
 public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
     public static final String TYPE_ID = "player_path";
-    private static final long MS_PER_TICK = 1000/20;
-    private static final float SECOND_PER_TICK = 1f/20;
 
     private UUID controlledDummy = null;
 
@@ -46,12 +44,10 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
     public void update(long ms) {
         if (controlledDummy == null) return;
 
-        KeyframePair<Keyframe> keyframes = getKeyframesAround(ms);
-
-        if (keyframes == null) return;
+        Keyframe kf = getKeyframeBefore(ms);
+        if (kf == null) return;
 
         long tick = ms / MS_PER_TICK;
-        Keyframe kf = keyframes.before();
         UUID pathUUID = kf.pathUUID;
 
         if (pathUUID == null) return;
@@ -90,36 +86,6 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
 
             dummyEntity.setOldPosAndRot();
         }
-    }
-
-    @Override
-    public void moveKeyframe(long fromMs, long toMs) {
-        long remainder = Math.floorMod(toMs, MS_PER_TICK);
-        toMs = remainder > MS_PER_TICK / 2
-                ? toMs - remainder + MS_PER_TICK
-                : toMs - remainder;
-
-        if (fromMs == toMs) return;
-
-        Keyframe kf = getKeyframes().remove(fromMs);
-        if (kf == null) return;
-
-        if (getKeyframes().containsKey(toMs))
-            toMs = toMs > fromMs
-                    ? toMs + MS_PER_TICK
-                    : toMs - MS_PER_TICK;
-
-        kf.ms = toMs;
-        getKeyframes().put(toMs, kf);
-    }
-
-    @Override
-    public void computeLastKeyframeMs() {
-        long last = 0;
-        for (Keyframe kf : getKeyframes().values())
-            if (kf.getEndMs() > last)
-                last = kf.getEndMs();
-        lastKeyframeMs = last;
     }
 
     @Override
@@ -167,10 +133,6 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
             super(ms);
         }
 
-        public long getStartingTick() {
-            return ms / MS_PER_TICK;
-        }
-
         @Override
         protected void drawImGuiWindowContents() {
             List<BakedPlayerPathData> paths = DirectorClient.currentScene.getOrderedPaths();
@@ -194,16 +156,15 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
         }
 
         @Override
-        public boolean hasDuration() {
-            return true;
+        public long getDurationMs() {
+            BakedPlayerPathData path = getPath();
+            if (path == null) return 0;
+            return path.lengthTicks() * MS_PER_TICK;
         }
 
         @Override
-        public long getEndMs() {
-            BakedPlayerPathData path = getPath();
-            if (path == null) return ms;
-
-            return ms + path.lengthTicks() * MS_PER_TICK;
+        public boolean snapToTicks() {
+            return true;
         }
 
         private @Nullable BakedPlayerPathData getPath() {

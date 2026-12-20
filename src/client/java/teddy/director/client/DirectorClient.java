@@ -98,6 +98,8 @@ public class DirectorClient implements ClientModInitializer {
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) -> registerCommands(dispatcher));
 
 		minecraft = Minecraft.getInstance();
+
+		BlockStatePlaybackController.init();
 	}
 
 	private void registerCommands(CommandDispatcher<FabricClientCommandSource> dispatcher) {
@@ -449,7 +451,7 @@ public class DirectorClient implements ClientModInitializer {
 		currPlayerPathRecording = null;
 		isRecordingPlayerPath = false;
 
-		BakedBlockStateChangesData bsData = BlockStatePlaybackController.stopRecording();
+		SavedBlockChangesData bsData = BlockStatePlaybackController.stopRecording();
 		if (bsData != null) {
 			currentScene.bakedBlockStateChanges.put(bsData.uuid, bsData);
 			integratedServer.execute(BlockStatePlaybackController::undoAllRecordedChanges);
@@ -464,7 +466,7 @@ public class DirectorClient implements ClientModInitializer {
 		isRecordingPlayerPath = !isRecordingPlayerPath;
 		if (isRecordingPlayerPath) {
 			if (inGameHUD.getShouldSaveBSChanges())
-				BlockStatePlaybackController.startRecording(integratedServer, currPlayerPathRecording.name);
+				BlockStatePlaybackController.startRecording(currPlayerPathRecording.name);
 		}
 		else {
 			exitPlayerRecordingMode();

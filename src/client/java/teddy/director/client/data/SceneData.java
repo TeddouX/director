@@ -17,7 +17,7 @@ public class SceneData extends Named {
     public Map<UUID, DummyData> dummies = new HashMap<>();
     public CameraData camera = new CameraData();
     public Map<UUID, BakedPlayerPathData> bakedPlayerPaths = new LinkedHashMap<>();
-    public Map<UUID, BakedBlockStateChangesData> bakedBlockStateChanges = new LinkedHashMap<>();
+    public Map<UUID, SavedBlockChangesData> bakedBlockStateChanges = new LinkedHashMap<>();
 
     public SceneData() {
         super("");
@@ -50,7 +50,7 @@ public class SceneData extends Named {
             saveData.playerPaths.add(new SaveData.TinyIdentifier(playerPath.name, playerPath.uuid));
         }
 
-        for (BakedBlockStateChangesData blockStateData : bakedBlockStateChanges.values()) {
+        for (SavedBlockChangesData blockStateData : bakedBlockStateChanges.values()) {
             blockStateData.save(folderPath, gson);
             saveData.blockStateChanges.add(new SaveData.TinyIdentifier(blockStateData.name, blockStateData.uuid));
         }
@@ -81,7 +81,7 @@ public class SceneData extends Named {
             }
 
             for (SaveData.TinyIdentifier tiny : saveData.blockStateChanges) {
-                BakedBlockStateChangesData data = BakedBlockStateChangesData.load(sceneFolderPath, tiny.uuid, gson);
+                SavedBlockChangesData data = SavedBlockChangesData.load(sceneFolderPath, tiny.uuid, gson);
                 sceneData.bakedBlockStateChanges.put(data.uuid, data);
             }
         }
@@ -105,6 +105,10 @@ public class SceneData extends Named {
 
     public List<BakedPlayerPathData> getOrderedPaths() {
         return new ArrayList<>(bakedPlayerPaths.values());
+    }
+
+    public List<SavedBlockChangesData> getOrderedBakedBlockStateChanges() {
+        return new ArrayList<>(bakedBlockStateChanges.values());
     }
 
     static class SaveData {

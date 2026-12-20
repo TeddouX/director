@@ -21,21 +21,25 @@ import java.util.*;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
-public class BakedBlockStateChangesData {
+public class SavedBlockChangesData {
     private static final String SAVE_FOLDER_NAME = "baked_blockstate_changes";
 
     public UUID uuid = UUID.randomUUID();
     public String name = "Unnamed";
-    public List<Change> changes = new ArrayList<>();
+    public LinkedHashMap<Integer, Change> changes = new LinkedHashMap<>();
 
-    public BakedBlockStateChangesData() {}
+    public SavedBlockChangesData() {}
 
-    public BakedBlockStateChangesData(String name) {
+    public SavedBlockChangesData(String name) {
         this.name = name;
     }
 
+    public int lengthTicks() {
+        return changes.lastEntry().getKey();
+    }
+
     public void saveBSChange(int tick, ResourceKey<Level> dim, BlockPos pos, BlockState oldBS, BlockState newBS) {
-        changes.add(new Change(
+        changes.put(tick, new Change(
                 tick,
                 dim,
                 pos,
@@ -51,14 +55,14 @@ public class BakedBlockStateChangesData {
         saveData.name = name;
         saveData.uuid = uuid;
 
-        byte[] compressedTickBytes = Compression.compress(changesToBytes(changes));
+        byte[] compressedTickBytes = Compression.compress(changesToBytes(changes.values()));
         saveData.changesB64 = Base64.getEncoder().encodeToString(compressedTickBytes);
 
         Files.writeString(getSaveFilePath(sceneFolderPath, uuid), gson.toJson(saveData));
     }
 
-    public static BakedBlockStateChangesData load(Path sceneFolderPath, UUID uuid, Gson gson) throws IOException {
-        BakedBlockStateChangesData data = new BakedBlockStateChangesData();
+    public static SavedBlockChangesData load(Path sceneFolderPath, UUID uuid, Gson gson) throws IOException {
+        SavedBlockChangesData data = new SavedBlockChangesData();
         Path saveFilePath = getSaveFilePath(sceneFolderPath, uuid);
 
         try (Reader reader = Files.newBufferedReader(saveFilePath)) {
@@ -74,7 +78,7 @@ public class BakedBlockStateChangesData {
         return data;
     }
 
-    private static byte[] changesToBytes(List<Change> changes) throws IOException {
+    private static byte[] changesToBytes(Collection<Change> changes) throws IOException {
         // Build lookup tables
         Map<BlockState, Integer> index = new LinkedHashMap<>();
         Map<ResourceKey<Level>, Integer> dimIndex = new LinkedHashMap<>();
@@ -116,7 +120,7 @@ public class BakedBlockStateChangesData {
         return bytes.toByteArray();
     }
 
-    private static List<Change> changesFromBytes(byte[] bytes) throws IOException {
+    private static LinkedHashMap<Integer, Change> changesFromBytes(byte[] bytes) throws IOException {
         try (DataInputStream in =
                      new DataInputStream(
                              new BufferedInputStream(
@@ -136,7 +140,7 @@ public class BakedBlockStateChangesData {
             }
 
             int numChanges = in.readInt();
-            List<Change> changes = new ArrayList<>(numChanges);
+            LinkedHashMap<Integer, Change> changes = new LinkedHashMap<>(numChanges);
             for (int i = 0; i < numChanges; i++) {
                 int tick = in.readInt();
                 ResourceKey<Level> dim = dims.get(in.readUnsignedByte());
@@ -148,7 +152,7 @@ public class BakedBlockStateChangesData {
                 CompoundTag oldBE = (flags & 0b01) != 0 ? NbtIo.read(in) : null;
                 CompoundTag newBE = (flags & 0b10) != 0 ? NbtIo.read(in) : null;
 
-                changes.add(new Change(tick, dim, pos, oldBS, newBS, oldBE, newBE));
+                changes.put(tick, new Change(tick, dim, pos, oldBS, newBS, oldBE, newBE));
             }
 
             return changes;

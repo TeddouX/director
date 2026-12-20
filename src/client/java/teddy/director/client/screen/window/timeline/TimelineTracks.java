@@ -173,7 +173,8 @@ public class TimelineTracks {
         float kfX = TimelineWindow.msToX(kf.ms);
         float trackMiddle = trackY + TRACK_HEIGHT / 2;
 
-        if (kf.hasDuration()) {
+        long duration = kf.getDurationMs();
+        if (duration > 0) {
             float endX = TimelineWindow.msToX(kf.getEndMs());
 
             dl.addLine(

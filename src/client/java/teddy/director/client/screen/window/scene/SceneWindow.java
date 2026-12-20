@@ -129,10 +129,8 @@ public class SceneWindow {
     private static void handleCameraSelection() {
         boolean selected = false;
 
-        ImGui.getIO().getWantCaptureMouse();
-
         int color;
-        if (isHoveringRenderCamera() && !Freecam.active) {
+        if (isHoveringRenderCamera() && !Freecam.active && !ImGui.getIO().getWantCaptureMouse()) {
             color = ImGuiColors.BB_HOVERED;
 
             if (ImGui.isMouseDown(ImGuiMouseButton.Left)) {
