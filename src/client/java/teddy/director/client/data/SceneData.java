@@ -17,7 +17,7 @@ public class SceneData extends Named {
     public Map<UUID, DummyData> dummies = new HashMap<>();
     public CameraData camera = new CameraData();
     public Map<UUID, BakedPlayerPathData> bakedPlayerPaths = new LinkedHashMap<>();
-    public Map<UUID, BakedBlockStateData> bakedBlockStateChanges = new LinkedHashMap<>();
+    public Map<UUID, BakedBlockStateChangesData> bakedBlockStateChanges = new LinkedHashMap<>();
 
     public SceneData() {
         super("");
@@ -42,12 +42,17 @@ public class SceneData extends Named {
 
         for (TimelineData timelineData : timelines) {
             timelineData.save(folderPath, gson);
-            saveData.timelines.add(new SaveData.TinyTimelineData(timelineData.name, timelineData.uuid));
+            saveData.timelines.add(new SaveData.TinyIdentifier(timelineData.name, timelineData.uuid));
         }
 
         for (BakedPlayerPathData playerPath : bakedPlayerPaths.values()) {
             playerPath.save(folderPath, gson);
-            saveData.playerPaths.add(new SaveData.TinyPlayerPathData(playerPath.name, playerPath.uuid));
+            saveData.playerPaths.add(new SaveData.TinyIdentifier(playerPath.name, playerPath.uuid));
+        }
+
+        for (BakedBlockStateChangesData blockStateData : bakedBlockStateChanges.values()) {
+            blockStateData.save(folderPath, gson);
+            saveData.blockStateChanges.add(new SaveData.TinyIdentifier(blockStateData.name, blockStateData.uuid));
         }
 
         Files.writeString(saveFilePath, gson.toJson(saveData));
@@ -65,14 +70,19 @@ public class SceneData extends Named {
             sceneData.dummies = saveData.dummies;
             sceneData.camera = saveData.camera;
 
-            for (SaveData.TinyTimelineData tinyTimelineData : saveData.timelines) {
+            for (SaveData.TinyIdentifier tinyTimelineData : saveData.timelines) {
                 TimelineData timelineData = TimelineData.load(sceneFolderPath, tinyTimelineData.uuid, gson);
                 sceneData.timelines.add(timelineData);
             }
 
-            for (SaveData.TinyPlayerPathData tiny : saveData.playerPaths) {
+            for (SaveData.TinyIdentifier tiny : saveData.playerPaths) {
                 BakedPlayerPathData pathData = BakedPlayerPathData.load(sceneFolderPath, tiny.uuid, gson);
                 sceneData.bakedPlayerPaths.put(pathData.uuid, pathData);
+            }
+
+            for (SaveData.TinyIdentifier tiny : saveData.blockStateChanges) {
+                BakedBlockStateChangesData data = BakedBlockStateChangesData.load(sceneFolderPath, tiny.uuid, gson);
+                sceneData.bakedBlockStateChanges.put(data.uuid, data);
             }
         }
 
@@ -98,14 +108,14 @@ public class SceneData extends Named {
     }
 
     static class SaveData {
-        record TinyTimelineData(String name, UUID uuid) {}
-        record TinyPlayerPathData(String name, UUID uuid) {}
+        record TinyIdentifier(String name, UUID uuid) {}
 
         String name;
         UUID uuid;
         Map<UUID, DummyData> dummies = new HashMap<>();
-        List<TinyTimelineData> timelines = new ArrayList<>();
-        List<TinyPlayerPathData> playerPaths = new ArrayList<>();
+        List<TinyIdentifier> timelines = new ArrayList<>();
+        List<TinyIdentifier> playerPaths = new ArrayList<>();
+        List<TinyIdentifier> blockStateChanges = new ArrayList<>();
         CameraData camera;
     }
 }

@@ -4,9 +4,8 @@ import com.google.gson.Gson;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
+import teddy.director.client.utils.Compression;
 
-import java.io.ByteArrayInputStream;
-import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.ByteBuffer;
@@ -16,8 +15,6 @@ import java.util.ArrayList;
 import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
-import java.util.zip.GZIPInputStream;
-import java.util.zip.GZIPOutputStream;
 
 public class BakedPlayerPathData {
     private static final String SAVE_FOLDER_NAME = "baked_player_paths";
@@ -49,48 +46,23 @@ public class BakedPlayerPathData {
         ));
     }
 
-    private byte[] ticksToBytes() throws IOException {
-        ByteBuffer buf = ByteBuffer.allocate(ticks.size() * Tick.SIZE);
-        for (Tick tick : ticks)
-            tick.write(buf);
-        return compress(buf.array());
-    }
-
-    private static List<Tick> ticksFromBytes(ByteBuffer buf) {
-        List<Tick> ticks = new ArrayList<>();
-        while (buf.remaining() >= Tick.SIZE)
-            ticks.add(Tick.fromBytes(buf));
-        return ticks;
-    }
-
-    static private byte[] compress(byte[] data) throws IOException {
-        ByteArrayOutputStream out = new ByteArrayOutputStream();
-        try (GZIPOutputStream gz = new GZIPOutputStream(out)) {
-            gz.write(data);
-        }
-        return out.toByteArray();
-    }
-
-    static private byte[] decompress(byte[] data) throws IOException {
-        try (GZIPInputStream gz = new GZIPInputStream(new ByteArrayInputStream(data))) {
-            return gz.readAllBytes();
-        }
-    }
-
     public void save(Path sceneFolderPath, Gson gson) throws IOException {
         Files.createDirectories(getSaveFolderPath(sceneFolderPath));
 
         SaveData saveData = new SaveData();
         saveData.name = name;
         saveData.uuid = uuid;
-        saveData.positionsB64 = Base64.getEncoder().encodeToString(ticksToBytes());
+        saveData.numPositions = ticks.size();
 
-        Files.writeString(getPath(sceneFolderPath, uuid), gson.toJson(saveData));
+        byte[] compressedTickBytes = Compression.compress(ticksToBytes(ticks));
+        saveData.positionsB64 = Base64.getEncoder().encodeToString(compressedTickBytes);
+
+        Files.writeString(getSaveFilePath(sceneFolderPath, uuid), gson.toJson(saveData));
     }
 
     public static BakedPlayerPathData load(Path sceneFolderPath, UUID uuid, Gson gson) throws IOException {
         BakedPlayerPathData data = new BakedPlayerPathData();
-        Path saveFilePath = getPath(sceneFolderPath, uuid);
+        Path saveFilePath = getSaveFilePath(sceneFolderPath, uuid);
 
         try (Reader reader = Files.newBufferedReader(saveFilePath)) {
             SaveData saveData = gson.fromJson(reader, SaveData.class);
@@ -99,13 +71,33 @@ public class BakedPlayerPathData {
 
             String base64 = saveData.positionsB64;
             byte[] compressed = Base64.getDecoder().decode(base64);
-            data.ticks = ticksFromBytes(ByteBuffer.wrap(decompress(compressed)));
+            ByteBuffer decompressed = ByteBuffer.wrap(Compression.decompress(compressed));
+            data.ticks = ticksFromBytes(decompressed, saveData.numPositions);
         }
 
         return data;
     }
 
-    private static String getFileName(UUID uuid) {
+    private static byte[] ticksToBytes(List<Tick> ticks) {
+        ByteBuffer buf = ByteBuffer.allocate(ticks.size() * Tick.SIZE);
+        for (Tick tick : ticks)
+            tick.write(buf);
+        return buf.array();
+    }
+
+    private static List<Tick> ticksFromBytes(ByteBuffer buf, int numTicks) {
+        List<Tick> ticks = new ArrayList<>();
+        for (int i = 0; i < numTicks; i++) {
+            if (buf.remaining() < Tick.SIZE)
+                break;
+
+            ticks.add(Tick.fromBytes(buf));
+        }
+
+        return ticks;
+    }
+
+    private static String getSaveFileName(UUID uuid) {
         return uuid.toString() + ".json";
     }
 
@@ -113,8 +105,8 @@ public class BakedPlayerPathData {
         return sceneFolderPath.resolve(SAVE_FOLDER_NAME);
     }
 
-    private static Path getPath(Path sceneFolderPath, UUID uuid) {
-        return getSaveFolderPath(sceneFolderPath).resolve(getFileName(uuid));
+    private static Path getSaveFilePath(Path sceneFolderPath, UUID uuid) {
+        return getSaveFolderPath(sceneFolderPath).resolve(getSaveFileName(uuid));
     }
 
     public record Tick(
@@ -143,8 +135,9 @@ public class BakedPlayerPathData {
     }
 
     static class SaveData {
-        String positionsB64;
         String name;
         UUID uuid;
+        int numPositions;
+        String positionsB64;
     }
 }

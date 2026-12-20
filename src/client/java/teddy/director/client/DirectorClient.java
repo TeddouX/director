@@ -449,7 +449,7 @@ public class DirectorClient implements ClientModInitializer {
 		currPlayerPathRecording = null;
 		isRecordingPlayerPath = false;
 
-		BakedBlockStateData bsData = BlockStatePlaybackController.stopRecording();
+		BakedBlockStateChangesData bsData = BlockStatePlaybackController.stopRecording();
 		if (bsData != null) {
 			currentScene.bakedBlockStateChanges.put(bsData.uuid, bsData);
 			integratedServer.execute(BlockStatePlaybackController::undoAllRecordedChanges);
