@@ -3,13 +3,16 @@ package teddy.director.client.data.track;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import imgui.ImGui;
+import imgui.type.ImBoolean;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.BakedPlayerPathData;
 import teddy.director.client.data.DummyData;
+import teddy.director.client.data.SavedBlockChangesData;
 import teddy.director.client.entity.DummyEntity;
+import teddy.director.client.rendering.controller.BlockStatePlaybackController;
 import teddy.director.client.rendering.controller.ScenePlaybackController;
 import teddy.director.client.utils.imgui.FilteredCombo;
 
@@ -86,6 +89,12 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
 
             dummyEntity.setOldPosAndRot();
         }
+
+        if (kf.playbackBlockChanges) {
+            SavedBlockChangesData data = pathData.blockChangesData;
+            if (data != null)
+                BlockStatePlaybackController.tickTo((int)tick, data);
+        }
     }
 
     @Override
@@ -123,14 +132,21 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
     }
 
     public static class Keyframe extends AbstractKeyframe {
-        private static final FilteredCombo pathsCombo = new FilteredCombo("Path", "Select a path...");
+        private final FilteredCombo pathsCombo = new FilteredCombo("Path", "Select a path...");
+        private final ImBoolean playbackBlockChangesIB = new ImBoolean(true);
 
         public UUID pathUUID = null;
+        public boolean playbackBlockChanges = true;
 
         public Keyframe() { super(); }
 
         public Keyframe(long ms) {
             super(ms);
+        }
+
+        @Override
+        public void updateInputs() {
+            playbackBlockChangesIB.set(playbackBlockChanges);
         }
 
         @Override
@@ -152,6 +168,12 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
                 ImGui.text("Length (in ticks): %d".formatted(lengthTicks));
                 ImGui.text("Length (in seconds): %.2f".formatted((float)lengthTicks * SECOND_PER_TICK));
                 ImGui.text("End (in seconds): %.2f".formatted((float)getEndMs() / 1000));
+
+                if (path.blockChangesData != null) {
+                    ImGui.separatorText("Block Changes Playback");
+                    ImGui.checkbox("Enable block changes playback", playbackBlockChangesIB);
+                    playbackBlockChanges = playbackBlockChangesIB.get();
+                }
             }
         }
 

@@ -17,7 +17,6 @@ public class SceneData extends Named {
     public Map<UUID, DummyData> dummies = new HashMap<>();
     public CameraData camera = new CameraData();
     public Map<UUID, BakedPlayerPathData> bakedPlayerPaths = new LinkedHashMap<>();
-    public Map<UUID, SavedBlockChangesData> bakedBlockStateChanges = new LinkedHashMap<>();
 
     public SceneData() {
         super("");
@@ -50,11 +49,6 @@ public class SceneData extends Named {
             saveData.playerPaths.add(new SaveData.TinyIdentifier(playerPath.name, playerPath.uuid));
         }
 
-        for (SavedBlockChangesData blockStateData : bakedBlockStateChanges.values()) {
-            blockStateData.save(folderPath, gson);
-            saveData.blockStateChanges.add(new SaveData.TinyIdentifier(blockStateData.name, blockStateData.uuid));
-        }
-
         Files.writeString(saveFilePath, gson.toJson(saveData));
     }
 
@@ -79,11 +73,6 @@ public class SceneData extends Named {
                 BakedPlayerPathData pathData = BakedPlayerPathData.load(sceneFolderPath, tiny.uuid, gson);
                 sceneData.bakedPlayerPaths.put(pathData.uuid, pathData);
             }
-
-            for (SaveData.TinyIdentifier tiny : saveData.blockStateChanges) {
-                SavedBlockChangesData data = SavedBlockChangesData.load(sceneFolderPath, tiny.uuid, gson);
-                sceneData.bakedBlockStateChanges.put(data.uuid, data);
-            }
         }
 
         return sceneData;
@@ -107,10 +96,6 @@ public class SceneData extends Named {
         return new ArrayList<>(bakedPlayerPaths.values());
     }
 
-    public List<SavedBlockChangesData> getOrderedBakedBlockStateChanges() {
-        return new ArrayList<>(bakedBlockStateChanges.values());
-    }
-
     static class SaveData {
         record TinyIdentifier(String name, UUID uuid) {}
 
@@ -119,7 +104,6 @@ public class SceneData extends Named {
         Map<UUID, DummyData> dummies = new HashMap<>();
         List<TinyIdentifier> timelines = new ArrayList<>();
         List<TinyIdentifier> playerPaths = new ArrayList<>();
-        List<TinyIdentifier> blockStateChanges = new ArrayList<>();
         CameraData camera;
     }
 }

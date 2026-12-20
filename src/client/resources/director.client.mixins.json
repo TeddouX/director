@@ -3,6 +3,9 @@
   "package": "teddy.director.client.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "access.LivingEntityRendererAccessor",
+    "access.ModelPartAccessor",
+    "access.SkyRendererAccessor",
     "AvatarRendererMixin",
     "CameraMixin",
     "ClientPacketListenerMixin",
@@ -12,9 +15,7 @@
     "LevelRendererMixin",
     "LivingEntityRenderStateMixin",
     "ModelFeatureRendererMixin",
-    "access.LivingEntityRendererAccessor",
-    "access.ModelPartAccessor",
-    "access.SkyRendererAccessor"
+    "MouseHandlerMixin"
   ],
   "injectors": {
     "defaultRequire": 1

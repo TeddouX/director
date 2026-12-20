@@ -27,9 +27,9 @@ public class BlockStatePlaybackController {
         data.saveBSChange(server.getTickCount() - startTick, level.dimension(), pos, oldBS, newBS);
     }
 
-    public static void startRecording(String name) {
+    public static void startRecording() {
         recording = true;
-        data = new SavedBlockChangesData(name);
+        data = new SavedBlockChangesData();
         startTick = server.getTickCount();
     }
 

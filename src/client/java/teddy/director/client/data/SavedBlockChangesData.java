@@ -1,6 +1,5 @@
 package teddy.director.client.data;
 
-import com.google.gson.Gson;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -15,24 +14,14 @@ import org.jetbrains.annotations.Nullable;
 import teddy.director.client.utils.Compression;
 
 import java.io.*;
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.*;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 public class SavedBlockChangesData {
-    private static final String SAVE_FOLDER_NAME = "baked_blockstate_changes";
-
-    public UUID uuid = UUID.randomUUID();
-    public String name = "Unnamed";
     public List<Change> changes = new ArrayList<>();
 
     public SavedBlockChangesData() {}
-
-    public SavedBlockChangesData(String name) {
-        this.name = name;
-    }
 
     public int lengthTicks() {
         return changes.getLast().tick;
@@ -48,32 +37,16 @@ public class SavedBlockChangesData {
         ));
     }
 
-    public void save(Path sceneFolderPath, Gson gson) throws IOException {
-        Files.createDirectories(getSaveFolderPath(sceneFolderPath));
-
-        SaveData saveData = new SaveData();
-        saveData.name = name;
-        saveData.uuid = uuid;
-
+    public String save() throws IOException {
         byte[] compressedTickBytes = Compression.compress(changesToBytes(changes));
-        saveData.changesB64 = Base64.getEncoder().encodeToString(compressedTickBytes);
-
-        Files.writeString(getSaveFilePath(sceneFolderPath, uuid), gson.toJson(saveData));
+        return Base64.getEncoder().encodeToString(compressedTickBytes);
     }
 
-    public static SavedBlockChangesData load(Path sceneFolderPath, UUID uuid, Gson gson) throws IOException {
+    public static SavedBlockChangesData load(String base64) throws IOException {
         SavedBlockChangesData data = new SavedBlockChangesData();
-        Path saveFilePath = getSaveFilePath(sceneFolderPath, uuid);
 
-        try (Reader reader = Files.newBufferedReader(saveFilePath)) {
-            SaveData saveData = gson.fromJson(reader, SaveData.class);
-            data.uuid = saveData.uuid;
-            data.name = saveData.name;
-
-            String base64 = saveData.changesB64;
-            byte[] compressed = Base64.getDecoder().decode(base64);
-            data.changes = changesFromBytes(Compression.decompress(compressed));
-        }
+        byte[] compressed = Base64.getDecoder().decode(base64);
+        data.changes = changesFromBytes(Compression.decompress(compressed));
 
         return data;
     }
@@ -170,18 +143,6 @@ public class SavedBlockChangesData {
         }
     }
 
-    private static String getSaveFileName(UUID uuid) {
-        return uuid.toString() + ".json";
-    }
-
-    private static Path getSaveFolderPath(Path sceneFolderPath) {
-        return sceneFolderPath.resolve(SAVE_FOLDER_NAME);
-    }
-
-    private static Path getSaveFilePath(Path sceneFolderPath, UUID uuid) {
-        return getSaveFolderPath(sceneFolderPath).resolve(getSaveFileName(uuid));
-    }
-
     public record Change(
             int tick,
             ResourceKey<Level> dim,
@@ -189,10 +150,4 @@ public class SavedBlockChangesData {
             BlockState oldBS, BlockState newBS,
             @Nullable CompoundTag oldBE, @Nullable CompoundTag newBE
     ) { }
-
-    public static class SaveData {
-        String name;
-        UUID uuid;
-        String changesB64;
-    }
 }

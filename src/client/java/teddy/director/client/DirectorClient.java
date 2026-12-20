@@ -450,16 +450,16 @@ public class DirectorClient implements ClientModInitializer {
 	public static void exitPlayerRecordingMode() {
 		inGameHUD.togglePlayerPathRecordingMode();
 
-		currentScene.addPlayerPath(currPlayerPathRecording);
-
-		currPlayerPathRecording = null;
-		isRecordingPlayerPath = false;
 
 		SavedBlockChangesData bsData = BlockStatePlaybackController.stopRecording();
 		if (bsData != null) {
-			currentScene.bakedBlockStateChanges.put(bsData.uuid, bsData);
+			currPlayerPathRecording.blockChangesData = bsData;
 			integratedServer.execute(BlockStatePlaybackController::undoAllRecordedChanges);
 		}
+
+		currentScene.addPlayerPath(currPlayerPathRecording);
+		currPlayerPathRecording = null;
+		isRecordingPlayerPath = false;
 
 		minecraft.gui.setScreen(new DirectorScreen());
 	}
@@ -470,7 +470,7 @@ public class DirectorClient implements ClientModInitializer {
 		isRecordingPlayerPath = !isRecordingPlayerPath;
 		if (isRecordingPlayerPath) {
 			if (inGameHUD.getShouldSaveBSChanges())
-				BlockStatePlaybackController.startRecording(currPlayerPathRecording.name);
+				BlockStatePlaybackController.startRecording();
 		}
 		else {
 			exitPlayerRecordingMode();

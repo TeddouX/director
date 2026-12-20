@@ -19,6 +19,7 @@ import java.util.UUID;
 public class BakedPlayerPathData {
     private static final String SAVE_FOLDER_NAME = "baked_player_paths";
 
+    public SavedBlockChangesData blockChangesData = null;
     public List<Tick> ticks = new ArrayList<>();
     public String name = "Unnamed";
     public UUID uuid = UUID.randomUUID();
@@ -57,6 +58,9 @@ public class BakedPlayerPathData {
         byte[] compressedTickBytes = Compression.compress(ticksToBytes(ticks));
         saveData.positionsB64 = Base64.getEncoder().encodeToString(compressedTickBytes);
 
+        if (blockChangesData != null)
+            saveData.blockChangesDataB64 = blockChangesData.save();
+
         Files.writeString(getSaveFilePath(sceneFolderPath, uuid), gson.toJson(saveData));
     }
 
@@ -73,6 +77,9 @@ public class BakedPlayerPathData {
             byte[] compressed = Base64.getDecoder().decode(base64);
             ByteBuffer decompressed = ByteBuffer.wrap(Compression.decompress(compressed));
             data.ticks = ticksFromBytes(decompressed, saveData.numPositions);
+
+            if (saveData.blockChangesDataB64 != null)
+                data.blockChangesData = SavedBlockChangesData.load(saveData.blockChangesDataB64);
         }
 
         return data;
@@ -139,5 +146,6 @@ public class BakedPlayerPathData {
         UUID uuid;
         int numPositions;
         String positionsB64;
+        String blockChangesDataB64;
     }
 }
