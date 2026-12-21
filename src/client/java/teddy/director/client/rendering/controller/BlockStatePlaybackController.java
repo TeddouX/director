@@ -8,7 +8,6 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import teddy.director.Director;
 import teddy.director.client.data.BlockChangesData;
 
 import java.util.HashMap;
@@ -38,8 +37,6 @@ public class BlockStatePlaybackController {
     public static void onBreakProgress(ClientLevel level, int id, BlockPos pos, int progress) {
         if (!recording || server == null) return;
         data.saveBreakProgress(getCurrTick(), id, pos, level.dimension(), progress);
-
-        Director.LOGGER.info("id={}, pos={}, progress={}", id, pos, progress);
     }
 
     public static void startRecording() {
