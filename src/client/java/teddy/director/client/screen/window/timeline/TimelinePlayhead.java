@@ -26,6 +26,7 @@ public class TimelinePlayhead {
 
     public void setMs(long ms) {
         playheadMs = ms;
+        ScenePlaybackController.updateMilli(ms);
     }
 
     public void reset() {

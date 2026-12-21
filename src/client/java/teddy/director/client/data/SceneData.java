@@ -16,7 +16,7 @@ public class SceneData extends Named {
     public List<TimelineData> timelines = new ArrayList<>();
     public Map<UUID, DummyData> dummies = new HashMap<>();
     public CameraData camera = new CameraData();
-    public Map<UUID, BakedPlayerPathData> bakedPlayerPaths = new LinkedHashMap<>();
+    public Map<UUID, PlayerPathData> bakedPlayerPaths = new LinkedHashMap<>();
 
     public SceneData() {
         super("");
@@ -44,7 +44,7 @@ public class SceneData extends Named {
             saveData.timelines.add(new SaveData.TinyIdentifier(timelineData.name, timelineData.uuid));
         }
 
-        for (BakedPlayerPathData playerPath : bakedPlayerPaths.values()) {
+        for (PlayerPathData playerPath : bakedPlayerPaths.values()) {
             playerPath.save(folderPath, gson);
             saveData.playerPaths.add(new SaveData.TinyIdentifier(playerPath.name, playerPath.uuid));
         }
@@ -70,7 +70,7 @@ public class SceneData extends Named {
             }
 
             for (SaveData.TinyIdentifier tiny : saveData.playerPaths) {
-                BakedPlayerPathData pathData = BakedPlayerPathData.load(sceneFolderPath, tiny.uuid, gson);
+                PlayerPathData pathData = PlayerPathData.load(sceneFolderPath, tiny.uuid, gson);
                 sceneData.bakedPlayerPaths.put(pathData.uuid, pathData);
             }
         }
@@ -88,11 +88,11 @@ public class SceneData extends Named {
         return longest;
     }
 
-    public void addPlayerPath(BakedPlayerPathData path) {
+    public void addPlayerPath(PlayerPathData path) {
         bakedPlayerPaths.put(path.uuid, path);
     }
 
-    public List<BakedPlayerPathData> getOrderedPaths() {
+    public List<PlayerPathData> getOrderedPaths() {
         return new ArrayList<>(bakedPlayerPaths.values());
     }
 

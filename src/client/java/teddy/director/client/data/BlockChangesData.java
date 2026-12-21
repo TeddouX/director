@@ -1,6 +1,5 @@
 package teddy.director.client.data;
 
-import net.minecraft.commands.arguments.blocks.BlockStateParser;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -19,10 +18,10 @@ import java.util.*;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
-public class SavedBlockChangesData {
+public class BlockChangesData {
     public List<Change> changes = new ArrayList<>();
 
-    public SavedBlockChangesData() {}
+    public BlockChangesData() {}
 
     public int lengthTicks() {
         return changes.getLast().tick;
@@ -38,13 +37,23 @@ public class SavedBlockChangesData {
         ));
     }
 
+    public void unorderedInsert(int tick, ResourceKey<Level> dim, BlockPos pos, BlockState oldBS, BlockState newBS) {
+        changes.add(firstIndexAfter(tick), new Change(
+                tick,
+                dim,
+                pos,
+                oldBS, newBS,
+                null, null
+        ));
+    }
+
     public String save() throws IOException {
         byte[] compressedTickBytes = Compression.compress(changesToBytes(changes));
         return Base64.getEncoder().encodeToString(compressedTickBytes);
     }
 
-    public static SavedBlockChangesData load(String base64) throws IOException {
-        SavedBlockChangesData data = new SavedBlockChangesData();
+    public static BlockChangesData load(String base64) throws IOException {
+        BlockChangesData data = new BlockChangesData();
 
         byte[] compressed = Base64.getDecoder().decode(base64);
         data.changes = changesFromBytes(Compression.decompress(compressed));
@@ -61,6 +70,25 @@ public class SavedBlockChangesData {
         }
 
         return lo;
+    }
+
+    public int firstIndexAtOrAfter(int tick) {
+        return firstIndexAfter(tick - 1);
+    }
+
+    public @Nullable BlockState getStateSavedBefore(int tick, BlockPos pos) {
+        int firstIdx = firstIndexAtOrAfter(tick);
+        if (firstIdx == changes.size()) return null;
+
+        BlockState oldest = null;
+        for (int i = firstIdx; i >= 0; i--) {
+            Change changeAt = changes.get(i);
+            if (!changeAt.pos().equals(pos)) continue;
+
+            oldest = changeAt.oldBS;
+        }
+
+        return oldest;
     }
 
     private static byte[] changesToBytes(Collection<Change> changes) throws IOException {

@@ -2,7 +2,7 @@ package teddy.director.client.screen.window.scene;
 
 import imgui.ImGui;
 import teddy.director.client.DirectorClient;
-import teddy.director.client.data.BakedPlayerPathData;
+import teddy.director.client.data.PlayerPathData;
 import teddy.director.client.utils.imgui.ConfirmModal;
 import teddy.director.client.utils.imgui.NameInputModal;
 
@@ -27,11 +27,11 @@ public class PlayerPathsControl {
 
         boolean shouldOpenRenameModal = false;
         boolean shouldOpenDeleteModal = false;
-        List<BakedPlayerPathData> paths = DirectorClient.currentScene.getOrderedPaths();
+        List<PlayerPathData> paths = DirectorClient.currentScene.getOrderedPaths();
         if (ImGui.treeNode("All Recordings")) {
 
             for (int i = 0; i < paths.size(); i++) {
-                BakedPlayerPathData pathData = paths.get(i);
+                PlayerPathData pathData = paths.get(i);
 
                 ImGui.selectable(pathData.name);
 
@@ -61,7 +61,7 @@ public class PlayerPathsControl {
         createRecordingModal.draw(DirectorClient::enterPlayerRecordingMode);
 
         if (popupPathIdx >= 0) {
-            BakedPlayerPathData pathData = paths.get(popupPathIdx);
+            PlayerPathData pathData = paths.get(popupPathIdx);
 
             pathDeleteModal.draw("Are you sure you want to delete path \"%s\"".formatted(pathData.name), confirmed -> {
                 if (!confirmed) return;

@@ -76,7 +76,7 @@ public class DirectorClient implements ClientModInitializer {
 	public static MovieSkinsController skinsController = new MovieSkinsController();
 
 	public static boolean isRecordingPlayerPath = false;
-	public static BakedPlayerPathData currPlayerPathRecording = null;
+	public static PlayerPathData currPlayerPathRecording = null;
 
 	public static boolean isActive = true;
 
@@ -323,7 +323,7 @@ public class DirectorClient implements ClientModInitializer {
 	public static void deleteBakedPlayerPath(int idx) {
 		if (currentScene == null) return;
 
-		BakedPlayerPathData path = currentScene.getOrderedPaths().get(idx);
+		PlayerPathData path = currentScene.getOrderedPaths().get(idx);
 		currentScene.bakedPlayerPaths.remove(path.uuid);
 	}
 
@@ -441,7 +441,7 @@ public class DirectorClient implements ClientModInitializer {
 
 	public static void enterPlayerRecordingMode(String name) {
 		inGameHUD.togglePlayerPathRecordingMode();
-		currPlayerPathRecording = new BakedPlayerPathData(name);
+		currPlayerPathRecording = new PlayerPathData(name);
 
 		DirectorScreen.active = false;
 		minecraft.gui.setScreen(null);
@@ -451,7 +451,7 @@ public class DirectorClient implements ClientModInitializer {
 		inGameHUD.togglePlayerPathRecordingMode();
 
 
-		SavedBlockChangesData bsData = BlockStatePlaybackController.stopRecording();
+		BlockChangesData bsData = BlockStatePlaybackController.stopRecording();
 		if (bsData != null) {
 			currPlayerPathRecording.blockChangesData = bsData;
 			integratedServer.execute(BlockStatePlaybackController::undoAllRecordedChanges);

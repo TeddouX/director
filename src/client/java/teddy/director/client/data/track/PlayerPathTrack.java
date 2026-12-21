@@ -9,9 +9,9 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import teddy.director.client.DirectorClient;
-import teddy.director.client.data.BakedPlayerPathData;
+import teddy.director.client.data.PlayerPathData;
 import teddy.director.client.data.DummyData;
-import teddy.director.client.data.SavedBlockChangesData;
+import teddy.director.client.data.BlockChangesData;
 import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.rendering.controller.BlockStatePlaybackController;
 import teddy.director.client.rendering.controller.ScenePlaybackController;
@@ -25,6 +25,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
     public static final String TYPE_ID = "player_path";
 
     private UUID controlledDummy = null;
+    private int lastAppliedBlockChangeTick = -1;
 
     @Override
     public String getTypeID() {
@@ -51,20 +52,20 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
         Keyframe kf = getKeyframeBefore(ms);
         if (kf == null) return;
 
-        long tick = tickFromMs(ms);
+        int tick = msToTick(ms);
         UUID pathUUID = kf.pathUUID;
 
         if (pathUUID == null) return;
 
-        BakedPlayerPathData pathData = DirectorClient.currentScene.bakedPlayerPaths.get(pathUUID);
+        PlayerPathData pathData = DirectorClient.currentScene.bakedPlayerPaths.get(pathUUID);
 
         int numTicks = pathData.ticks.size();
-        int idx = Math.min((int)(tick - kf.getStartingTick()), numTicks - 1);
+        int idx = Math.min(tick - kf.getStartingTick(), numTicks - 1);
         if (idx >= 0) {
             int nextIdx = Math.min(idx + 1, numTicks - 1);
 
-            BakedPlayerPathData.Tick pathTick1 = pathData.ticks.get(idx);
-            BakedPlayerPathData.Tick pathTick2 = pathData.ticks.get(nextIdx);
+            PlayerPathData.Tick pathTick1 = pathData.ticks.get(idx);
+            PlayerPathData.Tick pathTick2 = pathData.ticks.get(nextIdx);
             DummyEntity dummyEntity = ScenePlaybackController.getDummyEntity(controlledDummy);
 
             long pathTick1Ms = (kf.getStartingTick() + idx) * MS_PER_TICK;
@@ -92,9 +93,12 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
         }
 
         if (kf.playbackBlockChanges) {
-            SavedBlockChangesData data = pathData.blockChangesData;
-            if (data != null)
-                BlockStatePlaybackController.tickTo((int)tick, data, kf.doBlockBreakEffects);
+            BlockChangesData data = pathData.blockChangesData;
+            if (data != null) {
+                boolean changed = BlockStatePlaybackController.tickTo(tick, data, kf.doBlockBreakEffects, lastAppliedBlockChangeTick);
+                if (changed)
+                    lastAppliedBlockChangeTick = tick;
+            }
         }
     }
 
@@ -155,7 +159,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
 
         @Override
         protected void drawImGuiWindowContents() {
-            List<BakedPlayerPathData> paths = DirectorClient.currentScene.getOrderedPaths();
+            List<PlayerPathData> paths = DirectorClient.currentScene.getOrderedPaths();
             ImGui.separatorText("Select Track");
 
             int selectedIdx = pathsCombo.draw(paths.size(), i -> paths.get(i).name);
@@ -163,7 +167,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
                 pathUUID = paths.get(selectedIdx).uuid;
 
             if (pathUUID != null) {
-                BakedPlayerPathData path = getPath();
+                PlayerPathData path = getPath();
                 if (path == null) return;
 
                 ImGui.separatorText("Track Info");
@@ -188,7 +192,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
 
         @Override
         public long getDurationMs() {
-            BakedPlayerPathData path = getPath();
+            PlayerPathData path = getPath();
             if (path == null) return 0;
             return path.lengthTicks() * MS_PER_TICK;
         }
@@ -198,8 +202,8 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
             return true;
         }
 
-        private @Nullable BakedPlayerPathData getPath() {
-            BakedPlayerPathData path = DirectorClient.currentScene.bakedPlayerPaths.get(pathUUID);
+        private @Nullable PlayerPathData getPath() {
+            PlayerPathData path = DirectorClient.currentScene.bakedPlayerPaths.get(pathUUID);
             // The path was deleted
             if (path == null) {
                 pathUUID = null;

@@ -54,8 +54,8 @@ public abstract class AbstractKeyframe {
 
     public boolean snapToTicks() { return false; }
 
-    public long getStartingTick() {
-        return ms / AbstractTrack.MS_PER_TICK;
+    public int getStartingTick() {
+        return (int)(ms / AbstractTrack.MS_PER_TICK);
     }
 
     public long getEndMs() {

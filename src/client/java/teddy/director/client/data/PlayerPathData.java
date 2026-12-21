@@ -16,17 +16,17 @@ import java.util.Base64;
 import java.util.List;
 import java.util.UUID;
 
-public class BakedPlayerPathData {
+public class PlayerPathData {
     private static final String SAVE_FOLDER_NAME = "baked_player_paths";
 
-    public SavedBlockChangesData blockChangesData = null;
+    public BlockChangesData blockChangesData = null;
     public List<Tick> ticks = new ArrayList<>();
     public String name = "Unnamed";
     public UUID uuid = UUID.randomUUID();
 
-    public BakedPlayerPathData() {}
+    public PlayerPathData() {}
 
-    public BakedPlayerPathData(String name) {
+    public PlayerPathData(String name) {
         this.name = name;
     }
 
@@ -64,8 +64,8 @@ public class BakedPlayerPathData {
         Files.writeString(getSaveFilePath(sceneFolderPath, uuid), gson.toJson(saveData));
     }
 
-    public static BakedPlayerPathData load(Path sceneFolderPath, UUID uuid, Gson gson) throws IOException {
-        BakedPlayerPathData data = new BakedPlayerPathData();
+    public static PlayerPathData load(Path sceneFolderPath, UUID uuid, Gson gson) throws IOException {
+        PlayerPathData data = new PlayerPathData();
         Path saveFilePath = getSaveFilePath(sceneFolderPath, uuid);
 
         try (Reader reader = Files.newBufferedReader(saveFilePath)) {
@@ -79,7 +79,7 @@ public class BakedPlayerPathData {
             data.ticks = ticksFromBytes(decompressed, saveData.numPositions);
 
             if (saveData.blockChangesDataB64 != null)
-                data.blockChangesData = SavedBlockChangesData.load(saveData.blockChangesDataB64);
+                data.blockChangesData = BlockChangesData.load(saveData.blockChangesDataB64);
         }
 
         return data;

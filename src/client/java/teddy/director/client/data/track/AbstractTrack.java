@@ -156,8 +156,8 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         return Math.clamp(x, 0f, 1f);
     }
 
-    protected static long tickFromMs(long ms) {
-        return ms / MS_PER_TICK;
+    protected static int msToTick(long ms) {
+        return (int)(ms / MS_PER_TICK);
     }
 
     public void openEditWindow() {

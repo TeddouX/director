@@ -8,17 +8,18 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
-import teddy.director.client.data.SavedBlockChangesData;
+import teddy.director.client.data.BlockChangesData;
 
 public class BlockStatePlaybackController {
+    private static Minecraft mc;
     private static MinecraftServer server;
     private static boolean recording = false;
-    private static SavedBlockChangesData data = null;
+    private static BlockChangesData data = null;
     private static int startTick = -1;
 
-    private static int lastAppliedTick = -1;
-
     public static void init() {
+        mc = Minecraft.getInstance();
+
         ClientPlayConnectionEvents.JOIN.register((_, _, client) -> server = client.getSingleplayerServer());
         ClientPlayConnectionEvents.DISCONNECT.register((_, _) -> server = null);
     }
@@ -30,11 +31,11 @@ public class BlockStatePlaybackController {
 
     public static void startRecording() {
         recording = true;
-        data = new SavedBlockChangesData();
+        data = new BlockChangesData();
         startTick = server.getTickCount();
     }
 
-    public static SavedBlockChangesData stopRecording() {
+    public static BlockChangesData stopRecording() {
         if (!recording) return null;
         recording = false;
         startTick = -1;
@@ -47,24 +48,24 @@ public class BlockStatePlaybackController {
         data = null;
     }
 
-    public static void undoAllChanges(SavedBlockChangesData data) {
-        for (SavedBlockChangesData.Change change : data.changes)
+    public static void undoAllChanges(BlockChangesData data) {
+        for (BlockChangesData.Change change : data.changes)
             undoChange(change);
     }
 
-    public static void undoChange(SavedBlockChangesData.Change change) {
+    public static void undoChange(BlockChangesData.Change change) {
         doChange(change, false, false);
     }
 
-    public static void applyChange(SavedBlockChangesData.Change change, boolean doEffects) {
+    public static void applyChange(BlockChangesData.Change change, boolean doEffects) {
         doChange(change, true, doEffects);
     }
 
-    private static void doChange(SavedBlockChangesData.Change change, boolean forward, boolean doEffects) {
+    private static void doChange(BlockChangesData.Change change, boolean forward, boolean doEffects) {
         BlockState from = forward ? change.oldBS() : change.newBS();
         BlockState to = forward ? change.newBS() : change.oldBS();
 
-        ClientLevel level = Minecraft.getInstance().level;
+        ClientLevel level = mc.level;
         if (level == null) return;
 
         level.setBlock(
@@ -77,8 +78,8 @@ public class BlockStatePlaybackController {
             level.levelEvent(2001, change.pos(), Block.getId(from));
     }
 
-    public static void tickTo(int tick, SavedBlockChangesData data, boolean doEffects) {
-        if (tick == lastAppliedTick) return;
+    public static boolean tickTo(int tick, BlockChangesData data, boolean doEffects, int lastAppliedTick) {
+        if (tick == lastAppliedTick) return false;
 
         int from = data.firstIndexAfter(Math.min(lastAppliedTick, tick));
         int to = data.firstIndexAfter(Math.max(lastAppliedTick, tick));
@@ -92,6 +93,6 @@ public class BlockStatePlaybackController {
                 undoChange(data.changes.get(i));
         }
 
-        lastAppliedTick = tick;
+        return true;
     }
 }
