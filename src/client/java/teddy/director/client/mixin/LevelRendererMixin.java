@@ -10,8 +10,10 @@ import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import teddy.director.client.DirectorClient;
+import teddy.director.client.screen.DirectorScreen;
 
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin {
@@ -34,5 +36,10 @@ public abstract class LevelRendererMixin {
     ) {
         if (DirectorClient.renderingUsingRenderCam)
             DirectorClient.renderCamera.fogColor = fogColor;
+    }
+
+    @ModifyVariable(method = "submitFeatures", at = @At("HEAD"), argsOnly = true, name = "renderOutline")
+    private boolean director$disableOutline(boolean renderOutline) {
+        return renderOutline && !DirectorScreen.active;
     }
 }
