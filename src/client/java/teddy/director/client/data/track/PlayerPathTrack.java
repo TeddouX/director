@@ -145,7 +145,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
     public static class Keyframe extends AbstractKeyframe {
         private transient final FilteredCombo pathsCombo = new FilteredCombo("Path", "Select a path...");
         private transient final ImBoolean playbackBlockChangesIB = new ImBoolean(true);
-        private transient final ImBoolean doBlockBreakEffectsIB = new ImBoolean(false);
+        private transient final ImBoolean doBlockBreakEffectsIB = new ImBoolean(true);
 
         public UUID pathUUID = null;
 
@@ -198,9 +198,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
                     ImGui.checkbox("Enable block changes playback", playbackBlockChangesIB);
                     playbackBlockChanges = playbackBlockChangesIB.get();
 
-                    ImGui.beginDisabled();
                     ImGui.checkbox("Do block break effects", doBlockBreakEffectsIB);
-                    ImGui.endDisabled();
                     doBlockBreakEffects = doBlockBreakEffectsIB.get();
                 }
             }

@@ -14,10 +14,12 @@
     "DeltaTrackerMixin",
     "GameRendererMixin",
     "ItemInHandRendererMixin",
+    "LevelExtractorMixin",
     "LevelRendererMixin",
     "LivingEntityRenderStateMixin",
     "ModelFeatureRendererMixin",
-    "MouseHandlerMixin"
+    "MouseHandlerMixin",
+    "SectionOcclusionGraphMixin"
   ],
   "injectors": {
     "defaultRequire": 1

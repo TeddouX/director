@@ -63,7 +63,8 @@ public class DirectorClient implements ClientModInitializer {
 	private static final InGameHUD inGameHUD = new InGameHUD();
 
 	public static boolean renderingUsingRenderCam = false;
-	public static boolean freezeCulling = false;
+	public static boolean renderingLevelCustom = false;
+
 	public static boolean renderingMovie = false;
 	public static Recorder recorder = null;
 

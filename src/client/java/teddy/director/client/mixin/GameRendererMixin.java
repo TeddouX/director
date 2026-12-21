@@ -49,11 +49,14 @@ public abstract class GameRendererMixin {
     @Shadow protected abstract void extractCamera(DeltaTracker deltaTracker, float worldPartialTicks, float cameraEntityPartialTicks);
     @Shadow public abstract Camera mainCamera();
 
+    @Shadow public abstract void update(DeltaTracker deltaTracker);
+    @Shadow public abstract void extract(DeltaTracker deltaTracker, boolean advanceGameTime);
+
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void director$render(final DeltaTracker deltaTracker, final boolean advanceGameTime, CallbackInfo ci) {
         if (!DirectorScreen.active) return;
 
-        DirectorClient.freezeCulling = true;
+        DirectorClient.renderingLevelCustom = true;
 
         RenderCamera renderCam = DirectorClient.renderCamera;
         if (renderCam != null && (renderCam.active || DirectorClient.renderingMovie)) {
@@ -69,9 +72,9 @@ public abstract class GameRendererMixin {
         }
 
         Freecam.update(minecraft);
-        director$renderLevelShort(deltaTracker);
+        director$customRender(deltaTracker);
 
-        DirectorClient.freezeCulling = false;
+        DirectorClient.renderingLevelCustom = false;
 
         long deltaMs = DirectorClient.renderingMovie
                 ? Math.round((1 / (double) RenderClock.fps) * 1000)
@@ -95,7 +98,7 @@ public abstract class GameRendererMixin {
         DirectorClient.renderingUsingRenderCam = true;
 
         director$renderTarget = cam.getRenderTarget();
-        director$renderLevelShort(deltaTracker);
+        director$customRender(deltaTracker);
         if (DirectorClient.renderingMovie)
             DirectorClient.recorder.captureFrame(cam);
 
@@ -105,12 +108,9 @@ public abstract class GameRendererMixin {
     }
 
     @Unique
-    private void director$renderLevelShort(final DeltaTracker deltaTracker) {
-        mainCamera().update(deltaTracker);
-
-        float worldPartialTicks = deltaTracker.getGameTimeDeltaPartialTick(false);
-        float cameraEntityPartialTicks = mainCamera().getCameraEntityPartialTicks(deltaTracker);
-        this.extractCamera(deltaTracker, worldPartialTicks, cameraEntityPartialTicks);
+    private void director$customRender(final DeltaTracker deltaTracker) {
+        update(deltaTracker);
+        extract(deltaTracker, true);
 
         WindowRenderState windowRenderState = gameRenderState.windowRenderState;
         if (windowRenderState.width != mainRenderTarget.width || windowRenderState.height != mainRenderTarget.height) {

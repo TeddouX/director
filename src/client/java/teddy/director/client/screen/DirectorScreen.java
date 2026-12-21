@@ -42,7 +42,6 @@ public class DirectorScreen extends Screen {
     public void onClose() {
         active = false;
         DirectorClient.renderCamera.active = false;
-        DirectorClient.freezeCulling = false;
 
         // Reload all chunks
         minecraft.levelExtractor.allChanged();

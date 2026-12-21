@@ -19,7 +19,7 @@ import teddy.director.client.screen.DirectorScreen;
 public abstract class LevelRendererMixin {
     @Inject(method = "repositionCamera", at = @At("HEAD"), cancellable = true)
     private void director$skipReposition(CameraRenderState camera, CallbackInfo ci) {
-        if (DirectorClient.freezeCulling) ci.cancel();
+        if (DirectorClient.renderingLevelCustom) ci.cancel();
     }
 
     @Inject(method = "render", at = @At("HEAD"))
