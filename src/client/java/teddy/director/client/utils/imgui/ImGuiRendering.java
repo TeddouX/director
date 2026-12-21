@@ -6,6 +6,7 @@ import imgui.ImVec2;
 import imgui.extension.imguizmo.ImGuizmo;
 import imgui.extension.imguizmo.flag.Mode;
 import imgui.extension.imguizmo.flag.Operation;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
@@ -13,7 +14,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.jspecify.annotations.Nullable;
-import teddy.director.client.screen.Freecam;
 
 public class ImGuiRendering {
     private static final int[][] CUBE_EDGES = {
@@ -87,8 +87,10 @@ public class ImGuiRendering {
 
     public static void drawLine3D(ImDrawList dl, Vec3 a, Vec3 b, int color, float thickness) {
         Minecraft mc = Minecraft.getInstance();
-        Vec3 viewPos = Freecam.pos;
-        Vec3 look = Freecam.forwards;
+        Camera cam = mc.gameRenderer.mainCamera();
+        Vec3 viewPos = cam.position();
+        Vec3 look = new Vec3(cam.forwardVector());
+
         float nearEps = 0.05f;
 
         double da = a.subtract(viewPos).dot(look);
