@@ -7,6 +7,7 @@ import imgui.extension.imguizmo.ImGuizmo;
 import imgui.extension.imguizmo.flag.Mode;
 import imgui.extension.imguizmo.flag.Operation;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -22,7 +23,7 @@ public class ImGuiRendering {
     };
 
     public static boolean isUsingAnyGizmos = false;
-    private static int gizmoId = 0;
+    private static int gizmoID = 0;
 
     public static void drawBoundingBox(AABB bb, int color) {
         Vec3[] c = new Vec3[8];
@@ -112,19 +113,30 @@ public class ImGuiRendering {
         );
     }
 
+    public static void drawBlockOutline(BlockPos pos, int color) {
+        drawBoundingBox(new AABB(
+                pos.getX(),
+                pos.getY(),
+                pos.getZ(),
+                pos.getX() + 1,
+                pos.getY() + 1,
+                pos.getZ() + 1
+        ), color);
+    }
+
     public static void resetGizmos() {
         isUsingAnyGizmos = false;
-        gizmoId = 0;
+        gizmoID = 0;
     }
 
     @Nullable
     public static Matrix4f drawRXRYTGizmos(float[] view, float[] proj, float[] model) {
-        ImGuizmo.setID(gizmoId++);
+        ImGuizmo.setID(gizmoID++);
         ImGuizmo.manipulate(view, proj, Operation.TRANSLATE | Operation.ROTATE_Y, Mode.WORLD, model);
         boolean usedA = ImGuizmo.isUsing();
         isUsingAnyGizmos |= usedA;
 
-        ImGuizmo.setID(gizmoId++);
+        ImGuizmo.setID(gizmoID++);
         ImGuizmo.manipulate(view, proj, Operation.ROTATE_X, Mode.LOCAL, model);
         boolean usedB = ImGuizmo.isUsing();
         isUsingAnyGizmos |= usedB;
@@ -137,12 +149,12 @@ public class ImGuiRendering {
 
     @Nullable
     public static Matrix4f drawRXRYGizmos(float[] view, float[] proj, float[] model) {
-        ImGuizmo.setID(gizmoId++);
+        ImGuizmo.setID(gizmoID++);
         ImGuizmo.manipulate(view, proj, Operation.ROTATE_X, Mode.LOCAL, model);
         boolean usedX = ImGuizmo.isUsing();
         isUsingAnyGizmos |= usedX;
 
-        ImGuizmo.setID(gizmoId++);
+        ImGuizmo.setID(gizmoID++);
         ImGuizmo.manipulate(view, proj, Operation.ROTATE_Y, Mode.WORLD, model);
         boolean usedY = ImGuizmo.isUsing();
         isUsingAnyGizmos |= usedY;
@@ -155,7 +167,7 @@ public class ImGuiRendering {
 
     @Nullable
     public static Matrix4f drawTGizmo(float[] view, float[] proj, float[] model) {
-        ImGuizmo.setID(gizmoId++);
+        ImGuizmo.setID(gizmoID++);
         ImGuizmo.manipulate(view, proj, Operation.TRANSLATE, Mode.WORLD, model);
         boolean used = ImGuizmo.isUsing();
         isUsingAnyGizmos |= used;

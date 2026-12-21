@@ -2,6 +2,7 @@ package teddy.director.client.data.track;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import imgui.ImDrawList;
 import imgui.ImGui;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -10,13 +11,15 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import org.jetbrains.annotations.Nullable;
+import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.NonNull;
 import teddy.director.client.data.BlockChangesData;
 import teddy.director.client.rendering.controller.BlockStatePlaybackController;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.BlockStateSelector;
+import teddy.director.client.utils.imgui.ImGuiColors;
+import teddy.director.client.utils.imgui.ImGuiRendering;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -36,12 +39,12 @@ public class BlockStateTrack extends AbstractTrack<BlockStateTrack.Keyframe> {
     public void load(JsonObject obj, Gson gson) {
         super.load(obj, gson);
 
-        recomputeBlockChangesData(null);
+        computeBlockChangesData();
     }
 
     @Override
     public void update(long ms) {
-        if (cachedBlockChanges == null);
+        if (cachedBlockChanges == null) return;
 
         int tick = msToTick(ms);
         boolean changed = BlockStatePlaybackController.tickTo(tick, cachedBlockChanges, false, lastAppliedTick);
@@ -56,7 +59,22 @@ public class BlockStateTrack extends AbstractTrack<BlockStateTrack.Keyframe> {
         return kf;
     }
 
-    private void recomputeBlockChangesData(@Nullable Keyframe kf) {
+    @Override
+    public long moveKeyframe(long fromMs, long toMs) {
+        toMs = super.moveKeyframe(fromMs, toMs);
+        // We didn't move it
+        if (toMs < 0) return -1;
+
+        Keyframe moved = getKeyframeBeforeOrAt(toMs);
+        if (moved == null)
+            return toMs;
+
+        computeBlockChangesData(moved, fromMs);
+
+        return toMs;
+    }
+
+    private void computeBlockChangesData() {
         ClientLevel level = Minecraft.getInstance().level;
         MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
         if (level == null || server == null) return;
@@ -64,33 +82,39 @@ public class BlockStateTrack extends AbstractTrack<BlockStateTrack.Keyframe> {
         ServerLevel serverLevel = server.getLevel(level.dimension());
         if (serverLevel == null) return;
 
-        // Recompute everything
-        if (kf == null) {
-            cachedBlockChanges = new BlockChangesData();
+        cachedBlockChanges = new BlockChangesData();
 
-            Map<BlockPos, BlockState> changedBlockStates = new HashMap<>();
-            for (Keyframe keyframe : getKeyframes().values()) {
-                int kfTick = msToTick(keyframe.ms);
+        Map<BlockPos, BlockState> changedBlockStates = new HashMap<>();
+        for (Keyframe keyframe : getKeyframes().values()) {
+            int kfTick = msToTick(keyframe.ms);
 
-                BlockState lookupBS = changedBlockStates.get(keyframe.pos);
-                // Have we already changed this block ? If not default to the BlockState on the server
-                BlockState old = lookupBS == null ? serverLevel.getBlockState(keyframe.pos) : lookupBS;
-                cachedBlockChanges.unorderedInsert(
-                        kfTick,
-                        level.dimension(),
-                        keyframe.pos,
-                        old,
-                        keyframe.bs
-                );
+            BlockState lookupBS = changedBlockStates.get(keyframe.pos);
+            // Have we already changed this block ? If not default to the BlockState on the server
+            BlockState old = lookupBS == null ? serverLevel.getBlockState(keyframe.pos) : lookupBS;
+            cachedBlockChanges.unorderedInsert(
+                    kfTick,
+                    level.dimension(),
+                    keyframe.pos,
+                    old,
+                    keyframe.bs
+            );
 
-                changedBlockStates.put(keyframe.pos, keyframe.bs);
-            }
-
-            return;
+            changedBlockStates.put(keyframe.pos, keyframe.bs);
         }
+    }
+
+    private void computeBlockChangesData(Keyframe kf, long oldMs) {
+        ClientLevel level = Minecraft.getInstance().level;
+        MinecraftServer server = Minecraft.getInstance().getSingleplayerServer();
+        if (level == null || server == null) return;
+
+        ServerLevel serverLevel = server.getLevel(level.dimension());
+        if (serverLevel == null) return;
 
         int tick = msToTick(kf.ms);
-        int idx = cachedBlockChanges.firstIndexAtOrAfter(tick);
+
+        int oldTick = msToTick(oldMs);
+        int idx = cachedBlockChanges.firstIndexAtOrAfter(oldTick);
         // There was no change at that tick
         if (idx >= cachedBlockChanges.changes.size()) {
             cachedBlockChanges.unorderedInsert(
@@ -104,6 +128,8 @@ public class BlockStateTrack extends AbstractTrack<BlockStateTrack.Keyframe> {
             return;
         }
 
+        BlockStatePlaybackController.undoAllChanges(cachedBlockChanges);
+
         // Remove old change
         cachedBlockChanges.changes.remove(idx);
 
@@ -116,6 +142,13 @@ public class BlockStateTrack extends AbstractTrack<BlockStateTrack.Keyframe> {
                 stateSavedBefore == null ? serverLevel.getBlockState(kf.pos) : stateSavedBefore,
                 kf.bs
         );
+
+        lastAppliedTick = -1;
+        update(TimelineWindow.playhead.getMs());
+    }
+
+    private void computeBlockChangesData(Keyframe kf) {
+        computeBlockChangesData(kf, kf.ms);
     }
 
     public static class Keyframe extends AbstractKeyframe {
@@ -145,7 +178,7 @@ public class BlockStateTrack extends AbstractTrack<BlockStateTrack.Keyframe> {
             ImGui.separatorText("Edit Block State");
 
             boolean dirty = false;
-            boolean changed = ImGui.inputScalarN("Block Pos", blockPosInput, 3);
+            boolean changed = ImGui.dragInt3("Block Pos", blockPosInput);
 
             dirty |= changed;
             if (changed)
@@ -186,16 +219,28 @@ public class BlockStateTrack extends AbstractTrack<BlockStateTrack.Keyframe> {
 
             if (dirty) {
                 BlockStateTrack parent = (BlockStateTrack)track;
-                parent.recomputeBlockChangesData(this);
-                parent.lastAppliedTick = -1;
+                parent.computeBlockChangesData(this);
 
                 TimelineWindow.playhead.setMs(ms);
             }
+
+            drawOutlineAndGizmo();
         }
 
         @Override
         public boolean snapToTicks() {
             return true;
+        }
+
+        private void drawOutlineAndGizmo() {
+            ImGuiRendering.drawBlockOutline(pos, ImGuiColors.BLOCK_SELECTED);
+
+            ImDrawList dl = ImGui.getBackgroundDrawList();
+
+            Vec3 middle = new Vec3(pos).add(0.5);
+            ImGuiRendering.drawLine3D(dl, middle, middle.add(0.5, 0, 0), ImGuiColors.GIZMO_X, 2);
+            ImGuiRendering.drawLine3D(dl, middle, middle.add(0, 0.5, 0), ImGuiColors.GIZMO_Y, 2);
+            ImGuiRendering.drawLine3D(dl, middle, middle.add(0, 0, 0.5), ImGuiColors.GIZMO_Z, 2);
         }
     }
 }

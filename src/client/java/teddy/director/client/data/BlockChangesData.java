@@ -76,6 +76,10 @@ public class BlockChangesData {
         return firstIndexAfter(tick - 1);
     }
 
+    public int lastIndexBefore(int tick) {
+        return firstIndexAtOrAfter(tick) - 1;
+    }
+
     public @Nullable BlockState getStateSavedBefore(int tick, BlockPos pos) {
         int firstIdx = firstIndexAtOrAfter(tick);
         if (firstIdx == changes.size()) return null;

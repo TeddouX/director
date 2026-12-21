@@ -10,6 +10,7 @@ import imgui.type.ImBoolean;
 import imgui.type.ImString;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.Named;
 import teddy.director.client.utils.imgui.ImGuiColors;
 
@@ -87,9 +88,9 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         return keyframes;
     }
 
-    public void moveKeyframe(long fromMs, long toMs) {
+    public long moveKeyframe(long fromMs, long toMs) {
         T kf = getKeyframes().get(fromMs);
-        if (kf == null) return;
+        if (kf == null) return -1;
 
         boolean snapToTicks = kf.snapToTicks();
         if (snapToTicks) {
@@ -99,7 +100,7 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
                     : toMs - remainder;
         }
 
-        if (fromMs == toMs) return;
+        if (fromMs == toMs) return -1;
 
         getKeyframes().remove(fromMs);
         if (getKeyframes().containsKey(toMs)) {
@@ -111,6 +112,10 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
 
         kf.ms = toMs;
         getKeyframes().put(toMs, kf);
+
+        update(TimelineWindow.playhead.getMs());
+
+        return toMs;
     }
 
     public void computeLastKeyframeMs() {
@@ -139,8 +144,8 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         return new KeyframePair<>(lower.getValue(), higher.getValue());
     }
 
-    protected final @Nullable T getKeyframeBefore(long ms) {
-        Map.Entry<Long, T> lower  = getKeyframes().floorEntry(ms);
+    protected final @Nullable T getKeyframeBeforeOrAt(long ms) {
+        Map.Entry<Long, T> lower = getKeyframes().floorEntry(ms);
         if (lower == null) return null;
         return lower.getValue();
     }

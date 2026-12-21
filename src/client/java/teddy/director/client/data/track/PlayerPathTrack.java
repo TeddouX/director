@@ -49,7 +49,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
     public void update(long ms) {
         if (controlledDummy == null) return;
 
-        Keyframe kf = getKeyframeBefore(ms);
+        Keyframe kf = getKeyframeBeforeOrAt(ms);
         if (kf == null) return;
 
         int tick = msToTick(ms);

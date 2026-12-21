@@ -71,7 +71,7 @@ public class BlockStatePlaybackController {
         level.setBlock(
                 change.pos(),
                 to,
-                Block.UPDATE_IMMEDIATE | Block.UPDATE_CLIENTS
+                Block.UPDATE_IMMEDIATE
         );
 
         if (doEffects && !from.isAir() && from.getBlock() != to.getBlock())
