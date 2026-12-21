@@ -4,6 +4,7 @@ import imgui.ImGui;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.jspecify.annotations.NonNull;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.screen.Freecam;
@@ -32,7 +33,7 @@ public class CameraPositionTrack extends AbstractTrack<CameraPositionTrack.Keyfr
     }
 
     @Override
-    public Keyframe createKeyframe(long ms) {
+    public @NonNull Keyframe createKeyframe(long ms) {
         Keyframe kf = new Keyframe(ms);
 
         kf.pos = DirectorClient.renderCamera.pos;

@@ -1,10 +1,16 @@
 package teddy.director.client.data;
 
 import com.google.gson.*;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import teddy.director.Director;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.recording.Recorder;
+import teddy.director.client.screen.window.LogsWindow;
 import teddy.director.client.utils.Named;
 
 import java.io.File;
@@ -34,6 +40,23 @@ public class MovieData extends Named {
                         o.get("y").getAsDouble(),
                         o.get("z").getAsDouble()
                 );
+            })
+            .registerTypeAdapter(BlockState.class, (JsonSerializer<BlockState>)(bs, _, _) -> {
+                JsonObject o = new JsonObject();
+                o.addProperty("str", BlockStateParser.serialize(bs));
+
+                return o;
+            })
+            .registerTypeAdapter(BlockState.class, (JsonDeserializer<BlockState>) (json, _, _) -> {
+                JsonObject o = json.getAsJsonObject();
+
+                String blockStateStr = o.get("str").getAsString();
+                try {
+                    return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, blockStateStr, false).blockState();
+                } catch (CommandSyntaxException e) {
+                    LogsWindow.addLog(LogsWindow.Level.WARN, "Failed to load block state: %s".formatted(blockStateStr));
+                    return Blocks.AIR.defaultBlockState();
+                }
             })
             .create();
 

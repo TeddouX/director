@@ -8,6 +8,7 @@ import imgui.ImGui;
 import imgui.ImVec4;
 import imgui.type.ImBoolean;
 import imgui.type.ImString;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import teddy.director.client.utils.Named;
 import teddy.director.client.utils.imgui.ImGuiColors;
@@ -68,7 +69,7 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
 
     public abstract void update(long ms);
 
-    public abstract T createKeyframe(long ms);
+    public abstract @NonNull T createKeyframe(long ms);
 
     public final void addKeyframe(long ms, T kf) {
         getKeyframes().put(ms, kf);
@@ -153,6 +154,10 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
 
         float x = dBefAf == 0 ? 0f : (float) dBefCurr / dBefAf;
         return Math.clamp(x, 0f, 1f);
+    }
+
+    protected static long tickFromMs(long ms) {
+        return ms / MS_PER_TICK;
     }
 
     public void openEditWindow() {

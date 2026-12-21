@@ -37,7 +37,8 @@ public abstract class AbstractKeyframe {
             long[] ptr = new long[]{ms};
             ImGui.dragScalar("Millisecond", ptr, 20, 0, Integer.MAX_VALUE);
 
-            track.moveKeyframe(this.ms, ptr[0]);
+            if (ptr[0] != this.ms)
+                track.moveKeyframe(this.ms, ptr[0]);
 
             drawImGuiWindowContents();
         }

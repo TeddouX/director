@@ -2,6 +2,7 @@ package teddy.director.client.data.track;
 
 import imgui.ImGui;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.NonNull;
 import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.rendering.controller.ScenePlaybackController;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
@@ -35,7 +36,7 @@ public class DummyModelPartPosTrack extends AbstractDummyModelPartTrack<DummyMod
     }
 
     @Override
-    public Keyframe createKeyframe(long ms) {
+    public @NonNull Keyframe createKeyframe(long ms) {
         Keyframe kf = new Keyframe(ms);
         addKeyframe(ms, kf);
         return kf;

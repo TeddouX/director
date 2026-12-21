@@ -58,6 +58,7 @@ public class TrackRegistry {
         register(CameraPositionTrack.TYPE_ID, CameraPositionTrack::new);
         register(CameraRotationTrack.TYPE_ID, CameraRotationTrack::new);
         register(PlayerPathTrack.TYPE_ID, PlayerPathTrack::new);
+        register(BlockStateTrack.TYPE_ID, BlockStateTrack::new);
 
         registrationFinished();
     }

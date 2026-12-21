@@ -6,6 +6,7 @@ import imgui.ImGui;
 import imgui.type.ImBoolean;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.BakedPlayerPathData;
@@ -50,7 +51,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
         Keyframe kf = getKeyframeBefore(ms);
         if (kf == null) return;
 
-        long tick = ms / MS_PER_TICK;
+        long tick = tickFromMs(ms);
         UUID pathUUID = kf.pathUUID;
 
         if (pathUUID == null) return;
@@ -98,7 +99,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
     }
 
     @Override
-    public Keyframe createKeyframe(long ms) {
+    public @NonNull Keyframe createKeyframe(long ms) {
         Keyframe kf = new Keyframe(ms);
         addKeyframe(ms, kf);
         return kf;
