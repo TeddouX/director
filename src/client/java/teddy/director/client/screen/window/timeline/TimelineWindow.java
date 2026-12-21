@@ -11,6 +11,7 @@ import imgui.type.ImString;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.track.TrackRegistry;
 import teddy.director.client.rendering.controller.ScenePlaybackController;
+import teddy.director.client.screen.window.ShortcutsHelper;
 import teddy.director.client.utils.imgui.ImGuiColors;
 
 import java.util.List;
@@ -206,5 +207,19 @@ public class TimelineWindow {
 
     public static long xToMs(float screenX) {
         return (long) Math.floor((screenX - tracks.startPosX) / tickSeparation()) + scrollMs;
+    }
+
+    static {
+        ShortcutsHelper.registerShortcut("Start/Stop playback", ImGuiKey.Space, true, false, false, () -> {
+            if (ScenePlaybackController.playbackRunning())
+                ScenePlaybackController.pausePlayback();
+            else
+                ScenePlaybackController.startPlayback(playhead.getMs(), () -> {});
+        });
+
+        ShortcutsHelper.registerShortcut("Back to timeline beginning", ImGuiKey.LeftArrow, true, false, false, () -> {
+            scrollMs = 0;
+            playhead.setMs(0);
+        });
     }
 }
