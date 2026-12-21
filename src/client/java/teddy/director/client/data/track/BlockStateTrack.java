@@ -91,7 +91,7 @@ public class BlockStateTrack extends AbstractTrack<BlockStateTrack.Keyframe> {
             BlockState lookupBS = changedBlockStates.get(keyframe.pos);
             // Have we already changed this block ? If not default to the BlockState on the server
             BlockState old = lookupBS == null ? serverLevel.getBlockState(keyframe.pos) : lookupBS;
-            cachedBlockChanges.unorderedInsert(
+            cachedBlockChanges.unorderedBSInsert(
                     kfTick,
                     level.dimension(),
                     keyframe.pos,
@@ -117,7 +117,7 @@ public class BlockStateTrack extends AbstractTrack<BlockStateTrack.Keyframe> {
         int idx = cachedBlockChanges.firstIndexAtOrAfter(oldTick);
         // There was no change at that tick
         if (idx >= cachedBlockChanges.changes.size()) {
-            cachedBlockChanges.unorderedInsert(
+            cachedBlockChanges.unorderedBSInsert(
                     tick,
                     level.dimension(),
                     kf.pos,
@@ -135,7 +135,7 @@ public class BlockStateTrack extends AbstractTrack<BlockStateTrack.Keyframe> {
 
         // Add new block change
         BlockState stateSavedBefore = cachedBlockChanges.getStateSavedBefore(tick, kf.pos);
-        cachedBlockChanges.unorderedInsert(
+        cachedBlockChanges.unorderedBSInsert(
                 tick,
                 level.dimension(),
                 kf.pos,

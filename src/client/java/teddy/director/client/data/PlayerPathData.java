@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
+import org.jetbrains.annotations.Nullable;
 import teddy.director.client.utils.Compression;
 
 import java.io.IOException;
@@ -19,7 +20,7 @@ import java.util.UUID;
 public class PlayerPathData {
     private static final String SAVE_FOLDER_NAME = "baked_player_paths";
 
-    public BlockChangesData blockChangesData = null;
+    public @Nullable BlockChangesData blockChangesData = null;
     public List<Tick> ticks = new ArrayList<>();
     public String name = "Unnamed";
     public UUID uuid = UUID.randomUUID();

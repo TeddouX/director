@@ -1,7 +1,7 @@
 package teddy.director.client.mixin;
 
+import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
@@ -22,7 +22,7 @@ public abstract class LevelChunkMixin {
         if (old == null) return;
 
         Level level = getLevel();
-        if (level instanceof ServerLevel serverLevel)
-            BlockStatePlaybackController.onBlockStateChange(serverLevel, pos, old, state);
+        if (level instanceof ClientLevel clientLevel)
+            BlockStatePlaybackController.onBlockStateChange(clientLevel, pos, old, state);
     }
 }

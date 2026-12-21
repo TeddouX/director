@@ -19,7 +19,10 @@ import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 public class BlockChangesData {
+    private static final int DATA_VERSION = 1;
+
     public List<Change> changes = new ArrayList<>();
+    public List<BreakProgress> breakProgresses = new ArrayList<>();
 
     public BlockChangesData() {}
 
@@ -28,37 +31,25 @@ public class BlockChangesData {
     }
 
     public void saveBSChange(int tick, ResourceKey<Level> dim, BlockPos pos, BlockState oldBS, BlockState newBS) {
-        changes.add(new Change(
-                tick,
-                dim,
-                pos,
-                oldBS, newBS,
-                null, null
-        ));
+        changes.add(new Change(tick, dim, pos, oldBS, newBS, null, null));
     }
 
-    public void unorderedInsert(int tick, ResourceKey<Level> dim, BlockPos pos, BlockState oldBS, BlockState newBS) {
-        changes.add(firstIndexAfter(tick), new Change(
-                tick,
-                dim,
-                pos,
-                oldBS, newBS,
-                null, null
-        ));
+    public void saveBreakProgress(int tick, int id, BlockPos pos, ResourceKey<Level> dim, int progress) {
+        breakProgresses.add(new BreakProgress(tick, id, pos, dim, progress));
+    }
+
+    public void unorderedBSInsert(int tick, ResourceKey<Level> dim, BlockPos pos, BlockState oldBS, BlockState newBS) {
+        changes.add(firstIndexAfter(tick), new Change(tick, dim, pos, oldBS, newBS, null, null));
     }
 
     public String save() throws IOException {
-        byte[] compressedTickBytes = Compression.compress(changesToBytes(changes));
+        byte[] compressedTickBytes = Compression.compress(getBytes());
         return Base64.getEncoder().encodeToString(compressedTickBytes);
     }
 
     public static BlockChangesData load(String base64) throws IOException {
-        BlockChangesData data = new BlockChangesData();
-
         byte[] compressed = Base64.getDecoder().decode(base64);
-        data.changes = changesFromBytes(Compression.decompress(compressed));
-
-        return data;
+        return fromBytes(Compression.decompress(compressed));
     }
 
     public int firstIndexAfter(int tick) {
@@ -76,10 +67,6 @@ public class BlockChangesData {
         return firstIndexAfter(tick - 1);
     }
 
-    public int lastIndexBefore(int tick) {
-        return firstIndexAtOrAfter(tick) - 1;
-    }
-
     public @Nullable BlockState getStateSavedBefore(int tick, BlockPos pos) {
         int firstIdx = firstIndexAtOrAfter(tick);
         if (firstIdx == changes.size()) return null;
@@ -95,21 +82,23 @@ public class BlockChangesData {
         return oldest;
     }
 
-    private static byte[] changesToBytes(Collection<Change> changes) throws IOException {
+    private byte[] getBytes() throws IOException {
         // Build lookup tables
-        Map<BlockState, Integer> index = new LinkedHashMap<>();
-        Map<ResourceKey<Level>, Integer> dimIndex = new LinkedHashMap<>();
+        Map<BlockState, Integer> bsIndex = new LinkedHashMap<>();
+        Map<ResourceKey<Level>, Byte> dimIndex = new LinkedHashMap<>();
         for (Change c : changes) {
-            index.putIfAbsent(c.oldBS(), index.size());
-            index.putIfAbsent(c.newBS(), index.size());
-            dimIndex.putIfAbsent(c.dim(), dimIndex.size());
+            bsIndex.putIfAbsent(c.oldBS(), bsIndex.size());
+            bsIndex.putIfAbsent(c.newBS(), bsIndex.size());
+            dimIndex.putIfAbsent(c.dim(), (byte)dimIndex.size());
         }
 
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(bytes)))) {
+            out.writeInt(DATA_VERSION);
+
             // Block state lookup table
-            out.writeInt(index.size());
-            for (BlockState state : index.keySet()) {
+            out.writeInt(bsIndex.size());
+            for (BlockState state : bsIndex.keySet()) {
                 NbtIo.write(NbtUtils.writeBlockState(state), out);
             }
 
@@ -124,26 +113,41 @@ public class BlockChangesData {
                 out.writeInt(change.tick());
                 out.writeByte(dimIndex.get(change.dim()));
                 out.writeLong(change.pos().asLong());
-                out.writeInt(index.get(change.oldBS()));
-                out.writeInt(index.get(change.newBS()));
+                out.writeInt(bsIndex.get(change.oldBS()));
+                out.writeInt(bsIndex.get(change.newBS()));
 
                 int blockEntityFlags = (change.oldBE() != null ? 0b01 : 0) | (change.newBE() != null ? 0b10 : 0);
                 out.writeByte(blockEntityFlags);
                 if (change.oldBE() != null) NbtIo.write(change.oldBE(), out);
                 if (change.newBE() != null) NbtIo.write(change.newBE(), out);
             }
+
+            out.writeInt(breakProgresses.size());
+            for (BreakProgress stage : breakProgresses) {
+                out.writeInt(stage.tick());
+                out.writeInt(stage.id());
+                out.writeLong(stage.pos().asLong());
+                out.writeByte(dimIndex.get(stage.dim()));
+                // Progress is tiny
+                out.writeByte((byte)stage.progress());
+            }
         }
 
         return bytes.toByteArray();
     }
 
-    private static List<Change> changesFromBytes(byte[] bytes) throws IOException {
+    private static BlockChangesData fromBytes(byte[] bytes) throws IOException {
         try (DataInputStream in =
                      new DataInputStream(
                              new BufferedInputStream(
                                      new GZIPInputStream(
                                              new ByteArrayInputStream(bytes)))))
         {
+            @SuppressWarnings("unused")
+            int version = in.readInt();
+
+            BlockChangesData data = new BlockChangesData();
+
             BlockState[] blockStates = new BlockState[in.readInt()];
             for (int i = 0; i < blockStates.length; i++) {
                 blockStates[i] = NbtUtils.readBlockState(BuiltInRegistries.BLOCK, NbtIo.read(in));
@@ -157,7 +161,7 @@ public class BlockChangesData {
             }
 
             int numChanges = in.readInt();
-            List<Change> changes = new ArrayList<>(numChanges);
+            data.changes = new ArrayList<>(numChanges);
             for (int i = 0; i < numChanges; i++) {
                 int tick = in.readInt();
                 ResourceKey<Level> dim = dims.get(in.readUnsignedByte());
@@ -169,10 +173,22 @@ public class BlockChangesData {
                 CompoundTag oldBE = (flags & 0b01) != 0 ? NbtIo.read(in) : null;
                 CompoundTag newBE = (flags & 0b10) != 0 ? NbtIo.read(in) : null;
 
-                changes.add(new Change(tick, dim, pos, oldBS, newBS, oldBE, newBE));
+                data.changes.add(new Change(tick, dim, pos, oldBS, newBS, oldBE, newBE));
             }
 
-            return changes;
+            int numBreakStages = in.readInt();
+            data.breakProgresses = new ArrayList<>(numBreakStages);
+            for (int i = 0; i < numBreakStages; i++) {
+                int tick = in.readInt();
+                int id = in.readInt();
+                BlockPos pos = BlockPos.of(in.readLong());
+                ResourceKey<Level> dim = dims.get(in.readUnsignedByte());
+                int progress = in.readByte();
+
+                data.breakProgresses.add(new BreakProgress(tick, id, pos, dim, progress));
+            }
+
+            return data;
         }
     }
 
@@ -182,5 +198,9 @@ public class BlockChangesData {
             BlockPos pos,
             BlockState oldBS, BlockState newBS,
             @Nullable CompoundTag oldBE, @Nullable CompoundTag newBE
+    ) { }
+
+    public record BreakProgress(
+            int tick, int id, BlockPos pos, ResourceKey<Level> dim, int progress
     ) { }
 }

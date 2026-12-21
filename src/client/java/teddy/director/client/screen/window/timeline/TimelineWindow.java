@@ -211,6 +211,8 @@ public class TimelineWindow {
 
     static {
         ShortcutsHelper.registerShortcut("Start/Stop playback", ImGuiKey.Space, true, false, false, () -> {
+            if (DirectorClient.currentScene == null) return;
+
             if (ScenePlaybackController.playbackRunning())
                 ScenePlaybackController.pausePlayback();
             else
@@ -218,6 +220,8 @@ public class TimelineWindow {
         });
 
         ShortcutsHelper.registerShortcut("Back to timeline beginning", ImGuiKey.LeftArrow, true, false, false, () -> {
+            if (DirectorClient.currentScene == null) return;
+
             scrollMs = 0;
             playhead.setMs(0);
         });

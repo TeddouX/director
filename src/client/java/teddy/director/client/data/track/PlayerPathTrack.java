@@ -15,6 +15,7 @@ import teddy.director.client.data.BlockChangesData;
 import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.rendering.controller.BlockStatePlaybackController;
 import teddy.director.client.rendering.controller.ScenePlaybackController;
+import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.FilteredCombo;
 
 import java.util.List;
@@ -163,8 +164,18 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
             ImGui.separatorText("Select Track");
 
             int selectedIdx = pathsCombo.draw(paths.size(), i -> paths.get(i).name);
-            if (selectedIdx >= 0)
+            if (selectedIdx >= 0) {
+                PlayerPathData path = getPath();
+                if (path != null) {
+                    if (path.blockChangesData != null)
+                        BlockStatePlaybackController.undoAllChanges(path.blockChangesData);
+
+                    ((PlayerPathTrack)track).lastAppliedBlockChangeTick = -1;
+                }
+
                 pathUUID = paths.get(selectedIdx).uuid;
+                TimelineWindow.playhead.setMs(ms);
+            }
 
             if (pathUUID != null) {
                 PlayerPathData path = getPath();

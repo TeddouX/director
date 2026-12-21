@@ -8,7 +8,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
+import teddy.director.Director;
 import teddy.director.client.data.BlockChangesData;
+
+import java.util.HashMap;
+import java.util.Map;
 
 public class BlockStatePlaybackController {
     private static Minecraft mc;
@@ -17,6 +21,8 @@ public class BlockStatePlaybackController {
     private static BlockChangesData data = null;
     private static int startTick = -1;
 
+    private static final int FAKE_ID_BASE = 0x40000000;
+
     public static void init() {
         mc = Minecraft.getInstance();
 
@@ -24,9 +30,16 @@ public class BlockStatePlaybackController {
         ClientPlayConnectionEvents.DISCONNECT.register((_, _) -> server = null);
     }
 
-    public static void onBlockStateChange(ServerLevel level, BlockPos pos, BlockState oldBS, BlockState newBS) {
+    public static void onBlockStateChange(ClientLevel level, BlockPos pos, BlockState oldBS, BlockState newBS) {
         if (!recording || server == null) return;
-        data.saveBSChange(server.getTickCount() - startTick, level.dimension(), pos, oldBS, newBS);
+        data.saveBSChange(getCurrTick(), level.dimension(), pos, oldBS, newBS);
+    }
+
+    public static void onBreakProgress(ClientLevel level, int id, BlockPos pos, int progress) {
+        if (!recording || server == null) return;
+        data.saveBreakProgress(getCurrTick(), id, pos, level.dimension(), progress);
+
+        Director.LOGGER.info("id={}, pos={}, progress={}", id, pos, progress);
     }
 
     public static void startRecording() {
@@ -50,32 +63,45 @@ public class BlockStatePlaybackController {
 
     public static void undoAllChanges(BlockChangesData data) {
         for (BlockChangesData.Change change : data.changes)
-            undoChange(change);
+            undoChange(change, true);
     }
 
-    public static void undoChange(BlockChangesData.Change change) {
-        doChange(change, false, false);
+    public static void undoChange(BlockChangesData.Change change, boolean updateServer) {
+        doChange(change, false, false, updateServer);
     }
 
     public static void applyChange(BlockChangesData.Change change, boolean doEffects) {
-        doChange(change, true, doEffects);
+        doChange(change, true, doEffects, false);
     }
 
-    private static void doChange(BlockChangesData.Change change, boolean forward, boolean doEffects) {
+    private static void doChange(BlockChangesData.Change change, boolean forward, boolean doEffects, boolean updateServer) {
         BlockState from = forward ? change.oldBS() : change.newBS();
         BlockState to = forward ? change.newBS() : change.oldBS();
 
-        ClientLevel level = mc.level;
-        if (level == null) return;
+        ClientLevel clientLevel = mc.level;
+        if (clientLevel == null) return;
 
-        level.setBlock(
+        if (updateServer) {
+            server.execute(() -> {
+                ServerLevel serverLevel = server.getLevel(change.dim());
+                if (serverLevel == null) return;
+
+                serverLevel.setBlock(
+                        change.pos(),
+                        to,
+                        Block.UPDATE_IMMEDIATE
+                );
+            });
+        }
+
+        clientLevel.setBlock(
                 change.pos(),
                 to,
                 Block.UPDATE_IMMEDIATE
         );
 
         if (doEffects && !from.isAir() && from.getBlock() != to.getBlock())
-            level.levelEvent(2001, change.pos(), Block.getId(from));
+            clientLevel.levelEvent(2001, change.pos(), Block.getId(from));
     }
 
     public static boolean tickTo(int tick, BlockChangesData data, boolean doEffects, int lastAppliedTick) {
@@ -90,9 +116,40 @@ public class BlockStatePlaybackController {
         }
         else {
             for (int i = to - 1; i >= from; i--)
-                undoChange(data.changes.get(i));
+                undoChange(data.changes.get(i), false);
         }
 
+        applyBreakProgresses(tick, data);
+
         return true;
+    }
+
+    private static void applyBreakProgresses(int tick, BlockChangesData data) {
+        ClientLevel level = mc.level;
+        if (level == null) return;
+
+        Map<Integer, BlockChangesData.BreakProgress> latest = new HashMap<>();
+        for (BlockChangesData.BreakProgress breakProgress : data.breakProgresses) {
+            if (breakProgress.tick() > tick) {
+                level.destroyBlockProgress(FAKE_ID_BASE + breakProgress.id(), breakProgress.pos(), -1);
+                break;
+            }
+
+            latest.put(breakProgress.id(), breakProgress);
+        }
+
+        for (BlockChangesData.BreakProgress breakProgress : latest.values()) {
+            if (breakProgress.progress() < 0) {
+                // Clear progress
+                level.destroyBlockProgress(FAKE_ID_BASE + breakProgress.id(), breakProgress.pos(), -1);
+            }
+            else {
+                level.destroyBlockProgress(FAKE_ID_BASE + breakProgress.id(), breakProgress.pos(), breakProgress.progress());
+            }
+        }
+    }
+
+    private static int getCurrTick() {
+        return server.getTickCount() - startTick;
     }
 }
