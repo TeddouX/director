@@ -17,6 +17,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
+import net.minecraft.world.item.SwingAnimationType;
 import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.mixin.access.LivingEntityRendererAccessor;
 
@@ -78,6 +79,8 @@ public class DummyEntityRenderer extends EntityRenderer<DummyEntity, DummyEntity
             avatarRenderState.id = entity.getId();
             avatarRenderState.isCrouching = entity.crouching;
             avatarRenderState.pose = Pose.CROUCHING;
+            avatarRenderState.swingAnimationType = SwingAnimationType.WHACK;
+            avatarRenderState.attackTime = entity.getAttackAnim(partialTicks);
         }
 
         state.delegateEntityType = target;

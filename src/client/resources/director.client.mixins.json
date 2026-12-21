@@ -3,6 +3,7 @@
   "package": "teddy.director.client.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
+    "access.LivingEntityAccessor",
     "access.LivingEntityRendererAccessor",
     "access.ModelPartAccessor",
     "access.SkyRendererAccessor",

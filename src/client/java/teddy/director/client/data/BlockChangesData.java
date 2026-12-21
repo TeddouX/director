@@ -19,7 +19,7 @@ import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 public class BlockChangesData {
-    private static final int DATA_VERSION = 1;
+    private static final short DATA_VERSION = 1;
 
     public List<Change> changes = new ArrayList<>();
     public List<BreakProgress> breakProgresses = new ArrayList<>();
@@ -94,7 +94,7 @@ public class BlockChangesData {
 
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(bytes)))) {
-            out.writeInt(DATA_VERSION);
+            out.writeShort(DATA_VERSION);
 
             // Block state lookup table
             out.writeInt(bsIndex.size());
@@ -144,7 +144,7 @@ public class BlockChangesData {
                                              new ByteArrayInputStream(bytes)))))
         {
             @SuppressWarnings("unused")
-            int version = in.readInt();
+            short version = in.readShort();
 
             BlockChangesData data = new BlockChangesData();
 

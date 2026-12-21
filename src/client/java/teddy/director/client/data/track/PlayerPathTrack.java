@@ -90,6 +90,11 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
             dummyEntity.crouching = pathTick1.sneaking();
             dummyEntity.sprinting = pathTick1.sprinting();
 
+            if (pathTick1.swinging())
+                dummyEntity.swing();
+
+            dummyEntity.currentSwingDuration = pathTick1.currentSwingDuration();
+
             dummyEntity.setOldPosAndRot();
         }
 

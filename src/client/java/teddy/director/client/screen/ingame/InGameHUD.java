@@ -8,7 +8,7 @@ public class InGameHUD {
     private boolean open = false;
     private Mode mode = Mode.NONE;
 
-    private final ImBoolean shouldSaveBSChanges = new ImBoolean(false);
+    private final ImBoolean shouldSaveBSChanges = new ImBoolean(true);
 
     public void draw() {
         if (!open) return;
@@ -44,7 +44,7 @@ public class InGameHUD {
             ImGui.text("Not recording");
 
         ImGui.separatorText("Settings");
-        ImGui.checkbox("Should save BlockState changes", shouldSaveBSChanges);
+        ImGui.checkbox("Save block changes ?", shouldSaveBSChanges);
 
         ImGui.separatorText("Shortcuts");
         ImGui.text("Press Ctrl+F12 to Start/Stop recording");

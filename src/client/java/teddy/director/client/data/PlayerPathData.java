@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import teddy.director.client.mixin.access.LivingEntityAccessor;
 import teddy.director.client.utils.Compression;
 
 import java.io.IOException;
@@ -18,6 +19,7 @@ import java.util.List;
 import java.util.UUID;
 
 public class PlayerPathData {
+    private static final int PATH_DATA_VERSION = 0;
     private static final String SAVE_FOLDER_NAME = "baked_player_paths";
 
     public @Nullable BlockChangesData blockChangesData = null;
@@ -44,7 +46,8 @@ public class PlayerPathData {
                 player.getXRot(),
                 player.yBodyRot,
                 player.yHeadRot,
-                player.isCrouching(), player.isSprinting()
+                ((LivingEntityAccessor)player).director$getCurrentSwingDuration(),
+                player.isCrouching(), player.isSprinting(), player.swinging
         ));
     }
 
@@ -52,6 +55,7 @@ public class PlayerPathData {
         Files.createDirectories(getSaveFolderPath(sceneFolderPath));
 
         SaveData saveData = new SaveData();
+        saveData.version = PATH_DATA_VERSION;
         saveData.name = name;
         saveData.uuid = uuid;
         saveData.numPositions = ticks.size();
@@ -77,7 +81,7 @@ public class PlayerPathData {
             String base64 = saveData.positionsB64;
             byte[] compressed = Base64.getDecoder().decode(base64);
             ByteBuffer decompressed = ByteBuffer.wrap(Compression.decompress(compressed));
-            data.ticks = ticksFromBytes(decompressed, saveData.numPositions);
+            data.ticks = ticksFromBytes(decompressed, saveData.numPositions, saveData.version);
 
             if (saveData.blockChangesDataB64 != null)
                 data.blockChangesData = BlockChangesData.load(saveData.blockChangesDataB64);
@@ -93,13 +97,13 @@ public class PlayerPathData {
         return buf.array();
     }
 
-    private static List<Tick> ticksFromBytes(ByteBuffer buf, int numTicks) {
+    private static List<Tick> ticksFromBytes(ByteBuffer buf, int numTicks, int version) {
         List<Tick> ticks = new ArrayList<>();
         for (int i = 0; i < numTicks; i++) {
             if (buf.remaining() < Tick.SIZE)
                 break;
 
-            ticks.add(Tick.fromBytes(buf));
+            ticks.add(Tick.fromBytes(buf, version));
         }
 
         return ticks;
@@ -122,27 +126,52 @@ public class PlayerPathData {
             float xRot,
             float yBodyRot,
             float yHeadRot,
-            boolean sneaking, boolean sprinting
+            int currentSwingDuration,
+            boolean sneaking, boolean sprinting, boolean swinging
     ) {
-        public static final int SIZE = 3 * Float.BYTES + 3 * Float.BYTES + 1;
+        public static final int SIZE = 3 * Float.BYTES + 3 * Short.BYTES + Short.BYTES + 1;
 
         public void write(ByteBuffer buf) {
-            buf.putFloat((float)pos.x).putFloat((float)pos.y).putFloat((float)pos.z);
-            buf.putFloat(xRot).putFloat(yBodyRot).putFloat(yHeadRot);
-            buf.put((byte) ((sneaking ? 0b01 : 0) | (sprinting ? 0b10 : 0)));
+            buf.putFloat((float)pos.x)
+                    .putFloat((float)pos.y)
+                    .putFloat((float)pos.z);
+
+            buf.putShort(packAngle(xRot))
+                    .putShort(packAngle(yBodyRot))
+                    .putShort(packAngle(yHeadRot));
+
+            buf.putShort((short)currentSwingDuration);
+
+            buf.put((byte) ((sneaking ? 0b001 : 0) | (sprinting ? 0b010 : 0) | (swinging ? 0b100 : 0)));
         }
 
-        public static Tick fromBytes(ByteBuffer buf) {
+        public static Tick fromBytes(ByteBuffer buf, @SuppressWarnings("unused") int version) {
             Vec3 pos = new Vec3(buf.getFloat(), buf.getFloat(), buf.getFloat());
-            float xRot = buf.getFloat();
-            float yBodyRot = buf.getFloat();
-            float yHeadRot = buf.getFloat();
+            float xRot = unpackAngle(buf.getShort());
+            float yBodyRot = unpackAngle(buf.getShort());
+            float yHeadRot = unpackAngle(buf.getShort());
+            int currentSwingDuration = buf.getShort();
             byte flags = buf.get();
-            return new Tick(pos, xRot, yBodyRot, yHeadRot, (flags & 0b01) != 0, (flags & 0b10) != 0);
+
+            return new Tick(
+                    pos,
+                    xRot, yBodyRot, yHeadRot,
+                    currentSwingDuration,
+                    (flags & 0b001) != 0, (flags & 0b010) != 0, (flags & 0b100) != 0
+            );
+        }
+
+        private static short packAngle(float degrees) {
+            return (short) Math.round(degrees * (65536f / 360f));
+        }
+
+        private static float unpackAngle(short packed) {
+            return packed * (360f / 65536f);
         }
     }
 
     static class SaveData {
+        int version;
         String name;
         UUID uuid;
         int numPositions;
