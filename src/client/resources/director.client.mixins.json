@@ -12,6 +12,7 @@
     "ClientLevelMixin",
     "ClientPacketListenerMixin",
     "DeltaTrackerMixin",
+    "EntityRenderDispatcherMixin",
     "GameRendererMixin",
     "ItemInHandRendererMixin",
     "LevelExtractorMixin",

@@ -61,7 +61,7 @@ public class DirectorClient implements ClientModInitializer {
 	private static boolean openDirectorScreen = false;
 	private static int nextId = Integer.MIN_VALUE / 2;
 
-	private static final InGameHUD inGameHUD = new InGameHUD();
+	public static final InGameHUD inGameHUD = new InGameHUD();
 
 	public static boolean shouldRenderScene = false;
 	public static boolean renderingUsingRenderCam = false;
