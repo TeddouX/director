@@ -72,6 +72,14 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
 
     public abstract @NonNull T createKeyframe(long ms);
 
+    public boolean isInvalid() {
+        return false;
+    }
+
+    public String getInvalidReason() {
+        return "";
+    }
+
     public final void addKeyframe(long ms, T kf) {
         getKeyframes().put(ms, kf);
         kf.setParentTrack(this);

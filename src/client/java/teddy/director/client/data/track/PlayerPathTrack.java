@@ -142,6 +142,17 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
         }
     }
 
+    @Override
+    public boolean isInvalid() {
+        return controlledDummy == null;
+    }
+
+    @Override
+    public String getInvalidReason() {
+        if (controlledDummy == null) return "No controlled dummy selected";
+        else return "";
+    }
+
     public static class Keyframe extends AbstractKeyframe {
         private transient final FilteredCombo pathsCombo = new FilteredCombo("Path", "Select a path...");
         private transient final ImBoolean playbackBlockChangesIB = new ImBoolean(true);

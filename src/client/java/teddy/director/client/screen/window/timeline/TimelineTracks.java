@@ -124,10 +124,27 @@ public class TimelineTracks {
 
         // Place the text in the middle
         float textPlaceY = trackY + (TRACK_HEIGHT / 2f) - (nameSize.y / 2f);
+
+        int textColor = ImGuiColors.WHITE;
+        if (track.isInvalid()) {
+            textColor = ImGuiColors.ERROR_TEXT;
+
+            boolean hovering = ImGui.isMouseHoveringRect(
+                    windowOrigin.x, trackY,
+                    startPosX, trackY + TRACK_HEIGHT
+            );
+
+            if (hovering) {
+                ImGui.beginTooltip();
+                ImGui.text(track.getInvalidReason());
+                ImGui.endTooltip();
+            }
+        }
+
         // Name text
         dl.addText(
                 windowOrigin.x + TRACK_NAME_PADDING, textPlaceY,
-                ImGuiColors.withAlpha(ImGuiColors.WHITE),
+                ImGuiColors.withAlpha(textColor),
                 track.name
         );
 
