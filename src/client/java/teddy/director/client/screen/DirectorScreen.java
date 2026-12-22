@@ -45,7 +45,9 @@ public class DirectorScreen extends Screen {
 
         active = false;
         DirectorClient.shouldRenderScene = false;
-        DirectorClient.renderCamera.active = false;
+
+        if (DirectorClient.renderCamera != null)
+            DirectorClient.renderCamera.active = false;
 
         // Reload all chunks
         minecraft.levelExtractor.allChanged();

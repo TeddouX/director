@@ -18,6 +18,7 @@
     "LevelExtractorMixin",
     "LevelRendererMixin",
     "LivingEntityRenderStateMixin",
+    "MinecraftMixin",
     "ModelFeatureRendererMixin",
     "MouseHandlerMixin",
     "SectionOcclusionGraphMixin"

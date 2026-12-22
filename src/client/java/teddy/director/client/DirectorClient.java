@@ -14,6 +14,7 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -140,12 +141,15 @@ public class DirectorClient implements ClientModInitializer {
 		});
 
 		ClientPlayConnectionEvents.DISCONNECT.register((_, _) -> {
-			resetData();
+			if (!isActive) return;
+			isActive = false;
 
-			inGameHUD.closeAll();
+			onQuit();
+		});
 
-			renderCamera.close();
-			renderCamera = null;
+		ClientLifecycleEvents.CLIENT_STOPPING.register((_) -> {
+			if (!isActive) return;
+			onQuit();
 		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
@@ -203,6 +207,23 @@ public class DirectorClient implements ClientModInitializer {
 		currentMovie = null;
 
 		ScenePlaybackController.refreshScene(currentScene);
+	}
+
+	private static void onQuit() {
+		try {
+			if (currentMovie != null) {
+				currentMovie.save();
+				Director.LOGGER.info("fjkdlsfjdklsdjklqsdfjklqsdfjklmqsdfjklmqsdfjklmqsdfkl");
+			}
+		} catch (IOException _) {
+		}
+
+		resetData();
+
+		inGameHUD.closeAll();
+
+		renderCamera.close();
+		renderCamera = null;
 	}
 
 	// --- HELPERS ---
