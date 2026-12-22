@@ -3,6 +3,7 @@ package teddy.director.client.data;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import teddy.director.Director;
 import teddy.director.client.data.track.AbstractTrack;
 import teddy.director.client.data.track.TrackRegistry;
 import teddy.director.client.utils.Named;
@@ -47,7 +48,14 @@ public class TimelineData extends Named {
 
             Path trackFile = timelineFolderPath.resolve(track.getUUID().toString() + ".json");
 
-            JsonObject obj = TrackRegistry.write(track, gson);
+            JsonObject obj = new JsonObject();
+
+            try {
+                obj = TrackRegistry.write(track, gson);
+            } catch (Exception e) {
+                Director.LOGGER.error("Error while saving track \"{}\"", track.name, e);
+            }
+
             Files.writeString(trackFile, gson.toJson(obj));
         }
 

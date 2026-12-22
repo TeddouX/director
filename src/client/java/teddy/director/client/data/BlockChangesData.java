@@ -30,7 +30,12 @@ public class BlockChangesData {
         return changes.getLast().tick;
     }
 
-    public void saveBSChange(int tick, ResourceKey<Level> dim, BlockPos pos, BlockState oldBS, BlockState newBS) {
+    public void saveBSChange(
+            int tick,
+            ResourceKey<Level> dim,
+            BlockPos pos,
+            BlockState oldBS, BlockState newBS
+    ) {
         changes.add(new Change(tick, dim, pos, oldBS, newBS, null, null));
     }
 

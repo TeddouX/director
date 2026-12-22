@@ -4,10 +4,16 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.ValueInput;
 import teddy.director.client.data.BlockChangesData;
 
 import java.util.HashMap;
@@ -29,7 +35,11 @@ public class BlockStatePlaybackController {
         ClientPlayConnectionEvents.DISCONNECT.register((_, _) -> server = null);
     }
 
-    public static void onBlockStateChange(ClientLevel level, BlockPos pos, BlockState oldBS, BlockState newBS) {
+    public static void onBlockStateChange(
+            ClientLevel level,
+            BlockPos pos,
+            BlockState oldBS, BlockState newBS
+    ) {
         if (!recording || server == null) return;
         data.saveBSChange(getCurrTick(), level.dimension(), pos, oldBS, newBS);
     }
@@ -51,6 +61,10 @@ public class BlockStatePlaybackController {
         startTick = -1;
 
         return data;
+    }
+
+    public static boolean isRecording() {
+        return recording;
     }
 
     public static void undoAllRecordedChanges() {
@@ -78,6 +92,7 @@ public class BlockStatePlaybackController {
         ClientLevel clientLevel = mc.level;
         if (clientLevel == null) return;
 
+        CompoundTag tag = forward ? change.newBE() : change.oldBE();
         if (updateServer) {
             server.execute(() -> {
                 ServerLevel serverLevel = server.getLevel(change.dim());
@@ -86,8 +101,14 @@ public class BlockStatePlaybackController {
                 serverLevel.setBlock(
                         change.pos(),
                         to,
-                        Block.UPDATE_IMMEDIATE
+                        Block.UPDATE_CLIENTS | Block.UPDATE_IMMEDIATE
                 );
+
+                BlockEntity be = serverLevel.getBlockEntity(change.pos());
+                if (be != null && tag != null) {
+                    loadBE(be, tag, serverLevel.registryAccess());
+                    be.setChanged();
+                }
             });
         }
 
@@ -96,6 +117,10 @@ public class BlockStatePlaybackController {
                 to,
                 Block.UPDATE_IMMEDIATE
         );
+
+        BlockEntity be = clientLevel.getBlockEntity(change.pos());
+        if (be != null && tag != null)
+            loadBE(be, tag, clientLevel.registryAccess());
 
         if (doEffects && !from.isAir() && from.getBlock() != to.getBlock())
             clientLevel.levelEvent(2001, change.pos(), Block.getId(from));
@@ -144,6 +169,11 @@ public class BlockStatePlaybackController {
                 level.destroyBlockProgress(FAKE_ID_BASE + breakProgress.id(), breakProgress.pos(), breakProgress.progress());
             }
         }
+    }
+
+    private static void loadBE(BlockEntity be, CompoundTag tag, HolderLookup.Provider registries) {
+        ValueInput input = TagValueInput.create(ProblemReporter.DISCARDING, registries, tag);
+        be.loadWithComponents(input);
     }
 
     private static int getCurrTick() {

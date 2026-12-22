@@ -3,7 +3,6 @@ package teddy.director.client.mixin;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.CrossFrameResourcePool;
 import com.mojang.blaze3d.systems.RenderSystem;
-import net.minecraft.client.Camera;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.TextureFilteringMethod;
@@ -46,9 +45,6 @@ public abstract class GameRendererMixin {
     @Shadow public abstract void renderLevel(DeltaTracker deltaTracker);
     @Shadow public abstract void resize(int width, int height);
     @Shadow public abstract RenderTarget mainRenderTarget();
-    @Shadow protected abstract void extractCamera(DeltaTracker deltaTracker, float worldPartialTicks, float cameraEntityPartialTicks);
-    @Shadow public abstract Camera mainCamera();
-
     @Shadow public abstract void update(DeltaTracker deltaTracker);
     @Shadow public abstract void extract(DeltaTracker deltaTracker, boolean advanceGameTime);
 

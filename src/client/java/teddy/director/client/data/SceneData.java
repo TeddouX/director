@@ -1,6 +1,7 @@
 package teddy.director.client.data;
 
 import com.google.gson.Gson;
+import teddy.director.Director;
 import teddy.director.client.utils.Named;
 
 import java.io.IOException;
@@ -40,12 +41,22 @@ public class SceneData extends Named {
         saveData.camera = camera;
 
         for (TimelineData timelineData : timelines) {
-            timelineData.save(folderPath, gson);
+            try {
+                timelineData.save(saveDir, gson);
+            } catch (Exception e) {
+                Director.LOGGER.error("Error while saving timeline \"{}\"", timelineData.name, e);
+            }
+
             saveData.timelines.add(new SaveData.TinyIdentifier(timelineData.name, timelineData.uuid));
         }
 
         for (PlayerPathData playerPath : bakedPlayerPaths.values()) {
-            playerPath.save(folderPath, gson);
+            try {
+                playerPath.save(saveDir, gson);
+            } catch (Exception e) {
+                Director.LOGGER.error("Error while saving player path \"{}\": {}", playerPath.name, e.toString());
+            }
+
             saveData.playerPaths.add(new SaveData.TinyIdentifier(playerPath.name, playerPath.uuid));
         }
 

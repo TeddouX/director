@@ -105,7 +105,11 @@ public class MovieData extends Named {
 
             saveData.scenes.add(tinySceneData);
 
-            sceneData.save(saveDir, GSON);
+            try {
+                sceneData.save(saveDir, GSON);
+            } catch (Exception e) {
+                Director.LOGGER.error("Error while saving scene \"{}\"", sceneData.name, e);
+            }
         }
 
         Files.writeString(movieDataSaveFile, GSON.toJson(saveData));
