@@ -44,19 +44,18 @@ public class TimelineData extends Named {
         saveData.uuid = uuid;
 
         for (AbstractTrack<?> track : tracks) {
-            saveData.trackUUIDs.add(track.getUUID());
-
             Path trackFile = timelineFolderPath.resolve(track.getUUID().toString() + ".json");
 
             JsonObject obj = new JsonObject();
-
             try {
                 obj = TrackRegistry.write(track, gson);
             } catch (Exception e) {
                 Director.LOGGER.error("Error while saving track \"{}\"", track.name, e);
             }
-
-            Files.writeString(trackFile, gson.toJson(obj));
+            finally {
+                Files.writeString(trackFile, gson.toJson(obj));
+                saveData.trackUUIDs.add(track.getUUID());
+            }
         }
 
         Files.writeString(saveFile, gson.toJson(saveData));

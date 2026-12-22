@@ -85,12 +85,12 @@ public class MovieData extends Named {
     }
 
     public void save() throws IOException {
-        Path saveDir = rootSaveDir().resolve(uuid.toString());
-        Files.createDirectories(saveDir);
+        Path movieSaveDir = rootSaveDir().resolve(uuid.toString());
+        Files.createDirectories(movieSaveDir);
 
-        clearDir(saveDir);
+        clearDir(movieSaveDir);
 
-        Path movieDataSaveFile = saveDir.resolve(MOVIE_DATA_SAVE_FILE_NAME);
+        Path movieDataSaveFile = movieSaveDir.resolve(MOVIE_DATA_SAVE_FILE_NAME);
 
         SaveData saveData = new SaveData();
         saveData.name = name;
@@ -99,16 +99,17 @@ public class MovieData extends Named {
         saveData.skins = skins;
 
         for (SceneData sceneData : scenes) {
-            SaveData.TinySceneData tinySceneData = new SaveData.TinySceneData();
-            tinySceneData.name = sceneData.name;
-            tinySceneData.uuid = sceneData.uuid;
-
-            saveData.scenes.add(tinySceneData);
-
             try {
-                sceneData.save(saveDir, GSON);
+                sceneData.save(movieSaveDir, GSON);
             } catch (Exception e) {
                 Director.LOGGER.error("Error while saving scene \"{}\"", sceneData.name, e);
+            }
+            finally {
+                SaveData.TinySceneData tinySceneData = new SaveData.TinySceneData();
+                tinySceneData.name = sceneData.name;
+                tinySceneData.uuid = sceneData.uuid;
+
+                saveData.scenes.add(tinySceneData);
             }
         }
 

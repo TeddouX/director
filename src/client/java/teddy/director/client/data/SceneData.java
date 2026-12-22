@@ -28,11 +28,11 @@ public class SceneData extends Named {
         this.uuid = UUID.randomUUID();
     }
 
-    public void save(Path saveDir, Gson gson) throws IOException {
-        Path folderPath = saveDir.resolve(uuid.toString());
-        Path saveFilePath = folderPath.resolve(SAVE_FILE_NAME);
+    public void save(Path movieSaveDir, Gson gson) throws IOException {
+        Path saveDirPath = movieSaveDir.resolve(uuid.toString());
+        Path saveFilePath = saveDirPath.resolve(SAVE_FILE_NAME);
 
-        Files.createDirectories(folderPath);
+        Files.createDirectories(saveDirPath);
 
         SaveData saveData = new SaveData();
         saveData.name = name;
@@ -42,22 +42,24 @@ public class SceneData extends Named {
 
         for (TimelineData timelineData : timelines) {
             try {
-                timelineData.save(saveDir, gson);
+                timelineData.save(saveDirPath, gson);
             } catch (Exception e) {
                 Director.LOGGER.error("Error while saving timeline \"{}\"", timelineData.name, e);
             }
-
-            saveData.timelines.add(new SaveData.TinyIdentifier(timelineData.name, timelineData.uuid));
+            finally {
+                saveData.timelines.add(new SaveData.TinyIdentifier(timelineData.name, timelineData.uuid));
+            }
         }
 
         for (PlayerPathData playerPath : bakedPlayerPaths.values()) {
             try {
-                playerPath.save(saveDir, gson);
+                playerPath.save(saveDirPath, gson);
             } catch (Exception e) {
                 Director.LOGGER.error("Error while saving player path \"{}\": {}", playerPath.name, e.toString());
             }
-
-            saveData.playerPaths.add(new SaveData.TinyIdentifier(playerPath.name, playerPath.uuid));
+            finally {
+                saveData.playerPaths.add(new SaveData.TinyIdentifier(playerPath.name, playerPath.uuid));
+            }
         }
 
         Files.writeString(saveFilePath, gson.toJson(saveData));
