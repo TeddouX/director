@@ -33,7 +33,7 @@ public class PlayerPathsControl {
             for (int i = 0; i < paths.size(); i++) {
                 PlayerPathData pathData = paths.get(i);
 
-                ImGui.selectable(pathData.name);
+                ImGui.selectable(pathData.name + "###" + pathData.uuid);
 
                 if (ImGui.beginPopupContextItem()) {
                     if (ImGui.menuItem("Rename")) {

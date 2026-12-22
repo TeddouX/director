@@ -20,6 +20,7 @@ import teddy.director.client.utils.imgui.ImGuiColors;
 import teddy.director.client.utils.imgui.ImGuiRendering;
 
 import java.util.Optional;
+import java.util.UUID;
 
 public class SceneWindow {
     static final int[][] CUBE_EDGES = {
@@ -92,12 +93,23 @@ public class SceneWindow {
             createDummyPopup.open();
 
         if (ImGui.treeNode("All Dummies")) {
+            UUID deletedDummy = null;
             for (DummyData dummy : DirectorClient.currentScene.dummies.values()) {
-                if (ImGui.selectable(dummy.name)) {
+                if (ImGui.selectable(dummy.name + "###" + dummy.uuid)) {
                     dummyEditWindow.open(dummy);
                     selectedDummy = dummy;
                 }
+
+                if (ImGui.beginPopupContextItem()) {
+                    if (ImGui.menuItem("Delete"))
+                        deletedDummy = dummy.uuid;
+
+                    ImGui.endPopup();
+                }
             }
+
+            if (deletedDummy != null)
+                DirectorClient.deleteDummy(deletedDummy);
 
             ImGui.treePop();
         }

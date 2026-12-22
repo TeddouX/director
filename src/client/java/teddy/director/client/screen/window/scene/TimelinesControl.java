@@ -33,11 +33,6 @@ public class TimelinesControl {
 
         List<TimelineData> timelines = DirectorClient.currentScene.timelines;
 
-        if (DirectorClient.currentTimeline != null) {
-            currentSelectedTimelineIdx = DirectorClient.currentTimelineIdx;
-            TIMELINES_COMBO.setSelectedItemIdx(currentSelectedTimelineIdx);
-        }
-
         int selected = TIMELINES_COMBO.draw(
                 timelines.size(),
                 i -> timelines.get(i).name,

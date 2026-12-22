@@ -86,7 +86,6 @@ public class DirectorClient implements ClientModInitializer {
 	public static MovieData currentMovie = null;
 	public static volatile SceneData currentScene = null;
 	public static TimelineData currentTimeline = null;
-	public static int currentTimelineIdx = -1;
 
 	@Override
 	public void onInitializeClient() {
@@ -306,6 +305,7 @@ public class DirectorClient implements ClientModInitializer {
 	public static void setCurrentScene(int idx) {
 		SceneWindow.reset();
 
+		currentTimeline = null;
 		currentScene = currentMovie.scenes.get(idx);
 		renderState.renderCamera.cameraData = currentScene.camera;
 		if (currentScene.camera != null)
@@ -351,6 +351,13 @@ public class DirectorClient implements ClientModInitializer {
 		return currentScene.dummies.get(uuid);
 	}
 
+	public static void deleteDummy(UUID uuid) {
+		if (currentScene == null) return;
+
+		currentScene.dummies.remove(uuid);
+		scenePlaybackController.removeDummyEntity(uuid);
+	}
+
 	public static void deleteBakedPlayerPath(int idx) {
 		if (currentScene == null) return;
 
@@ -374,9 +381,7 @@ public class DirectorClient implements ClientModInitializer {
 
 	public static void setCurrentTimeline(int idx) {
 		TimelineWindow.reset();
-
 		currentTimeline = currentScene.timelines.get(idx);
-		currentTimelineIdx = idx;
 	}
 
 	public static int createAndAddTimeline(String name) {
