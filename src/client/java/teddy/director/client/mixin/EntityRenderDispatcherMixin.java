@@ -19,7 +19,7 @@ public abstract class EntityRenderDispatcherMixin {
             double camX, double camY, double camZ,
             CallbackInfoReturnable<Boolean> cir
     ) {
-        boolean shouldRender = !DirectorClient.shouldRenderScene || DirectorClient.inGameHUD.isOpen();
+        boolean shouldRender = !DirectorClient.renderState.shouldRenderScene || DirectorClient.inGameHUD.isOpen();
         if (entity.getType() == EntityTypes.PLAYER && !shouldRender)
             cir.setReturnValue(false);
     }

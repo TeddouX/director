@@ -4,7 +4,7 @@ import imgui.ImGui;
 import imgui.type.ImBoolean;
 
 public abstract class AbstractKeyframe {
-    protected transient AbstractTrack<?> track;
+    private transient AbstractTrack<?> track;
     public transient ImBoolean windowOpen = new ImBoolean(true);
 
     public long ms = 0;
@@ -23,6 +23,10 @@ public abstract class AbstractKeyframe {
 
     public final void setParentTrack(AbstractTrack<?> track) {
         this.track = track;
+    }
+
+    public final AbstractTrack<?> getParentTrack() {
+        return track;
     }
 
     public final void drawImGuiWindow() {

@@ -1,11 +1,18 @@
 package teddy.director.client.screen.ingame;
 
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import foundry.imgui.api.ImGuiTextureProvider;
 import imgui.ImGui;
+import imgui.flag.ImGuiStyleVar;
 import imgui.type.ImBoolean;
 import imgui.type.ImLong;
 import teddy.director.client.DirectorClient;
+import teddy.director.client.data.MovieData;
+import teddy.director.client.rendering.RenderCamera;
+import teddy.director.client.rendering.controller.ScenePlaybackController;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.ImGuiColors;
+import teddy.director.client.utils.imgui.ImGuiRendering;
 
 import java.time.Duration;
 
@@ -21,7 +28,10 @@ public class InGameHUD {
     private final ImBoolean shouldSaveBSChanges = new ImBoolean(true);
     private final ImBoolean runPlayback = new ImBoolean(false);
     private final ImLong startPlaybackAt = new ImLong(0);
-    private final int[] playerPathCountdownLengthSec = new int[]{ DirectorClient.playerPathCountdownSec };
+    private final int[] playerPathCountdownLengthSec = new int[]{ DirectorClient.getPlayerPathCountdownSec() };
+
+    private long totalMovieLength = 0;
+    private long renderedScenesMs = 0;
 
     public void tick() {
         if (playerPathRecordingCountingDown)
@@ -33,6 +43,8 @@ public class InGameHUD {
 
         if (mode == Mode.REC_PLAYER_PATH)
             drawPlayerPathRecordingHUD();
+        else if (mode == Mode.RENDERING_MOVIE)
+            drawRenderingMovieHUD();
     }
 
     public void closeAll() {
@@ -49,11 +61,12 @@ public class InGameHUD {
     }
 
     private void drawPlayerPathRecordingHUD() {
-        ImGui.begin("Recording Player Path");
+        if (!ImGui.begin("Recording Player Path")) {
+            ImGui.end();
+            return;
+        }
 
-        if (DirectorClient.isRecordingPlayerPath) {
-            playerPathRecordingCountingDown = false;
-
+        if (DirectorClient.isRecordingPlayerPath()) {
             Duration elapsed = Duration.ofNanos(System.nanoTime() - startedRecordingPlayerPathAt);
             ImGui.textColored(255, 0, 0, 255, "RECORDING (%02d:%02d:%03d)".formatted(
                     elapsed.toMinutes(),
@@ -96,12 +109,51 @@ public class InGameHUD {
         ImGui.end();
     }
 
+    private void drawRenderingMovieHUD() {
+        ScenePlaybackController controller = DirectorClient.getScenePlaybackController();
+        renderedScenesMs += controller.getRenderDelta();
+
+        if (ImGui.begin("Render Movie")) {
+            ImGui.separatorText("Movie");
+            ImGui.text("Movie : %.03fs/%.03fs".formatted((float)renderedScenesMs/1000, (float)totalMovieLength/1000));
+            ImGui.progressBar((float)renderedScenesMs/totalMovieLength, -1f, 0f, "###progressbar");
+
+            ImGui.separatorText("Scenes");
+            ImGui.text("Rendered scenes: %d/%d".formatted(DirectorClient.getNumRenderedScenes(), DirectorClient.currentMovie.scenes.size()));
+            ImGui.text("Scene \"%s\": %.03fs/%.03fs".formatted(
+                    DirectorClient.currentScene.name,
+                    (float)controller.getCurrMs()/1000,
+                    (float)controller.getLastMs()/1000)
+            );
+            ImGui.progressBar((float)controller.getCurrMs()/controller.getLastMs(), -1f, 0f, "###progressbar");
+
+            ImGui.separator();
+
+            if (ImGui.button("Cancel rendering"))
+                DirectorClient.stopRendering();
+        }
+        ImGui.end();
+
+        ImGui.pushStyleVar(ImGuiStyleVar.WindowPadding, 0, 0);
+        if (ImGui.begin("Render camera preview")) {
+            RenderCamera renderCam = DirectorClient.renderState.renderCamera;
+            ImGuiTextureProvider tex = renderCam.getColorTex();
+            RenderTarget renderTarget = renderCam.getRenderTarget();
+
+            ImGuiRendering.drawTexture(tex, renderTarget.width, renderTarget.height, ImGui.getContentRegionAvail());
+        }
+        ImGui.end();
+        ImGui.popStyleVar();
+    }
+
     public void playerPathRecordingCountdown() {
         playerPathRecordingCountingDown = true;
-        playerPathCountdownTicks = DirectorClient.playerPathCountdownSec * 20;
+        playerPathCountdownTicks = DirectorClient.getPlayerPathCountdownSec() * 20;
     }
 
     public void playerPathRecordingStarted() {
+        playerPathRecordingCountingDown = false;
+
         recordingPlayerPath = true;
         startedRecordingPlayerPathAt = System.nanoTime();
     }
@@ -119,6 +171,22 @@ public class InGameHUD {
     public void enterPlayerPathRecordingMode() {
         open = true;
         mode = Mode.REC_PLAYER_PATH;
+    }
+
+    public void enterRenderingMovieMode(MovieData movie) {
+        open = true;
+        mode = Mode.RENDERING_MOVIE;
+
+        if (movie != null)
+            totalMovieLength = movie.getTotalLengthMs();
+    }
+
+    public void exitRenderingMovieMode() {
+        open = false;
+        mode = Mode.NONE;
+
+        renderedScenesMs = 0;
+        totalMovieLength = 0;
     }
 
     public boolean getShouldSaveBSChanges() {
@@ -140,5 +208,6 @@ public class InGameHUD {
     public enum Mode {
         NONE,
         REC_PLAYER_PATH,
+        RENDERING_MOVIE,
     }
 }

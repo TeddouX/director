@@ -10,6 +10,7 @@ import imgui.type.ImBoolean;
 import imgui.type.ImString;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import teddy.director.client.data.TimelineData;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.Named;
 import teddy.director.client.utils.imgui.ImGuiColors;
@@ -28,6 +29,7 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
     private UUID uuid = UUID.randomUUID();
     protected long lastKeyframeMs = 0;
     private final ImBoolean windowOpen = new ImBoolean(false);
+    private TimelineData parentTimeline = null;
 
     private TreeMap<Long, T> keyframes = new TreeMap<>();
 
@@ -38,6 +40,10 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
     }
 
     public abstract String getTypeID();
+
+    public final void setParentTimeline(TimelineData timeline) {
+        parentTimeline = timeline;
+    }
 
     public void save(JsonObject obj, Gson gson) {
         obj.addProperty("uuid", uuid.toString());
@@ -218,6 +224,10 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
 
     public final UUID getUUID() {
         return uuid;
+    }
+
+    public TimelineData getParentTimeline() {
+        return parentTimeline;
     }
 }
 

@@ -92,11 +92,12 @@ public class TimelineWindow {
         boolean openCreateTrackPopup = false;
         if (ImGui.beginMenuBar()) {
             if (ImGui.beginMenu("Playback")) {
+                ScenePlaybackController controller = DirectorClient.getScenePlaybackController();
                 if (ImGui.menuItem("Start", "Ctrl+Space"))
-                    ScenePlaybackController.startPlayback(playhead.getMs(), () -> {});
+                    controller.startPlayback(playhead.getMs());
 
                 if (ImGui.menuItem("Pause", "Ctrl+Space"))
-                    ScenePlaybackController.pausePlayback();
+                    controller.pausePlayback();
 
                 if (ImGui.menuItem("Beginning", "Ctrl+Left Arrow"))
                     playhead.setMs(0);
@@ -213,10 +214,11 @@ public class TimelineWindow {
         ShortcutsHelper.registerShortcut("Start/Stop playback", ImGuiKey.Space, true, false, false, () -> {
             if (DirectorClient.currentScene == null) return;
 
-            if (ScenePlaybackController.playbackRunning())
-                ScenePlaybackController.pausePlayback();
+            ScenePlaybackController controller = DirectorClient.getScenePlaybackController();
+            if (controller.playbackRunning())
+                controller.pausePlayback();
             else
-                ScenePlaybackController.startPlayback(playhead.getMs(), () -> {});
+                controller.startPlayback(playhead.getMs());
         });
 
         ShortcutsHelper.registerShortcut("Back to timeline beginning", ImGuiKey.LeftArrow, true, false, false, () -> {

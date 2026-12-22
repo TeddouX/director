@@ -70,11 +70,12 @@ public class DummyEditWindow {
                 String newEntityId = BuiltInRegistries.ENTITY_TYPE.getKey(selectedEntityType).toString();
 
                 if (!newEntityId.equals(selectedDummy.displayEntityID)) {
-                    ScenePlaybackController.removeDummyEntity(selectedDummy.uuid);
+                    ScenePlaybackController controller = DirectorClient.getScenePlaybackController();
+                    controller.removeDummyEntity(selectedDummy.uuid);
 
                     selectedDummy.displayEntityID = newEntityId;
 
-                    ScenePlaybackController.summonDummy(selectedDummy);
+                    controller.summonDummy(selectedDummy);
                 }
 
                 close();

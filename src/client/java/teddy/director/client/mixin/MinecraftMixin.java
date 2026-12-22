@@ -18,7 +18,7 @@ public abstract class MinecraftMixin {
             )
     )
     private void director$saveMovieOnCrash(CallbackInfo ci) {
-        if (!DirectorClient.isActive) return;
+        if (!DirectorClient.isActive()) return;
 
         try {
             if (DirectorClient.currentMovie != null)

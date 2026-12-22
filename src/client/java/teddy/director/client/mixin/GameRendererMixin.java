@@ -25,7 +25,7 @@ import teddy.director.client.DirectorClient;
 import teddy.director.client.mixin.access.SkyRendererAccessor;
 import teddy.director.client.recording.RenderClock;
 import teddy.director.client.rendering.RenderCamera;
-import teddy.director.client.rendering.controller.ScenePlaybackController;
+import teddy.director.client.rendering.RenderState;
 import teddy.director.client.screen.Freecam;
 
 @Mixin(GameRenderer.class)
@@ -49,18 +49,19 @@ public abstract class GameRendererMixin {
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void director$render(final DeltaTracker deltaTracker, final boolean advanceGameTime, CallbackInfo ci) {
-        if (!DirectorClient.shouldRenderScene) return;
+        RenderState renderState = DirectorClient.renderState;
+        if (!renderState.shouldRenderScene) return;
 
-        DirectorClient.renderingLevelCustom = true;
+        renderState.renderingLevelCustom = true;
 
-        RenderCamera renderCam = DirectorClient.renderCamera;
-        if (renderCam != null && (renderCam.active || DirectorClient.renderingMovie)) {
+        RenderCamera renderCam = renderState.renderCamera;
+        if (renderCam != null && (renderCam.active || DirectorClient.isRenderingMovie())) {
             renderCam.updateMcCam(minecraft);
 
             SkyRendererAccessor skyRenderer = (SkyRendererAccessor) minecraft.levelRenderer.skyRenderer();
-            skyRenderer.director$setRenderTarget(DirectorClient.renderCamera.getRenderTarget());
+            skyRenderer.director$setRenderTarget(renderState.renderCamera.getRenderTarget());
 
-            director$renderUsingRenderCamera(deltaTracker, renderCam);
+            director$renderUsingRenderCamera(deltaTracker, renderCam, renderState);
 
             renderCam.fixRenderTargetAlpha();
             skyRenderer.director$setRenderTarget(mainRenderTarget());
@@ -69,13 +70,13 @@ public abstract class GameRendererMixin {
         Freecam.update(minecraft);
         director$customRender(deltaTracker);
 
-        DirectorClient.renderingLevelCustom = false;
+        renderState.renderingLevelCustom = false;
 
-        long deltaMs = DirectorClient.renderingMovie
+        long deltaMs = DirectorClient.isRenderingMovie()
                 ? Math.round((1 / (double) RenderClock.fps) * 1000)
                 : Math.round(deltaTracker.getRealtimeDeltaTicks() * 50f);
 
-        ScenePlaybackController.frame(deltaMs);
+        DirectorClient.getScenePlaybackController().frame(deltaMs);
 
         ci.cancel();
     }
@@ -89,17 +90,17 @@ public abstract class GameRendererMixin {
     }
 
     @Unique
-    private void director$renderUsingRenderCamera(final DeltaTracker deltaTracker, RenderCamera cam) {
-        DirectorClient.renderingUsingRenderCam = true;
+    private void director$renderUsingRenderCamera(final DeltaTracker deltaTracker, RenderCamera cam, RenderState renderState) {
+        renderState.renderingUsingRenderCam = true;
 
         director$renderTarget = cam.getRenderTarget();
         director$customRender(deltaTracker);
-        if (DirectorClient.renderingMovie)
-            DirectorClient.recorder.captureFrame(cam);
+        if (DirectorClient.isRenderingMovie())
+            DirectorClient.getRecorder().captureFrame(cam);
 
         director$renderTarget = mainRenderTarget;
 
-        DirectorClient.renderingUsingRenderCam = false;
+        renderState.renderingUsingRenderCam = false;
     }
 
     @Unique

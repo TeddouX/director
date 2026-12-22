@@ -7,7 +7,7 @@ import net.minecraft.client.renderer.extract.LevelExtractor;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import teddy.director.client.DirectorClient;
-import teddy.director.client.screen.DirectorScreen;
+import teddy.director.client.rendering.RenderState;
 
 @Mixin(LevelExtractor.class)
 public abstract class LevelExtractorMixin {
@@ -22,12 +22,13 @@ public abstract class LevelExtractorMixin {
             SectionUpdateTracker.SectionDirtyState instance,
             Operation<Void> original
     ) {
-        if (!DirectorClient.shouldRenderScene) {
+        RenderState renderState = DirectorClient.renderState;
+        if (!renderState.shouldRenderScene) {
             original.call(instance);
             return;
         }
 
-        if (DirectorClient.renderingLevelCustom && !DirectorClient.renderingUsingRenderCam)
+        if (renderState.renderingLevelCustom && !renderState.renderingUsingRenderCam)
             original.call(instance);
     }
 }

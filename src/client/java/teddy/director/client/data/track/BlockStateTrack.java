@@ -13,8 +13,8 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.NonNull;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.data.BlockChangesData;
-import teddy.director.client.rendering.controller.BlockStatePlaybackController;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.BlockStateSelector;
@@ -47,7 +47,7 @@ public class BlockStateTrack extends AbstractTrack<BlockStateTrack.Keyframe> {
         if (cachedBlockChanges == null) return;
 
         int tick = msToTick(ms);
-        boolean changed = BlockStatePlaybackController.tickTo(tick, cachedBlockChanges, false, lastAppliedTick);
+        boolean changed = DirectorClient.getBsPlaybackController().tickTo(tick, cachedBlockChanges, false, lastAppliedTick);
         if (changed)
             lastAppliedTick = tick;
     }
@@ -128,7 +128,7 @@ public class BlockStateTrack extends AbstractTrack<BlockStateTrack.Keyframe> {
             return;
         }
 
-        BlockStatePlaybackController.undoAllChanges(cachedBlockChanges);
+        DirectorClient.getBsPlaybackController().undoAllChanges(cachedBlockChanges);
 
         // Remove old change
         cachedBlockChanges.changes.remove(idx);
@@ -218,7 +218,7 @@ public class BlockStateTrack extends AbstractTrack<BlockStateTrack.Keyframe> {
             }
 
             if (dirty) {
-                BlockStateTrack parent = (BlockStateTrack)track;
+                BlockStateTrack parent = (BlockStateTrack)getParentTrack();
                 parent.computeBlockChangesData(this);
 
                 TimelineWindow.playhead.setMs(ms);

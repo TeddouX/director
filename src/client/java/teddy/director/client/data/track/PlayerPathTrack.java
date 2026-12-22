@@ -9,12 +9,10 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import teddy.director.client.DirectorClient;
-import teddy.director.client.data.PlayerPathData;
-import teddy.director.client.data.DummyData;
 import teddy.director.client.data.BlockChangesData;
+import teddy.director.client.data.DummyData;
+import teddy.director.client.data.PlayerPathData;
 import teddy.director.client.entity.DummyEntity;
-import teddy.director.client.rendering.controller.BlockStatePlaybackController;
-import teddy.director.client.rendering.controller.ScenePlaybackController;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.FilteredCombo;
 
@@ -58,7 +56,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
 
         if (pathUUID == null) return;
 
-        PlayerPathData pathData = DirectorClient.currentScene.bakedPlayerPaths.get(pathUUID);
+        PlayerPathData pathData = getParentTimeline().getParentScene().bakedPlayerPaths.get(pathUUID);
 
         int numTicks = pathData.ticks.size();
         int idx = Math.min(tick - kf.getStartingTick(), numTicks - 1);
@@ -67,7 +65,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
 
             PlayerPathData.Tick pathTick1 = pathData.ticks.get(idx);
             PlayerPathData.Tick pathTick2 = pathData.ticks.get(nextIdx);
-            DummyEntity dummyEntity = ScenePlaybackController.getDummyEntity(controlledDummy);
+            DummyEntity dummyEntity = DirectorClient.getScenePlaybackController().getDummyEntity(controlledDummy);
 
             long pathTick1Ms = (kf.getStartingTick() + idx) * MS_PER_TICK;
             long pathTick2Ms = (kf.getStartingTick() + nextIdx) * MS_PER_TICK;
@@ -100,7 +98,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
         if (kf.playbackBlockChanges) {
             BlockChangesData data = pathData.blockChangesData;
             if (data != null) {
-                boolean changed = BlockStatePlaybackController.tickTo(tick, data, kf.doBlockBreakEffects, lastAppliedBlockChangeTick);
+                boolean changed = DirectorClient.getBsPlaybackController().tickTo(tick, data, kf.doBlockBreakEffects, lastAppliedBlockChangeTick);
                 if (changed)
                     lastAppliedBlockChangeTick = tick;
             }
@@ -183,9 +181,9 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
                 PlayerPathData path = getPath();
                 if (path != null) {
                     if (path.blockChangesData != null)
-                        BlockStatePlaybackController.undoAllChanges(path.blockChangesData);
+                        DirectorClient.getBsPlaybackController().undoAllChanges(path.blockChangesData);
 
-                    ((PlayerPathTrack)track).lastAppliedBlockChangeTick = -1;
+                    ((PlayerPathTrack)getParentTrack()).lastAppliedBlockChangeTick = -1;
                 }
 
                 pathUUID = paths.get(selectedIdx).uuid;
@@ -227,7 +225,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
         }
 
         private @Nullable PlayerPathData getPath() {
-            PlayerPathData path = DirectorClient.currentScene.bakedPlayerPaths.get(pathUUID);
+            PlayerPathData path = getParentTrack().getParentTimeline().getParentScene().bakedPlayerPaths.get(pathUUID);
             // The path was deleted
             if (path == null) {
                 pathUUID = null;

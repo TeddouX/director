@@ -14,12 +14,14 @@ import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.file.Path;
 
-public class Recorder {
+public class SceneRecorder {
     private final Settings settings;
     private GpuBuffer[] readbacks;
     private volatile FFmpegEncoder encoder;
 
-    public Recorder(Settings settings) throws IOException {
+    private boolean hasError = false;
+
+    public SceneRecorder(Settings settings) {
         this.settings = settings;
 
         readbacks = new GpuBuffer[settings.numBuffers];
@@ -30,6 +32,10 @@ public class Recorder {
                     settings.width * settings.height * 4L
             );
         }
+    }
+
+    public boolean hasError() {
+        return hasError;
     }
 
     public void stop() {
@@ -54,7 +60,7 @@ public class Recorder {
         RenderClock.start();
     }
 
-    private void closeReadbacks() {
+    public void close() {
         if (readbacks == null)
             return;
 
@@ -107,9 +113,12 @@ public class Recorder {
 
             RenderClock.advance();
         } catch (Exception e) {
-            if (!(e instanceof InterruptedException))
-                Director.LOGGER.info(e.getMessage());
+            if (e instanceof InterruptedException)
+                Director.LOGGER.error("Encoder got interrupted");
+            else
+                Director.LOGGER.error("Encoder failed: ", e);
 
+            hasError = true;
             stop();
         }
     }

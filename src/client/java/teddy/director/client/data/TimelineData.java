@@ -20,6 +20,8 @@ public class TimelineData extends Named {
     private static final String SAVE_FILE_NAME = "timeline_data.json";
     private static final String SAVE_FOLDER_NAME = "timelines";
 
+    private SceneData parentScene;
+
     public UUID uuid;
     public List<AbstractTrack<?>> tracks = new ArrayList<>();
 
@@ -75,6 +77,7 @@ public class TimelineData extends Named {
                 Path trackFile = timelineFolderPath.resolve(trackUUID.toString() + ".json");
                 JsonObject obj = JsonParser.parseReader(Files.newBufferedReader(trackFile)).getAsJsonObject();
                 AbstractTrack<?> track = TrackRegistry.read(obj, gson);
+                track.setParentTimeline(timelineData);
 
                 timelineData.tracks.add(track);
             }
@@ -99,6 +102,14 @@ public class TimelineData extends Named {
 
     private static Path getSaveFilePath(Path sceneFolderPath, UUID uuid) {
         return getSaveFolderPath(sceneFolderPath, uuid).resolve(SAVE_FILE_NAME);
+    }
+
+    public void setParentScene(SceneData scene) {
+        parentScene = scene;
+    }
+
+    public SceneData getParentScene() {
+        return parentScene;
     }
 
     static class SaveData {

@@ -79,6 +79,8 @@ public class SceneData extends Named {
 
             for (SaveData.TinyIdentifier tinyTimelineData : saveData.timelines) {
                 TimelineData timelineData = TimelineData.load(sceneFolderPath, tinyTimelineData.uuid, gson);
+                timelineData.setParentScene(sceneData);
+
                 sceneData.timelines.add(timelineData);
             }
 

@@ -1,5 +1,7 @@
 package teddy.director.client.utils.imgui;
 
+import foundry.imgui.api.ImGuiMC;
+import foundry.imgui.api.ImGuiTextureProvider;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImVec2;
@@ -178,5 +180,21 @@ public class ImGuiRendering {
             return new Matrix4f().set(model);
         else
             return null;
+    }
+
+    public static void drawTexture(ImGuiTextureProvider tex, float width, float height, ImVec2 availableSpace) {
+        if (availableSpace.x <= 1 || availableSpace.y <= 1)
+            return;
+
+        float scale = Math.min(availableSpace.x / width, availableSpace.y / height);
+        float w = width * scale;
+        float h = height * scale;
+
+        ImGui.setCursorPos(
+                ImGui.getCursorPosX() + (availableSpace.x - w) * 0.5f,
+                ImGui.getCursorPosY() + (availableSpace.y - h) * 0.5f
+        );
+
+        ImGuiMC.image(tex, w, h, 0, 1, 1, 0);
     }
 }

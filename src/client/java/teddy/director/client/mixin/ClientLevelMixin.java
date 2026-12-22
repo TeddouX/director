@@ -6,12 +6,12 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
-import teddy.director.client.rendering.controller.BlockStatePlaybackController;
+import teddy.director.client.DirectorClient;
 
 @Mixin(ClientLevel.class)
 public abstract class ClientLevelMixin {
     @Inject(method = "destroyBlockProgress", at = @At("TAIL"))
     private void director$saveBreakProgress(int id, BlockPos pos, int progress, CallbackInfo ci) {
-        BlockStatePlaybackController.onBreakProgress((ClientLevel) (Object) this, id, pos, progress);
+        DirectorClient.getBsPlaybackController().onBreakProgress((ClientLevel) (Object) this, id, pos, progress);
     }
 }

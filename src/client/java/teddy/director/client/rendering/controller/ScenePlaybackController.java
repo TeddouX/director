@@ -14,19 +14,22 @@ import teddy.director.client.data.TimelineData;
 import teddy.director.client.data.track.AbstractTrack;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.DummyEntity;
+import teddy.director.client.recording.SceneRecorder;
 
 import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.function.Consumer;
 
 public class ScenePlaybackController {
-    public static final Map<UUID, DummyEntity> dummyEntities = new HashMap<>();
-    private static long currMs = 0;
-    private static boolean running = false;
-    private static Runnable onFinishedRun = null;
-    private static long lastMs = -1;
+    public final Map<UUID, DummyEntity> dummyEntities = new HashMap<>();
+    private long currMs = 0;
+    private boolean running = false;
+    private Consumer<Boolean> onFinishedRun = null;
+    private long lastMs = -1;
+    private long delta = 0;
 
-    public static void refreshScene(SceneData newData) {
+    public void refreshScene(SceneData newData) {
         removeAllDummyEntities();
 
         if (newData != null) {
@@ -35,38 +38,46 @@ public class ScenePlaybackController {
         }
     }
 
-    public static void startPlayback(long ms, Runnable onFinished) {
+    public void startPlayback(long ms, Consumer<Boolean> onFinished) {
         currMs = ms;
         running = true;
         onFinishedRun = onFinished;
         lastMs = DirectorClient.currentScene.getLastKeyframeMs();
     }
 
-    public static void pausePlayback() {
+    public void startPlayback(long ms) {
+        startPlayback(ms, _ -> {});
+    }
+
+    public void pausePlayback() {
         running = false;
     }
 
-    public static long playbackCurrMilli() {
+    public long playbackCurrMilli() {
         if (!running) return -1;
         return currMs;
     }
 
-    public static boolean playbackRunning() {
+    public boolean playbackRunning() {
         return running;
     }
 
-    public static void frame(long delta) {
+    public void frame(long delta) {
         if (!running) return;
 
+        this.delta = delta;
         currMs += delta;
         updateMilli(currMs);
     }
 
-    public static void updateMilli(long ms) {
+    public void updateMilli(long ms) {
         if (DirectorClient.currentScene == null) return;
 
-        if (lastMs != -1 && currMs >= lastMs) {
-            onFinishedRun.run();
+        SceneRecorder sceneRecorder = DirectorClient.getRecorder();
+        boolean recorderFailed = sceneRecorder != null && DirectorClient.isRenderingMovie() && sceneRecorder.hasError();
+        boolean shouldStop = recorderFailed || DirectorClient.shouldStopRenderingMovie();
+        if (shouldStop || lastMs != -1 && currMs >= lastMs) {
+            onFinishedRun.accept(!shouldStop);
             running = false;
             lastMs = -1;
 
@@ -80,7 +91,7 @@ public class ScenePlaybackController {
         }
     }
 
-    private static void summonAllDummies(Map<UUID, DummyData> dummies) {
+    private void summonAllDummies(Map<UUID, DummyData> dummies) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null)
             return;
@@ -89,7 +100,7 @@ public class ScenePlaybackController {
             summonDummy(dummyData);
     }
 
-    public static void summonDummy(DummyData dummy) {
+    public void summonDummy(DummyData dummy) {
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null)
             return;
@@ -117,7 +128,7 @@ public class ScenePlaybackController {
         dummyEntity.displayEntityType = entityType;
 
         dummyEntity.setPos(dummy.pos);
-        dummyEntity.setId(DirectorClient.nextClientID());
+        dummyEntity.setId(DirectorClient.nextClientEntityId());
         dummyEntity.refreshDimensions();
 
         level.addEntity(dummyEntity);
@@ -125,11 +136,11 @@ public class ScenePlaybackController {
         dummyEntities.put(dummy.uuid, dummyEntity);
     }
 
-    public static DummyEntity getDummyEntity(UUID uuid) {
+    public DummyEntity getDummyEntity(UUID uuid) {
         return dummyEntities.get(uuid);
     }
 
-    public static void removeDummyEntity(UUID uuid) {
+    public void removeDummyEntity(UUID uuid) {
         DummyEntity dummyEntity = dummyEntities.remove(uuid);
 
         ClientLevel level = Minecraft.getInstance().level;
@@ -138,10 +149,22 @@ public class ScenePlaybackController {
         level.removeEntity(dummyEntity.getId(), Entity.RemovalReason.DISCARDED);
     }
 
-    public static void removeAllDummyEntities() {
+    public void removeAllDummyEntities() {
         for (DummyEntity entity : dummyEntities.values()) {
             Minecraft.getInstance().level.removeEntity(entity.getId(), Entity.RemovalReason.DISCARDED);
         }
         dummyEntities.clear();
+    }
+
+    public long getCurrMs() {
+        return currMs;
+    }
+
+    public long getLastMs() {
+        return lastMs;
+    }
+
+    public long getRenderDelta() {
+        return delta;
     }
 }

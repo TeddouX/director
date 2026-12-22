@@ -10,7 +10,7 @@ import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
-import teddy.director.client.rendering.controller.BlockStatePlaybackController;
+import teddy.director.client.DirectorClient;
 
 @Mixin(LevelChunk.class)
 public abstract class LevelChunkMixin {
@@ -23,6 +23,6 @@ public abstract class LevelChunkMixin {
 
         Level level = getLevel();
         if (level instanceof ClientLevel clientLevel)
-            BlockStatePlaybackController.onBlockStateChange(clientLevel, pos, old, state);
+            DirectorClient.getBsPlaybackController().onBlockStateChange(clientLevel, pos, old, state);
     }
 }

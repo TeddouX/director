@@ -107,6 +107,6 @@ public class DummyEntityRenderer extends EntityRenderer<DummyEntity, DummyEntity
 
     @Override
     public boolean shouldRender(DummyEntity entity, Frustum culler, double camX, double camY, double camZ) {
-        return DirectorClient.shouldRenderScene;
+        return DirectorClient.renderState.shouldRenderScene;
     }
 }

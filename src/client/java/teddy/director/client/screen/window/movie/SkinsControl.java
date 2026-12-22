@@ -53,7 +53,7 @@ public class SkinsControl {
                 if (ImGui.beginPopupContextItem()) {
                     if (ImGui.menuItem("Reload")) {
                         try {
-                            DirectorClient.skinsController.reload(skin);
+                            DirectorClient.getSkinsController().reload(skin);
                         }
                         catch (IOException e) {
                             LogsWindow.addLog(
@@ -75,7 +75,7 @@ public class SkinsControl {
                         skin.path = fileDialog.get();
 
                         try {
-                            DirectorClient.skinsController.reload(skin);
+                            DirectorClient.getSkinsController().reload(skin);
                         } catch (IOException e) {
                             LogsWindow.addLog(
                                     LogsWindow.Level.ERROR,

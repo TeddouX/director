@@ -9,7 +9,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import teddy.director.Director;
 import teddy.director.client.DirectorClient;
-import teddy.director.client.recording.Recorder;
+import teddy.director.client.recording.SceneRecorder;
 import teddy.director.client.screen.window.LogsWindow;
 import teddy.director.client.utils.Named;
 
@@ -68,7 +68,7 @@ public class MovieData extends Named {
     public UUID uuid;
     public List<SceneData> scenes = new ArrayList<>();
     public Map<UUID, SkinData> skins = new LinkedHashMap<>();
-    public Recorder.Settings recordingSettings = new Recorder.Settings(defaultExportFolder());
+    public SceneRecorder.Settings recordingSettings = new SceneRecorder.Settings(defaultExportFolder());
 
     public MovieData() {
         super("");
@@ -190,6 +190,13 @@ public class MovieData extends Named {
         return new ArrayList<>(skins.values());
     }
 
+    public long getTotalLengthMs() {
+        long res = 0;
+        for (SceneData scene : scenes)
+            res += scene.getLastKeyframeMs();
+        return res;
+    }
+
     public static class SaveData {
         public static class TinySceneData {
             public String name;
@@ -200,6 +207,6 @@ public class MovieData extends Named {
         public UUID uuid;
         public List<TinySceneData> scenes = new ArrayList<>();
         public Map<UUID, SkinData> skins = new HashMap<>();
-        public Recorder.Settings recordingSettings = new Recorder.Settings();
+        public SceneRecorder.Settings recordingSettings = new SceneRecorder.Settings();
     }
 }

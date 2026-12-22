@@ -6,6 +6,7 @@ import imgui.ImGui;
 import imgui.ImVec2;
 import imgui.flag.ImGuiMouseButton;
 import imgui.flag.ImGuiMouseCursor;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.rendering.controller.ScenePlaybackController;
 import teddy.director.client.screen.DirectorScreen;
 import teddy.director.client.utils.imgui.ImGuiColors;
@@ -26,7 +27,7 @@ public class TimelinePlayhead {
 
     public void setMs(long ms) {
         playheadMs = ms;
-        ScenePlaybackController.updateMilli(ms);
+        DirectorClient.getScenePlaybackController().updateMilli(ms);
     }
 
     public void reset() {
@@ -52,8 +53,9 @@ public class TimelinePlayhead {
 
         boolean canDrag = !TimelineWindow.tracks.isMovingKf && !DirectorScreen.uiBusyLastFrame;
 
-        if (ScenePlaybackController.playbackRunning()) {
-            playheadMs = ScenePlaybackController.playbackCurrMilli();
+        ScenePlaybackController playbackController = DirectorClient.getScenePlaybackController();
+        if (playbackController.playbackRunning()) {
+            playheadMs = playbackController.playbackCurrMilli();
         }
         else if (isMovingPlayhead || (mouseIsInDraggableArea && canDrag)) {
             ImGui.setMouseCursor(ImGuiMouseCursor.ResizeEW);
@@ -64,7 +66,7 @@ public class TimelinePlayhead {
                 float mouseX = TimelineWindow.mousePos.x;
                 if (mouseX >= TimelineWindow.tracks.startPosX && mouseX <= windowSize.x + windowOrigin.x) {
                     playheadMs = TimelineWindow.xToMs(mouseX);
-                    ScenePlaybackController.updateMilli(playheadMs);
+                    playbackController.updateMilli(playheadMs);
                 }
             }
         }

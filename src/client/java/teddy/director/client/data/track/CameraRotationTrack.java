@@ -28,16 +28,18 @@ public class CameraRotationTrack extends AbstractTrack<CameraRotationTrack.Keyfr
         Keyframe after = keyframes.after();
 
         float t = getLerpCoeff(keyframes, ms);
-        DirectorClient.renderCamera.yaw = Mth.lerp(t, before.yaw, after.yaw);
-        DirectorClient.renderCamera.pitch = Mth.lerp(t, before.pitch, after.pitch);
+        RenderCamera renderCam = DirectorClient.renderState.renderCamera;
+        renderCam.yaw = Mth.lerp(t, before.yaw, after.yaw);
+        renderCam.pitch = Mth.lerp(t, before.pitch, after.pitch);
     }
 
     @Override
     public @NonNull Keyframe createKeyframe(long ms) {
         Keyframe kf = new Keyframe(ms);
 
-        kf.yaw = DirectorClient.renderCamera.yaw;
-        kf.pitch = DirectorClient.renderCamera.pitch;
+        RenderCamera renderCam = DirectorClient.renderState.renderCamera;
+        kf.yaw = renderCam.yaw;
+        kf.pitch = renderCam.pitch;
         kf.updateInputs();
 
         addKeyframe(ms, kf);
@@ -87,12 +89,12 @@ public class CameraRotationTrack extends AbstractTrack<CameraRotationTrack.Keyfr
             if (changed)
                 TimelineWindow.playhead.setMs(ms);
 
-            track.update(TimelineWindow.playhead.getMs());
+            getParentTrack().update(TimelineWindow.playhead.getMs());
         }
 
         private boolean drawGizmos() {
-            RenderCamera renderCamera = DirectorClient.renderCamera;
-            if (!Freecam.isInFront(DirectorClient.renderCamera.pos))
+            RenderCamera renderCamera = DirectorClient.renderState.renderCamera;
+            if (!Freecam.isInFront(renderCamera.pos))
                 return false;
 
             Matrix4f newModel = ImGuiRendering.drawRXRYTGizmos(

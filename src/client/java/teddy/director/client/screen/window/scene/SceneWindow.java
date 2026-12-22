@@ -14,7 +14,6 @@ import teddy.director.client.DirectorClient;
 import teddy.director.client.data.DummyData;
 import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.rendering.RenderCamera;
-import teddy.director.client.rendering.controller.ScenePlaybackController;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.ImGuiColors;
@@ -108,7 +107,7 @@ public class SceneWindow {
         boolean selected = false;
 
         if (selectedDummy != null) {
-            DummyEntity dummyEntity = ScenePlaybackController.getDummyEntity(selectedDummy.uuid);
+            DummyEntity dummyEntity = DirectorClient.getScenePlaybackController().getDummyEntity(selectedDummy.uuid);
             ImGuiRendering.drawBoundingBox(dummyEntity.getBoundingBox(), ImGuiColors.BB_SELECTED);
         }
 
@@ -149,7 +148,7 @@ public class SceneWindow {
         else
             color = ImGuiColors.WHITE;
 
-        ImGuiRendering.drawBoundingBox(DirectorClient.renderCamera.getBoundingBox(), color);
+        ImGuiRendering.drawBoundingBox(DirectorClient.renderState.renderCamera.getBoundingBox(), color);
         drawRenderCamFrustum(color);
 
         boolean isMouseOverWindow = ImGui.getIO().getWantCaptureMouse();
@@ -190,7 +189,7 @@ public class SceneWindow {
         Vec3 start = mc.gameRenderer.mainCamera().position();
         Vec3 end = getMouseWorldVec(CAMERA_SELECT_REACH);
 
-        AABB box = DirectorClient.renderCamera.getBoundingBox();
+        AABB box = DirectorClient.renderState.renderCamera.getBoundingBox();
         Optional<Vec3> hit = box.clip(start, end);
 
         return hit.isPresent();
@@ -220,7 +219,7 @@ public class SceneWindow {
     }
 
     private static void drawRenderCamFrustum(int color) {
-        RenderCamera cam = DirectorClient.renderCamera;
+        RenderCamera cam = DirectorClient.renderState.renderCamera;
         ImGuiRendering.drawFrustum(
                 cam.pos,
                 cam.yaw, cam.pitch,

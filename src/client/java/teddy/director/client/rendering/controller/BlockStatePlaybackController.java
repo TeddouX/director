@@ -20,22 +20,22 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class BlockStatePlaybackController {
-    private static Minecraft mc;
-    private static MinecraftServer server;
-    private static boolean recording = false;
-    private static BlockChangesData data = null;
-    private static int startTick = -1;
+    private Minecraft mc;
+    private MinecraftServer server;
+    private boolean recording = false;
+    private BlockChangesData data = null;
+    private int startTick = -1;
 
-    private static final int FAKE_ID_BASE = 0x40000000;
+    private final int FAKE_ID_BASE = 0x40000000;
 
-    public static void init() {
+    public void init() {
         mc = Minecraft.getInstance();
 
         ClientPlayConnectionEvents.JOIN.register((_, _, client) -> server = client.getSingleplayerServer());
         ClientPlayConnectionEvents.DISCONNECT.register((_, _) -> server = null);
     }
 
-    public static void onBlockStateChange(
+    public void onBlockStateChange(
             ClientLevel level,
             BlockPos pos,
             BlockState oldBS, BlockState newBS
@@ -44,18 +44,18 @@ public class BlockStatePlaybackController {
         data.saveBSChange(getCurrTick(), level.dimension(), pos, oldBS, newBS);
     }
 
-    public static void onBreakProgress(ClientLevel level, int id, BlockPos pos, int progress) {
+    public void onBreakProgress(ClientLevel level, int id, BlockPos pos, int progress) {
         if (!recording || server == null) return;
         data.saveBreakProgress(getCurrTick(), id, pos, level.dimension(), progress);
     }
 
-    public static void startRecording() {
+    public void startRecording() {
         recording = true;
         data = new BlockChangesData();
         startTick = server.getTickCount();
     }
 
-    public static BlockChangesData stopRecording() {
+    public BlockChangesData stopRecording() {
         if (!recording) return null;
         recording = false;
         startTick = -1;
@@ -63,29 +63,29 @@ public class BlockStatePlaybackController {
         return data;
     }
 
-    public static boolean isRecording() {
+    public boolean isRecording() {
         return recording;
     }
 
-    public static void undoAllRecordedChanges() {
+    public void undoAllRecordedChanges() {
         undoAllChanges(data);
         data = null;
     }
 
-    public static void undoAllChanges(BlockChangesData data) {
+    public void undoAllChanges(BlockChangesData data) {
         for (BlockChangesData.Change change : data.changes)
             undoChange(change, true);
     }
 
-    public static void undoChange(BlockChangesData.Change change, boolean updateServer) {
+    public void undoChange(BlockChangesData.Change change, boolean updateServer) {
         doChange(change, false, false, updateServer);
     }
 
-    public static void applyChange(BlockChangesData.Change change, boolean doEffects) {
+    public void applyChange(BlockChangesData.Change change, boolean doEffects) {
         doChange(change, true, doEffects, false);
     }
 
-    private static void doChange(BlockChangesData.Change change, boolean forward, boolean doEffects, boolean updateServer) {
+    private void doChange(BlockChangesData.Change change, boolean forward, boolean doEffects, boolean updateServer) {
         BlockState from = forward ? change.oldBS() : change.newBS();
         BlockState to = forward ? change.newBS() : change.oldBS();
 
@@ -126,7 +126,7 @@ public class BlockStatePlaybackController {
             clientLevel.levelEvent(2001, change.pos(), Block.getId(from));
     }
 
-    public static boolean tickTo(int tick, BlockChangesData data, boolean doEffects, int lastAppliedTick) {
+    public boolean tickTo(int tick, BlockChangesData data, boolean doEffects, int lastAppliedTick) {
         if (tick == lastAppliedTick) return false;
 
         int from = data.firstIndexAfter(Math.min(lastAppliedTick, tick));
@@ -146,7 +146,7 @@ public class BlockStatePlaybackController {
         return true;
     }
 
-    private static void applyBreakProgresses(int tick, BlockChangesData data) {
+    private void applyBreakProgresses(int tick, BlockChangesData data) {
         ClientLevel level = mc.level;
         if (level == null) return;
 
@@ -171,12 +171,12 @@ public class BlockStatePlaybackController {
         }
     }
 
-    private static void loadBE(BlockEntity be, CompoundTag tag, HolderLookup.Provider registries) {
+    private void loadBE(BlockEntity be, CompoundTag tag, HolderLookup.Provider registries) {
         ValueInput input = TagValueInput.create(ProblemReporter.DISCARDING, registries, tag);
         be.loadWithComponents(input);
     }
 
-    private static int getCurrTick() {
+    private int getCurrTick() {
         return server.getTickCount() - startTick;
     }
 }

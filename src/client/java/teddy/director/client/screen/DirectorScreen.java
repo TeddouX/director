@@ -34,7 +34,7 @@ public class DirectorScreen extends Screen {
         super(Component.empty());
 
         active = true;
-        DirectorClient.shouldRenderScene = true;
+        DirectorClient.renderState.shouldRenderScene = true;
 
         Freecam.copyPlayerCam();
     }
@@ -44,10 +44,10 @@ public class DirectorScreen extends Screen {
         super.removed();
 
         active = false;
-        DirectorClient.shouldRenderScene = false;
+        DirectorClient.renderState.shouldRenderScene = false;
 
-        if (DirectorClient.renderCamera != null)
-            DirectorClient.renderCamera.active = false;
+        if (DirectorClient.renderState.renderCamera != null)
+            DirectorClient.renderState.renderCamera.active = false;
 
         // Reload all chunks
         minecraft.levelExtractor.allChanged();
@@ -60,7 +60,7 @@ public class DirectorScreen extends Screen {
 
     @Override
     public boolean shouldCloseOnEsc() {
-        return !isInFreecam;
+        return !isInFreecam && !DirectorClient.isRenderingMovie();
     }
 
     @Override
@@ -69,7 +69,7 @@ public class DirectorScreen extends Screen {
     }
 
     public static void renderImGui() {
-        if (!active)
+        if (!active || DirectorClient.isRenderingMovie())
             return;
 
         isMouseOverGUI = ImGui.getIO().getWantCaptureMouse();
