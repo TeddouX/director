@@ -16,6 +16,7 @@ public class ImGuiColors {
     public static final int GIZMO_Y = ImColor.rgba(0, 255, 0, 255);
     public static final int GIZMO_Z = ImColor.rgba(0, 0, 255, 255);
     public static final int WARN_TEXT = ImColor.rgba(255, 165, 0, 255);
+    public static final int GRAY_BG_COLOR = ImColor.rgba(51, 51, 51, 155);
 
     private static int windowsAlpha = 255;
 

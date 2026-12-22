@@ -3,6 +3,7 @@ package teddy.director.client.screen.ingame;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import foundry.imgui.api.ImGuiTextureProvider;
 import imgui.ImGui;
+import imgui.ImGuiViewport;
 import imgui.flag.ImGuiStyleVar;
 import imgui.type.ImBoolean;
 import imgui.type.ImLong;
@@ -112,6 +113,13 @@ public class InGameHUD {
     private void drawRenderingMovieHUD() {
         ScenePlaybackController controller = DirectorClient.getScenePlaybackController();
         renderedScenesMs += controller.getRenderDelta();
+
+        ImGuiViewport viewport = ImGui.getMainViewport();
+        ImGui.getBackgroundDrawList().addRectFilled(
+                0, 0,
+                viewport.getSizeX(), viewport.getSizeY(),
+                ImGuiColors.GRAY_BG_COLOR
+        );
 
         if (ImGui.begin("Render Movie")) {
             ImGui.separatorText("Movie");
