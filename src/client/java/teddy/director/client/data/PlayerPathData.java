@@ -47,7 +47,7 @@ public class PlayerPathData {
                 player.yBodyRot,
                 player.yHeadRot,
                 ((LivingEntityAccessor)player).director$getCurrentSwingDuration(),
-                player.isCrouching(), player.isSprinting(), player.swinging
+                player.isCrouching(), player.swinging
         ));
     }
 
@@ -131,7 +131,7 @@ public class PlayerPathData {
             float yBodyRot,
             float yHeadRot,
             int currentSwingDuration,
-            boolean sneaking, boolean sprinting, boolean swinging
+            boolean sneaking, boolean swinging
     ) {
         public static final int SIZE = 3 * Float.BYTES + 3 * Short.BYTES + Short.BYTES + 1;
 
@@ -146,7 +146,7 @@ public class PlayerPathData {
 
             buf.putShort((short)currentSwingDuration);
 
-            buf.put((byte) ((sneaking ? 0b001 : 0) | (sprinting ? 0b010 : 0) | (swinging ? 0b100 : 0)));
+            buf.put((byte) ((sneaking ? 0b001 : 0) | (swinging ? 0b100 : 0)));
         }
 
         public static Tick fromBytes(ByteBuffer buf, @SuppressWarnings("unused") int version) {
@@ -161,7 +161,7 @@ public class PlayerPathData {
                     pos,
                     xRot, yBodyRot, yHeadRot,
                     currentSwingDuration,
-                    (flags & 0b001) != 0, (flags & 0b010) != 0, (flags & 0b100) != 0
+                    (flags & 0b001) != 0, (flags & 0b100) != 0
             );
         }
 

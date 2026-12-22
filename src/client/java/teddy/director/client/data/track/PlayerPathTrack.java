@@ -83,12 +83,11 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
             float body = (float)Mth.rotLerp(t, pathTick1.yBodyRot(), pathTick2.yBodyRot());
             float head = (float)Mth.rotLerp(t, pathTick1.yHeadRot(), pathTick2.yHeadRot());
 
-            dummyEntity.setPos(lerpedPos.x, lerpedPos.y, lerpedPos.z);
+            dummyEntity.setPos(lerpedPos);
             dummyEntity.setXRot(xRot);
             dummyEntity.yBodyRot = body;
             dummyEntity.yHeadRot = head;
             dummyEntity.crouching = pathTick1.sneaking();
-            dummyEntity.sprinting = pathTick1.sprinting();
 
             if (pathTick1.swinging())
                 dummyEntity.swing();
