@@ -22,7 +22,7 @@ public abstract class LevelExtractorMixin {
             SectionUpdateTracker.SectionDirtyState instance,
             Operation<Void> original
     ) {
-        if (!DirectorScreen.active) {
+        if (!DirectorClient.shouldRenderScene) {
             original.call(instance);
             return;
         }

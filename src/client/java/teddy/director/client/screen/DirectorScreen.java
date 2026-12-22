@@ -34,19 +34,21 @@ public class DirectorScreen extends Screen {
         super(Component.empty());
 
         active = true;
+        DirectorClient.shouldRenderScene = true;
 
         Freecam.copyPlayerCam();
     }
 
     @Override
-    public void onClose() {
+    public void removed() {
+        super.removed();
+
         active = false;
+        DirectorClient.shouldRenderScene = false;
         DirectorClient.renderCamera.active = false;
 
         // Reload all chunks
         minecraft.levelExtractor.allChanged();
-
-        super.onClose();
     }
 
     @Override

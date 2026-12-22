@@ -8,6 +8,7 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.screen.DirectorScreen;
 
 @Mixin(ItemInHandRenderer.class)
@@ -21,7 +22,7 @@ public abstract class ItemInHandRendererMixin {
             int lightCoords,
             CallbackInfo ci
     ) {
-        if (DirectorScreen.active)
+        if (DirectorClient.shouldRenderScene)
             ci.cancel();
     }
 }

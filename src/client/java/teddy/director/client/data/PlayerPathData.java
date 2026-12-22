@@ -51,6 +51,10 @@ public class PlayerPathData {
         ));
     }
 
+    public boolean isEmpty() {
+        return ticks.isEmpty();
+    }
+
     public void save(Path sceneFolderPath, Gson gson) throws IOException {
         Files.createDirectories(getSaveFolderPath(sceneFolderPath));
 

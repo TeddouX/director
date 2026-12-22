@@ -21,6 +21,8 @@ public abstract class AvatarRendererMixin {
             cancellable = true
     )
     private void director$overrideSkin(AvatarRenderState state, CallbackInfoReturnable<Identifier> cir) {
+        if (!DirectorClient.shouldRenderScene) return;
+
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null)
             return;

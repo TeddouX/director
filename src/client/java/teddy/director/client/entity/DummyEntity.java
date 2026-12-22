@@ -55,7 +55,7 @@ public class DummyEntity extends Entity {
 
     public void updateWalkAnimation() {
         float distance = (float) Mth.length(getX() - lastPos.x(), getZ() - lastPos.z());
-        float targetSpeed = Math.min(distance * 35, 1.0F);
+        float targetSpeed = Math.min(distance * 60, 1.0F);
         walkAnimation.update(targetSpeed, 0.4F, 1.0F);
     }
 

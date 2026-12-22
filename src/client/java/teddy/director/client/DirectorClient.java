@@ -42,6 +42,7 @@ import teddy.director.client.screen.window.ShortcutsHelper;
 import teddy.director.client.screen.window.scene.SceneWindow;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.Named;
+import teddy.director.client.utils.Scheduler;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -62,6 +63,7 @@ public class DirectorClient implements ClientModInitializer {
 
 	private static final InGameHUD inGameHUD = new InGameHUD();
 
+	public static boolean shouldRenderScene = false;
 	public static boolean renderingUsingRenderCam = false;
 	public static boolean renderingLevelCustom = false;
 
@@ -78,6 +80,8 @@ public class DirectorClient implements ClientModInitializer {
 
 	public static boolean isRecordingPlayerPath = false;
 	public static PlayerPathData currPlayerPathRecording = null;
+	public static int playerPathCountdownSec = 3;
+	private static boolean countingDownPlayerPathRecording = false;
 
 	public static boolean isActive = true;
 
@@ -105,6 +109,7 @@ public class DirectorClient implements ClientModInitializer {
 		minecraft = Minecraft.getInstance();
 
 		BlockStatePlaybackController.init();
+		Scheduler.init();
 	}
 
 	private void registerCommands(CommandDispatcher<FabricClientCommandSource> dispatcher) {
@@ -146,6 +151,8 @@ public class DirectorClient implements ClientModInitializer {
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			if (!isActive)
 				return;
+
+			inGameHUD.tick();
 
 			if (openDirectorScreen) {
 				openDirectorScreen = false;
@@ -441,37 +448,59 @@ public class DirectorClient implements ClientModInitializer {
 	}
 
 	public static void enterPlayerRecordingMode(String name) {
-		inGameHUD.togglePlayerPathRecordingMode();
+		inGameHUD.enterPlayerPathRecordingMode();
 		currPlayerPathRecording = new PlayerPathData(name);
 
-		DirectorScreen.active = false;
 		minecraft.gui.setScreen(null);
 	}
 
 	public static void exitPlayerRecordingMode() {
-		inGameHUD.togglePlayerPathRecordingMode();
+		inGameHUD.playerPathRecordingEnded();
+		shouldRenderScene = false;
+		isRecordingPlayerPath = false;
+		countingDownPlayerPathRecording = false;
 
+		if (!currPlayerPathRecording.isEmpty()) {
+			BlockChangesData bsData = BlockStatePlaybackController.stopRecording();
+			if (bsData != null) {
+				currPlayerPathRecording.blockChangesData = bsData;
+				integratedServer.execute(BlockStatePlaybackController::undoAllRecordedChanges);
+			}
 
-		BlockChangesData bsData = BlockStatePlaybackController.stopRecording();
-		if (bsData != null) {
-			currPlayerPathRecording.blockChangesData = bsData;
-			integratedServer.execute(BlockStatePlaybackController::undoAllRecordedChanges);
+			currentScene.addPlayerPath(currPlayerPathRecording);
 		}
 
-		currentScene.addPlayerPath(currPlayerPathRecording);
 		currPlayerPathRecording = null;
-		isRecordingPlayerPath = false;
-
 		minecraft.gui.setScreen(new DirectorScreen());
 	}
 
 	private static void toggleRecordingPlayer() {
 		if (!inGameHUD.isOpen()) return;
 
-		isRecordingPlayerPath = !isRecordingPlayerPath;
-		if (isRecordingPlayerPath) {
-			if (inGameHUD.getShouldSaveBSChanges())
-				BlockStatePlaybackController.startRecording();
+		if (countingDownPlayerPathRecording) return;
+
+		if (!isRecordingPlayerPath) {
+			if (inGameHUD.getRunPlayback())
+				shouldRenderScene = true;
+
+			playerPathCountdownSec = inGameHUD.getPlayerPathCountdownLengthSec();
+			inGameHUD.playerPathRecordingCountdown();
+			countingDownPlayerPathRecording = true;
+
+			Scheduler.scheduleSeconds(playerPathCountdownSec, () -> {
+				// Interrupted
+				if (!countingDownPlayerPathRecording) return;
+
+				countingDownPlayerPathRecording = false;
+				isRecordingPlayerPath = true;
+				inGameHUD.playerPathRecordingStarted();
+
+				if (inGameHUD.getRunPlayback())
+					ScenePlaybackController.startPlayback(inGameHUD.getStartPlaybackAt(), () -> {});
+
+				if (inGameHUD.getShouldSaveBSChanges())
+					BlockStatePlaybackController.startRecording();
+			});
 		}
 		else {
 			exitPlayerRecordingMode();

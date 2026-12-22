@@ -40,6 +40,6 @@ public abstract class LevelRendererMixin {
 
     @ModifyVariable(method = "submitFeatures", at = @At("HEAD"), argsOnly = true, name = "renderOutline")
     private boolean director$disableOutline(boolean renderOutline) {
-        return renderOutline && !DirectorScreen.active;
+        return renderOutline && !DirectorClient.shouldRenderScene;
     }
 }

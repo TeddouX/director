@@ -26,7 +26,6 @@ import teddy.director.client.mixin.access.SkyRendererAccessor;
 import teddy.director.client.recording.RenderClock;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.rendering.controller.ScenePlaybackController;
-import teddy.director.client.screen.DirectorScreen;
 import teddy.director.client.screen.Freecam;
 
 @Mixin(GameRenderer.class)
@@ -50,7 +49,7 @@ public abstract class GameRendererMixin {
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void director$render(final DeltaTracker deltaTracker, final boolean advanceGameTime, CallbackInfo ci) {
-        if (!DirectorScreen.active) return;
+        if (!DirectorClient.shouldRenderScene) return;
 
         DirectorClient.renderingLevelCustom = true;
 

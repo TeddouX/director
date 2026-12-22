@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.model.geom.ModelLayers;
 import net.minecraft.client.model.player.PlayerModel;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;
 import net.minecraft.client.renderer.entity.EntityRenderer;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
@@ -18,6 +19,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.SwingAnimationType;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.mixin.access.LivingEntityRendererAccessor;
 
@@ -101,5 +103,10 @@ public class DummyEntityRenderer extends EntityRenderer<DummyEntity, DummyEntity
         }
 
         state.delegateRenderer.submit(state.delegateState, poseStack, submitNodeCollector, camera);
+    }
+
+    @Override
+    public boolean shouldRender(DummyEntity entity, Frustum culler, double camX, double camY, double camZ) {
+        return DirectorClient.shouldRenderScene;
     }
 }

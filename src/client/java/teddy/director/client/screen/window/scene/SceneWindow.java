@@ -79,6 +79,9 @@ public class SceneWindow {
         dummyEditWindow.close();
         timelinesControl.reset();
 
+        selectedDummy = null;
+        hasSelectedCamera = false;
+
         TimelineWindow.reset();
     }
 
