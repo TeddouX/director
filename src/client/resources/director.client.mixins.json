@@ -3,23 +3,33 @@
   "package": "teddy.director.client.mixin",
   "compatibilityLevel": "JAVA_25",
   "client": [
-    "AvatarRendererMixin",
-    "CameraMixin",
-    "ClientPacketListenerMixin",
-    "DeltaTrackerMixin",
-    "GameRendererMixin",
-    "ItemInHandRendererMixin",
-    "LevelRendererMixin",
-    "LivingEntityRenderStateMixin",
-    "ModelFeatureRendererMixin",
+    "access.LivingEntityAccessor",
     "access.LivingEntityRendererAccessor",
     "access.ModelPartAccessor",
-    "access.SkyRendererAccessor"
+    "access.SkyRendererAccessor",
+    "AvatarRendererMixin",
+    "CameraMixin",
+    "ClientLevelMixin",
+    "ClientPacketListenerMixin",
+    "DeltaTrackerMixin",
+    "EntityRenderDispatcherMixin",
+    "GameRendererMixin",
+    "ItemInHandRendererMixin",
+    "LevelExtractorMixin",
+    "LevelRendererMixin",
+    "LivingEntityRenderStateMixin",
+    "MinecraftMixin",
+    "ModelFeatureRendererMixin",
+    "MouseHandlerMixin",
+    "SectionOcclusionGraphMixin"
   ],
   "injectors": {
     "defaultRequire": 1
   },
   "overwrites": {
     "requireAnnotations": true
-  }
+  },
+  "mixins": [
+    "LevelChunkMixin"
+  ]
 }

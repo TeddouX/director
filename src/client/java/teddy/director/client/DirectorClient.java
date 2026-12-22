@@ -14,11 +14,13 @@ import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback;
 import net.fabricmc.fabric.api.client.command.v2.ClientCommands;
 import net.fabricmc.fabric.api.client.command.v2.FabricClientCommandSource;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 import org.jspecify.annotations.Nullable;
@@ -28,18 +30,21 @@ import teddy.director.client.data.track.AbstractTrack;
 import teddy.director.client.data.track.TrackRegistry;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.rendering.DummyEntityRenderer;
-import teddy.director.client.rendering.MovieSkinsController;
-import teddy.director.client.rendering.Recorder;
-import teddy.director.client.rendering.RenderCamera;
-import teddy.director.client.rendering.ScenePlaybackController;
+import teddy.director.client.recording.SceneRecorder;
+import teddy.director.client.rendering.*;
+import teddy.director.client.rendering.controller.BlockStatePlaybackController;
+import teddy.director.client.rendering.controller.MovieSkinsController;
+import teddy.director.client.rendering.controller.ScenePlaybackController;
 import teddy.director.client.screen.DirectorScreen;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.screen.ingame.InGameHUD;
 import teddy.director.client.screen.window.LogsWindow;
 import teddy.director.client.screen.window.ShortcutsHelper;
+import teddy.director.client.screen.window.movie.MovieWindow;
 import teddy.director.client.screen.window.scene.SceneWindow;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.Named;
+import teddy.director.client.utils.Scheduler;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -47,44 +52,41 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutionException;
 
 public class DirectorClient implements ClientModInitializer {
 	private static final String ROOT_DIR_NAME = "director";
 
-	private static boolean openTimelineScreen = false;
-	private static int nextId = Integer.MIN_VALUE / 2;
+	private static boolean isActive = true;
 
-	private static final InGameHUD inGameHUD = new InGameHUD();
+	private static IntegratedServer integratedServer;
+	private static Minecraft minecraft;
+	private static boolean openDirectorScreenNextTick = false;
+	private static int clientEntityId = Integer.MIN_VALUE / 2;
 
-	public static boolean renderingUsingRenderCam = false;
-	public static boolean freezeCulling = false;
-	public static boolean renderingMovie = false;
-	public static Recorder recorder = null;
+	public static final InGameHUD inGameHUD = new InGameHUD();
+	public static final RenderState renderState = new RenderState();
+
+	private static boolean renderingMovie = false;
+	private static volatile boolean shouldStopRenderingMovie = false;
+	private static SceneRecorder sceneRecorder = null;
+	private static volatile int numRenderedScenes = 0;
+
+	private static boolean isRecordingPlayerPath = false;
+	private static PlayerPathData currPlayerPathRecording = null;
+	private static int playerPathCountdownSec = 3;
+	private static boolean countingDownPlayerPathRecording = false;
+
+	private static final MovieSkinsController skinsController = new MovieSkinsController();
+	private static final BlockStatePlaybackController bsPlaybackController = new BlockStatePlaybackController();
+	private static final ScenePlaybackController scenePlaybackController = new ScenePlaybackController();
 
 	public static MovieData currentMovie = null;
 	public static volatile SceneData currentScene = null;
 	public static TimelineData currentTimeline = null;
 	public static int currentTimelineIdx = -1;
-
-	public static RenderCamera renderCamera = null;
-	public static MovieSkinsController skinsController = new MovieSkinsController();
-
-	public static boolean isRecordingPlayerPath = false;
-	private static BakedPlayerPathData currPlayerPathRecording = null;
-
-	public static boolean isActive = true;
-
-	public static int nextClientID() {
-		return nextId++;
-	}
-
-	public static Path rootDir() {
-		return FabricLoader.getInstance()
-				.getGameDir()
-				.resolve(ROOT_DIR_NAME);
-	}
 
 	@Override
 	public void onInitializeClient() {
@@ -96,6 +98,21 @@ public class DirectorClient implements ClientModInitializer {
 		registerImGuiEvents();
 
 		ClientCommandRegistrationCallback.EVENT.register((dispatcher, _) -> registerCommands(dispatcher));
+
+		minecraft = Minecraft.getInstance();
+
+		bsPlaybackController.init();
+		Scheduler.init();
+	}
+
+	public static int nextClientEntityId() {
+		return clientEntityId++;
+	}
+
+	public static Path rootDir() {
+		return FabricLoader.getInstance()
+				.getGameDir()
+				.resolve(ROOT_DIR_NAME);
 	}
 
 	private void registerCommands(CommandDispatcher<FabricClientCommandSource> dispatcher) {
@@ -103,7 +120,7 @@ public class DirectorClient implements ClientModInitializer {
 			if (!isActive)
 				return 0;
 
-			openTimelineScreen = true;
+			openDirectorScreenNextTick = true;
 
 			return 1;
 		}));
@@ -119,27 +136,36 @@ public class DirectorClient implements ClientModInitializer {
 			boolean isSinglePlayer = client.hasSingleplayerServer();
 			isActive = isSinglePlayer;
 
-			if (isSinglePlayer)
-				renderCamera = new RenderCamera();
+			if (isSinglePlayer) {
+				renderState.renderCamera = new RenderCamera();
+				integratedServer = client.getSingleplayerServer();
+			}
 		});
 
 		ClientPlayConnectionEvents.DISCONNECT.register((_, _) -> {
-			resetData();
+			if (!isActive) return;
+			isActive = false;
 
-			renderCamera.close();
-			renderCamera = null;
+			onQuit();
+		});
+
+		ClientLifecycleEvents.CLIENT_STOPPING.register((_) -> {
+			if (!isActive) return;
+			onQuit();
 		});
 
 		ClientTickEvents.END_CLIENT_TICK.register(mc -> {
 			if (!isActive)
 				return;
 
-			if (openTimelineScreen) {
-				openTimelineScreen = false;
+			inGameHUD.tick();
+
+			if (openDirectorScreenNextTick) {
+				openDirectorScreenNextTick = false;
 				mc.gui.setScreen(new DirectorScreen());
 			}
 
-			if (DirectorKeybinds.openDirectorUIKey.isDown() && !DirectorScreen.active)
+			if (DirectorKeybinds.openDirectorUIKey.isDown() && !DirectorScreen.active && !inGameHUD.isOpen())
 				mc.gui.setScreen(new DirectorScreen());
 
 			if (isRecordingPlayerPath)
@@ -182,7 +208,24 @@ public class DirectorClient implements ClientModInitializer {
 		currentScene = null;
 		currentMovie = null;
 
-		ScenePlaybackController.refreshScene(currentScene);
+		scenePlaybackController.refreshScene(currentScene);
+	}
+
+	private static void onQuit() {
+		try {
+			if (currentMovie != null) {
+				currentMovie.save();
+				Director.LOGGER.info("fjkdlsfjdklsdjklqsdfjklqsdfjklmqsdfjklmqsdfjklmqsdfkl");
+			}
+		} catch (IOException _) {
+		}
+
+		resetData();
+
+		inGameHUD.closeAll();
+
+		renderState.renderCamera.close();
+		renderState.renderCamera = null;
 	}
 
 	// --- HELPERS ---
@@ -210,7 +253,7 @@ public class DirectorClient implements ClientModInitializer {
 	public static void setCurrentMovie(MovieData movie) {
 		resetData();
 		skinsController.clear();
-		ScenePlaybackController.removeAllDummyEntities();
+		scenePlaybackController.removeAllDummyEntities();
 
 		currentMovie = movie;
 		loadAllCurrentMovieSkins();
@@ -264,11 +307,11 @@ public class DirectorClient implements ClientModInitializer {
 		SceneWindow.reset();
 
 		currentScene = currentMovie.scenes.get(idx);
-		renderCamera.cameraData = currentScene.camera;
+		renderState.renderCamera.cameraData = currentScene.camera;
 		if (currentScene.camera != null)
-			renderCamera.pos = currentScene.camera.origPos;
+			renderState.renderCamera.pos = currentScene.camera.origPos;
 
-		ScenePlaybackController.refreshScene(currentScene);
+		scenePlaybackController.refreshScene(currentScene);
 	}
 
 	public static int createAndAddScene(String name) {
@@ -279,7 +322,7 @@ public class DirectorClient implements ClientModInitializer {
 
 		currentMovie.scenes.add(sceneData);
 
-		ScenePlaybackController.refreshScene(currentScene);
+		scenePlaybackController.refreshScene(currentScene);
 
 		Director.LOGGER.info("Created scene \"{}\"", name);
 
@@ -294,7 +337,7 @@ public class DirectorClient implements ClientModInitializer {
 		dummyData.pos = Freecam.pos;
 
 		currentScene.dummies.put(dummyData.uuid, dummyData);
-		ScenePlaybackController.summonDummy(dummyData);
+		scenePlaybackController.summonDummy(dummyData);
 	}
 
 	public static Map<UUID, DummyData> getAllDummies() {
@@ -311,7 +354,7 @@ public class DirectorClient implements ClientModInitializer {
 	public static void deleteBakedPlayerPath(int idx) {
 		if (currentScene == null) return;
 
-		BakedPlayerPathData path = currentScene.getOrderedPaths().get(idx);
+		PlayerPathData path = currentScene.getOrderedPaths().get(idx);
 		currentScene.bakedPlayerPaths.remove(path.uuid);
 	}
 
@@ -379,82 +422,184 @@ public class DirectorClient implements ClientModInitializer {
 	public static void renderAllScenes() {
 		SceneData currentSceneAtStart = currentScene;
 
-		try {
-			recorder = new Recorder(currentMovie.recordingSettings);
-			renderingMovie = true;
+		sceneRecorder = new SceneRecorder(currentMovie.recordingSettings);
+		renderingMovie = true;
 
-			new Thread(() -> {
-				Director.LOGGER.info("Started rendering movie \"{}\"", currentMovie.name);
+		inGameHUD.enterRenderingMovieMode(currentMovie);
 
-				for (SceneData scene : currentMovie.scenes) {
-					currentScene = scene;
-					ScenePlaybackController.refreshScene(currentScene);
+		new Thread(() -> {
+			Director.LOGGER.info("Started rendering movie \"{}\"", currentMovie.name);
 
-					try {
-						recorder.start(scene);
-					} catch (IOException e) {
-						Director.LOGGER.info(e.getMessage());
-						break;
-					}
+			boolean hasError = false;
+			for (SceneData scene : currentMovie.scenes) {
+				currentScene = scene;
+				scenePlaybackController.refreshScene(currentScene);
 
-					Director.LOGGER.info("Started rendering scene \"{}\"", scene.name);
+				try {
+					sceneRecorder.start(scene);
+				} catch (IOException e) {
+					Director.LOGGER.info("Error while trying to start the scene recorder: ", e);
+					hasError = true;
 
-					CompletableFuture<Void> done = new CompletableFuture<>();
-					ScenePlaybackController.startPlayback(0, () -> done.complete(null));
-
-					try {
-						done.get();
-					} catch (InterruptedException | ExecutionException e) {
-						Director.LOGGER.error(e.getCause().getMessage());
-						// Thread.currentThread().interrupt();
-						break;
-					}
-
-					Director.LOGGER.info("Finished rendering scene.");
-
-					recorder.stop();
+					break;
 				}
 
+				CompletableFuture<Void> done = new CompletableFuture<>();
+				scenePlaybackController.startPlayback(0, success -> {
+					if (success) done.complete(null);
+					else done.cancel(true);
+				});
+
+				try {
+					done.get();
+				} catch (InterruptedException | ExecutionException | CancellationException e) {
+					// If the future was canceled, we don't really need a trace
+					if (!(e instanceof CancellationException)) {
+						Director.LOGGER.error("Error while waiting for the scene to finish rendering: ", e);
+						hasError = true;
+					}
+
+					sceneRecorder.stop();
+
+					break;
+				}
+
+				numRenderedScenes += 1;
+				sceneRecorder.stop();
+
+				if (shouldStopRenderingMovie)
+					break;
+			}
+
+			if (hasError) {
+				MovieWindow.showRenderError();
+			}
+			else if (shouldStopRenderingMovie) {
+				Director.LOGGER.info("Movie render was cancelled by user.");
+				shouldStopRenderingMovie = false;
+			}
+			else {
 				Director.LOGGER.info("Finished rendering movie.");
+			}
 
-				renderingMovie = false;
+			inGameHUD.exitRenderingMovieMode();
 
-				currentScene = currentSceneAtStart;
+			renderingMovie = false;
+			currentScene = currentSceneAtStart;
 
-			}, "movie-renderer").start();
-		} catch (IOException e) {
-			Director.LOGGER.info(e.getMessage());
-		}
+			numRenderedScenes = 0;
+
+			scenePlaybackController.refreshScene(currentScene);
+		}, "movie-renderer").start();
+	}
+
+	public static void stopRendering() {
+		shouldStopRenderingMovie = true;
 	}
 
 	public static void enterPlayerRecordingMode(String name) {
-		inGameHUD.togglePlayerPathRecordingMode();
-		currPlayerPathRecording = new BakedPlayerPathData(name);
+		inGameHUD.enterPlayerPathRecordingMode();
+		currPlayerPathRecording = new PlayerPathData(name);
 
-		DirectorScreen.active = false;
-		Minecraft.getInstance().gui.setScreen(null);
+		minecraft.gui.setScreen(null);
 	}
 
 	public static void exitPlayerRecordingMode() {
-		inGameHUD.togglePlayerPathRecordingMode();
+		inGameHUD.playerPathRecordingEnded();
+		renderState.shouldRenderScene = false;
+		isRecordingPlayerPath = false;
+		countingDownPlayerPathRecording = false;
 
-		currentScene.addPlayerPath(currPlayerPathRecording);
+		if (!currPlayerPathRecording.isEmpty()) {
+			BlockChangesData bsData = bsPlaybackController.stopRecording();
+			if (bsData != null) {
+				currPlayerPathRecording.blockChangesData = bsData;
+				integratedServer.execute(() -> bsPlaybackController.undoAllChanges(bsData));
+			}
+
+			currentScene.addPlayerPath(currPlayerPathRecording);
+		}
 
 		currPlayerPathRecording = null;
-		isRecordingPlayerPath = false;
-
-		Minecraft.getInstance().gui.setScreen(new DirectorScreen());
+		minecraft.gui.setScreen(new DirectorScreen());
 	}
 
 	private static void toggleRecordingPlayer() {
-		isRecordingPlayerPath = !isRecordingPlayerPath;
-		if (!isRecordingPlayerPath)
+		if (!inGameHUD.isOpen()) return;
+
+		if (countingDownPlayerPathRecording) return;
+
+		if (!isRecordingPlayerPath) {
+			if (inGameHUD.getRunPlayback())
+				renderState.shouldRenderScene = true;
+
+			playerPathCountdownSec = inGameHUD.getPlayerPathCountdownLengthSec();
+			inGameHUD.playerPathRecordingCountdown();
+			countingDownPlayerPathRecording = true;
+
+			Scheduler.scheduleSeconds(playerPathCountdownSec, () -> {
+				// Interrupted
+				if (!countingDownPlayerPathRecording) return;
+
+				countingDownPlayerPathRecording = false;
+				isRecordingPlayerPath = true;
+				inGameHUD.playerPathRecordingStarted();
+
+				if (inGameHUD.getRunPlayback())
+					scenePlaybackController.startPlayback(inGameHUD.getStartPlaybackAt());
+
+				if (inGameHUD.getShouldSaveBSChanges())
+					bsPlaybackController.startRecording();
+			});
+		}
+		else {
 			exitPlayerRecordingMode();
+		}
+	}
+
+	public static boolean isRenderingMovie() {
+		return renderingMovie;
+	}
+
+	public static @Nullable SceneRecorder getRecorder() {
+		return sceneRecorder;
+	}
+
+	public static int getPlayerPathCountdownSec() {
+		return playerPathCountdownSec;
+	}
+
+	public static boolean isRecordingPlayerPath() {
+		return isRecordingPlayerPath;
+	}
+
+	public static MovieSkinsController getSkinsController() {
+		return skinsController;
+	}
+
+	public static BlockStatePlaybackController getBsPlaybackController() {
+		return bsPlaybackController;
+	}
+
+	public static ScenePlaybackController getScenePlaybackController() {
+		return scenePlaybackController;
+	}
+
+	public static boolean isActive() {
+		return isActive;
+	}
+
+	public static int getNumRenderedScenes() {
+		return numRenderedScenes;
+	}
+
+	public static boolean shouldStopRenderingMovie() {
+		return shouldStopRenderingMovie;
 	}
 
 	static {
 		ShortcutsHelper.registerShortcut("Start/Stop recording player path", ImGuiKey.F12, true, false, false, DirectorClient::toggleRecordingPlayer);
-		ShortcutsHelper.registerShortcut("Exit player recording mode", ImGuiKey.F11, true, false, false, () -> {
+		ShortcutsHelper.registerShortcut("Exit player recording mode", ImGuiKey.Escape, true, false, false, () -> {
 			if (inGameHUD.getMode() == InGameHUD.Mode.REC_PLAYER_PATH)
 				exitPlayerRecordingMode();
 		});

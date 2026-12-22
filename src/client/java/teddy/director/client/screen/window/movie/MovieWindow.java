@@ -8,7 +8,7 @@ import imgui.type.ImInt;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.MovieData;
 import teddy.director.client.data.SceneData;
-import teddy.director.client.rendering.Recorder;
+import teddy.director.client.recording.SceneRecorder;
 import teddy.director.client.screen.window.LogsWindow;
 import teddy.director.client.screen.window.ShortcutsHelper;
 import teddy.director.client.screen.window.scene.SceneWindow;
@@ -31,12 +31,16 @@ public class MovieWindow {
     private static final SkinsControl skinsControl = new SkinsControl();
 
     private static final ImInt selectedExportFPS = new ImInt(60);
-    private static final ImBoolean selectedShouldLogFFmpeg = new ImBoolean(false);
+    private static final ImBoolean selectedShouldLogFFMpeg = new ImBoolean(false);
     private static final ImBoolean shortcutHelpWindowOpen = new ImBoolean(false);
 
     private static int currentSelectedSceneIdx = -1;
     private static boolean openSceneRenameModal = false;
     private static boolean openSceneDeleteModal = false;
+
+    private static final ImBoolean renderErrorWindowOpen = new ImBoolean(false);
+
+    private static boolean reloadMoviesCache = false;
 
     public static void draw() {
         if (ImGui.begin("Movie", null, ImGuiWindowFlags.MenuBar)) {
@@ -55,6 +59,7 @@ public class MovieWindow {
             }
 
             drawShortcutsHelpWindow();
+            drawRenderErrorWindow();
 
             createMovieModal.draw(name -> {
                 reset();
@@ -68,6 +73,12 @@ public class MovieWindow {
 
     public static void reset() {
         currentSelectedSceneIdx = -1;
+
+        SceneWindow.reset();
+    }
+
+    public static void showRenderError() {
+        renderErrorWindowOpen.set(true);
     }
 
     private static void drawMenuBar() {
@@ -78,11 +89,7 @@ public class MovieWindow {
                     openCreateMoviePopup = true;
 
                 if (ImGui.beginMenu("Open")) {
-                    boolean reloadCache = ImGui.menuItem("Reload");
-
-                    ImGui.separator();
-
-                    for (MovieData.SaveData saveData : MovieData.listAllSavedMovies(reloadCache)) {
+                    for (MovieData.SaveData saveData : MovieData.listAllSavedMovies(reloadMoviesCache)) {
                         if (ImGui.menuItem(saveData.name + "##" + saveData.uuid.toString())) {
                             try {
                                 reset();
@@ -93,6 +100,13 @@ public class MovieWindow {
                             }
                         }
                     }
+
+                    ImGui.separator();
+
+                    if (reloadMoviesCache)
+                        reloadMoviesCache = false;
+
+                    reloadMoviesCache = ImGui.menuItem("Reload");
 
                     ImGui.endMenu();
                 }
@@ -193,7 +207,7 @@ public class MovieWindow {
         if (!ImGui.collapsingHeader("Export##header"))
             return;
 
-        Recorder.Settings exportSettings = DirectorClient.currentMovie.recordingSettings;
+        SceneRecorder.Settings exportSettings = DirectorClient.currentMovie.recordingSettings;
 
         ImGui.text("Export folder: %s".formatted(exportSettings.outputFolder));
         if (ImGui.button("Select output folder...") && !folderDialog.isOpen())
@@ -211,8 +225,8 @@ public class MovieWindow {
 
         exportSettings.fps = selectedExportFPS.get();
 
-        ImGui.checkbox("Debug Logging", selectedShouldLogFFmpeg);
-        exportSettings.debugLog = selectedShouldLogFFmpeg.get();
+        ImGui.checkbox("Debug Logging", selectedShouldLogFFMpeg);
+        exportSettings.debugLog = selectedShouldLogFFMpeg.get();
 
         ImGui.separatorText("Render");
 
@@ -239,6 +253,25 @@ public class MovieWindow {
             ImGui.bulletText("%s: %s".formatted(name, keyStrBuilder.toString()));
         }
 
+        ImGui.end();
+    }
+
+    private static void drawRenderErrorWindow() {
+        if (!renderErrorWindowOpen.get()) return;
+
+        ImGui.begin("Render error !", renderErrorWindowOpen);
+        ImGui.pushTextWrapPos(0.0f);
+
+        ImGui.text("An error occurred while rendering your movie. ");
+        ImGui.text("Check if the export directory still exists and if it's accessible. ");
+        ImGui.text("Also try reinstalling FFMpeg. ");
+        ImGui.text("If it still doesn't work, report it to github with your logs (maybe even discord soon).");
+
+        ImGui.text("The link to the google search on where to find them:");
+        ImGui.sameLine();
+        ImGui.textLinkOpenURL("Google", "https://www.google.com/search?q=where+to+find+minecraft+logs");
+
+        ImGui.popTextWrapPos();
         ImGui.end();
     }
 

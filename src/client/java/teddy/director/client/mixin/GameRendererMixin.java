@@ -6,7 +6,10 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.TextureFilteringMethod;
-import net.minecraft.client.renderer.*;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.client.renderer.GlobalSettingsUniform;
+import net.minecraft.client.renderer.Lightmap;
+import net.minecraft.client.renderer.RenderBuffers;
 import net.minecraft.client.renderer.fog.FogRenderer;
 import net.minecraft.client.renderer.state.GameRenderState;
 import net.minecraft.client.renderer.state.WindowRenderState;
@@ -20,15 +23,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.mixin.access.SkyRendererAccessor;
-import teddy.director.client.rendering.ScenePlaybackController;
+import teddy.director.client.recording.RenderClock;
 import teddy.director.client.rendering.RenderCamera;
-import teddy.director.client.rendering.RenderClock;
-import teddy.director.client.screen.DirectorScreen;
+import teddy.director.client.rendering.RenderState;
 import teddy.director.client.screen.Freecam;
 
 @Mixin(GameRenderer.class)
 public abstract class GameRendererMixin {
-    @Unique private boolean director$shouldOverrideRenderTarget = false;
+    @Unique private RenderTarget director$renderTarget;
 
     @Shadow @Final private RenderTarget mainRenderTarget;
     @Shadow @Final private GlobalSettingsUniform globalSettingsUniform;
@@ -40,77 +42,69 @@ public abstract class GameRendererMixin {
     @Shadow @Final private CrossFrameResourcePool resourcePool;
 
     @Shadow public abstract void renderLevel(DeltaTracker deltaTracker);
-    @Shadow public abstract void extract(DeltaTracker deltaTracker, boolean advanceGameTime);
-    @Shadow public abstract void update(DeltaTracker deltaTracker);
     @Shadow public abstract void resize(int width, int height);
     @Shadow public abstract RenderTarget mainRenderTarget();
-
+    @Shadow public abstract void update(DeltaTracker deltaTracker);
+    @Shadow public abstract void extract(DeltaTracker deltaTracker, boolean advanceGameTime);
 
     @Inject(method = "render", at = @At("HEAD"), cancellable = true)
     private void director$render(final DeltaTracker deltaTracker, final boolean advanceGameTime, CallbackInfo ci) {
-        if (!DirectorScreen.active)
-            return;
+        RenderState renderState = DirectorClient.renderState;
+        if (!renderState.shouldRenderScene) return;
 
-        DirectorClient.freezeCulling = true;
+        renderState.renderingLevelCustom = true;
 
-        RenderCamera renderCam = DirectorClient.renderCamera;
-        if (renderCam != null && (renderCam.active || DirectorClient.renderingMovie)) {
+        RenderCamera renderCam = renderState.renderCamera;
+        if (renderCam != null && (renderCam.active || DirectorClient.isRenderingMovie())) {
             renderCam.updateMcCam(minecraft);
 
-            director$shouldOverrideRenderTarget = true;
-            DirectorClient.renderingUsingRenderCam = true;
-
             SkyRendererAccessor skyRenderer = (SkyRendererAccessor) minecraft.levelRenderer.skyRenderer();
-            skyRenderer.director$setRenderTarget(DirectorClient.renderCamera.getRenderTarget());
+            skyRenderer.director$setRenderTarget(renderState.renderCamera.getRenderTarget());
 
-            try {
-                director$renderUsingRenderCamera(deltaTracker, renderCam);
-            } finally {
-                director$shouldOverrideRenderTarget = false;
-                DirectorClient.renderingUsingRenderCam = false;
+            director$renderUsingRenderCamera(deltaTracker, renderCam, renderState);
 
-                renderCam.fixRenderTargetAlpha();
-            }
-
+            renderCam.fixRenderTargetAlpha();
             skyRenderer.director$setRenderTarget(mainRenderTarget());
         }
 
         Freecam.update(minecraft);
-        director$renderLevelShort(deltaTracker);
+        director$customRender(deltaTracker);
 
-        DirectorClient.freezeCulling = false;
+        renderState.renderingLevelCustom = false;
 
-        long deltaMs = DirectorClient.renderingMovie
+        long deltaMs = DirectorClient.isRenderingMovie()
                 ? Math.round((1 / (double) RenderClock.fps) * 1000)
                 : Math.round(deltaTracker.getRealtimeDeltaTicks() * 50f);
 
-        ScenePlaybackController.frame(deltaMs);
+        DirectorClient.getScenePlaybackController().frame(deltaMs);
 
         ci.cancel();
     }
 
     @Inject(method = "mainRenderTarget", at = @At("HEAD"), cancellable = true)
     private void director$overrideRenderTarget(CallbackInfoReturnable<RenderTarget> cir) {
-        if (director$shouldOverrideRenderTarget) {
-            RenderCamera renderCam = DirectorClient.renderCamera;
-            if (renderCam != null)
-                cir.setReturnValue(renderCam.getRenderTarget());
+        if (director$renderTarget == null)
+            director$renderTarget = mainRenderTarget;
 
-            return;
-        }
-
-        cir.setReturnValue(this.mainRenderTarget);
+        cir.setReturnValue(director$renderTarget);
     }
 
     @Unique
-    private void director$renderUsingRenderCamera(final DeltaTracker deltaTracker, RenderCamera cam) {
-        director$renderLevelShort(deltaTracker);
-        if (DirectorClient.renderingMovie)
-            DirectorClient.recorder.captureFrame(cam);
+    private void director$renderUsingRenderCamera(final DeltaTracker deltaTracker, RenderCamera cam, RenderState renderState) {
+        renderState.renderingUsingRenderCam = true;
+
+        director$renderTarget = cam.getRenderTarget();
+        director$customRender(deltaTracker);
+        if (DirectorClient.isRenderingMovie())
+            DirectorClient.getRecorder().captureFrame(cam);
+
+        director$renderTarget = mainRenderTarget;
+
+        renderState.renderingUsingRenderCam = false;
     }
 
     @Unique
-    private void director$renderLevelShort(final DeltaTracker deltaTracker) {
+    private void director$customRender(final DeltaTracker deltaTracker) {
         update(deltaTracker);
         extract(deltaTracker, true);
 

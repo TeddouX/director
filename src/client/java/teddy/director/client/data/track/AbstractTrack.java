@@ -8,7 +8,10 @@ import imgui.ImGui;
 import imgui.ImVec4;
 import imgui.type.ImBoolean;
 import imgui.type.ImString;
+import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import teddy.director.client.data.TimelineData;
+import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.Named;
 import teddy.director.client.utils.imgui.ImGuiColors;
 
@@ -19,10 +22,14 @@ import java.util.TreeMap;
 import java.util.UUID;
 
 public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
+    protected static final long MS_PER_TICK = 1000/20;
+    protected static final float SECOND_PER_TICK = 1f/20;
+
     private int keyframeColor = ImGuiColors.randomLightColor();
     private UUID uuid = UUID.randomUUID();
     protected long lastKeyframeMs = 0;
     private final ImBoolean windowOpen = new ImBoolean(false);
+    private TimelineData parentTimeline = null;
 
     private TreeMap<Long, T> keyframes = new TreeMap<>();
 
@@ -33,6 +40,10 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
     }
 
     public abstract String getTypeID();
+
+    public final void setParentTimeline(TimelineData timeline) {
+        parentTimeline = timeline;
+    }
 
     public void save(JsonObject obj, Gson gson) {
         obj.addProperty("uuid", uuid.toString());
@@ -65,7 +76,15 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
 
     public abstract void update(long ms);
 
-    public abstract T createKeyframe(long ms);
+    public abstract @NonNull T createKeyframe(long ms);
+
+    public boolean isInvalid() {
+        return false;
+    }
+
+    public String getInvalidReason() {
+        return "";
+    }
 
     public final void addKeyframe(long ms, T kf) {
         getKeyframes().put(ms, kf);
@@ -83,27 +102,43 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         return keyframes;
     }
 
-    public void moveKeyframe(long fromMs, long toMs) {
-        if (fromMs == toMs) return;
+    public long moveKeyframe(long fromMs, long toMs) {
+        T kf = getKeyframes().get(fromMs);
+        if (kf == null) return -1;
 
-        T kf = getKeyframes().remove(fromMs);
-        if (kf == null) return;
+        boolean snapToTicks = kf.snapToTicks();
+        if (snapToTicks) {
+            long remainder = Math.floorMod(toMs, MS_PER_TICK);
+            toMs = remainder > MS_PER_TICK / 2
+                    ? toMs - remainder + MS_PER_TICK
+                    : toMs - remainder;
+        }
 
-        T toKf = getKeyframes().get(toMs);
-        if (toKf != null)
+        if (fromMs == toMs) return -1;
+
+        getKeyframes().remove(fromMs);
+        if (getKeyframes().containsKey(toMs)) {
+            long off = snapToTicks ? MS_PER_TICK : 1;
             toMs = toMs > fromMs
-                    ? toMs + 1  // Moving from left to right
-                    : toMs - 1; // Moving from right to left
+                    ? toMs + off  // Moving from left to right
+                    : toMs - off; // Moving from right to left
+        }
 
         kf.ms = toMs;
         getKeyframes().put(toMs, kf);
+
+        update(TimelineWindow.playhead.getMs());
+
+        return toMs;
     }
 
     public void computeLastKeyframeMs() {
         long last = 0;
-        for (T kf : getKeyframes().values())
-            if (kf.ms > last)
-                last = kf.ms;
+        for (T kf : getKeyframes().values()) {
+            long ms = kf.getDurationMs() <= 0 ? kf.ms : kf.getEndMs();
+            if (ms > last)
+                last = ms;
+        }
         lastKeyframeMs = last;
     }
 
@@ -123,6 +158,12 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         return new KeyframePair<>(lower.getValue(), higher.getValue());
     }
 
+    protected final @Nullable T getKeyframeBeforeOrAt(long ms) {
+        Map.Entry<Long, T> lower = getKeyframes().floorEntry(ms);
+        if (lower == null) return null;
+        return lower.getValue();
+    }
+
     protected final float getLerpCoeff(KeyframePair<T> keyframes, long curr) {
         T before = keyframes.before();
         T after = keyframes.after();
@@ -132,6 +173,10 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
 
         float x = dBefAf == 0 ? 0f : (float) dBefCurr / dBefAf;
         return Math.clamp(x, 0f, 1f);
+    }
+
+    protected static int msToTick(long ms) {
+        return (int)(ms / MS_PER_TICK);
     }
 
     public void openEditWindow() {
@@ -169,16 +214,20 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
 
     public void drawEditWindowContents() {}
 
-    public int getKeyframeColor() {
+    public final int getKeyframeColor() {
         return keyframeColor;
     }
 
-    public long getLastKeyframeMs() {
+    public final long getLastKeyframeMs() {
         return lastKeyframeMs;
     }
 
-    public UUID getUUID() {
+    public final UUID getUUID() {
         return uuid;
+    }
+
+    public TimelineData getParentTimeline() {
+        return parentTimeline;
     }
 }
 

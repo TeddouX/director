@@ -4,7 +4,7 @@ import net.minecraft.client.DeltaTracker;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.ModifyVariable;
-import teddy.director.client.rendering.RenderClock;
+import teddy.director.client.recording.RenderClock;
 
 @Mixin(DeltaTracker.Timer.class)
 public abstract class DeltaTrackerMixin {

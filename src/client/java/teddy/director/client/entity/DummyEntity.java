@@ -9,6 +9,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.NonNull;
 import teddy.director.client.data.DummyData;
 import teddy.director.client.entity.rendering.DummyEntityAnimationState;
 
@@ -16,12 +17,19 @@ public class DummyEntity extends Entity {
     public EntityType<?> displayEntityType;
     public DummyData data;
     public DummyEntityAnimationState animationState;
+
     public float yBodyRot = 0;
     public float yHeadRot = 0;
+
     public boolean crouching = false;
-    public boolean sprinting = false;
-    // I don't understand how Minecraft updates its last position, so we're doing it ourselves
-    public Vec3 lastPos = new Vec3(0, 0, 0);
+    public boolean swinging = false;
+    public int swingTime = 0;
+    public int currentSwingDuration = 0;
+    private float attackAnim = 0f;
+    private float oAttackAnim = 0f;
+
+    private Vec3 lastTickPos = Vec3.ZERO;
+    private Vec3 tickPos = Vec3.ZERO;
 
     public WalkAnimationState walkAnimation = new WalkAnimationState();
 
@@ -38,27 +46,52 @@ public class DummyEntity extends Entity {
 
     @Override
     public void tick() {
+        oAttackAnim = attackAnim;
+
+        lastTickPos = tickPos;
+        tickPos = position();
+
         updateWalkAnimation();
+        updateSwingTime();
     }
 
     public void updateWalkAnimation() {
-        float distance = (float) Mth.length(getX() - lastPos.x(), getZ() - lastPos.z());
-        float targetSpeed = Math.min(distance * 35, 1.0F);
+        float distance = (float) Mth.length(tickPos.x() - lastTickPos.x(), tickPos.z() - lastTickPos.z());
+        float targetSpeed = Math.min(distance * 4, 1.0F);
         walkAnimation.update(targetSpeed, 0.4F, 1.0F);
     }
 
-    @Override
-    public void setPos(double x, double y, double z) {
-        lastPos = position();
-        super.setPos(x, y, z);
+    public void swing() {
+        if (!this.swinging || this.swingTime >= currentSwingDuration / 2 || this.swingTime < 0) {
+            this.swingTime = -1;
+            this.swinging = true;
+        }
+    }
+
+    private void updateSwingTime() {
+        if (swinging) {
+            swingTime++;
+            if (swingTime >= currentSwingDuration) {
+                swingTime = 0;
+                swinging = false;
+            }
+        } else {
+            swingTime = 0;
+        }
+
+        attackAnim = (float)swingTime / currentSwingDuration;
+    }
+
+    public float getAttackAnim(final float a) {
+        float diff = attackAnim - oAttackAnim;
+        if (diff < 0f)
+            diff++;
+
+        return oAttackAnim + diff * a;
     }
 
     public EntityType<?> getDisplayEntity() {
         return displayEntityType;
-    }
-
-    public void setDisplayEntity(EntityType<?> entity) {
-        displayEntityType = entity;
     }
 
     public void updateModelPartPos(String partPath, Vec3 newPos) {
@@ -70,27 +103,27 @@ public class DummyEntity extends Entity {
     }
 
     @Override
-    public EntityDimensions getDimensions(Pose pose) {
+    public @NonNull EntityDimensions getDimensions(@NonNull Pose pose) {
         return displayEntityType.getDimensions();
     }
 
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder entityData) {
+    protected void defineSynchedData(SynchedEntityData.@NonNull Builder entityData) {
 
     }
 
     @Override
-    public boolean hurtServer(ServerLevel level, DamageSource source, float damage) {
+    public boolean hurtServer(@NonNull ServerLevel level, @NonNull DamageSource source, float damage) {
         return false;
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput input) {
+    protected void readAdditionalSaveData(@NonNull ValueInput input) {
 
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput output) {
+    protected void addAdditionalSaveData(@NonNull ValueOutput output) {
 
     }
 }

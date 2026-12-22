@@ -4,6 +4,7 @@ import imgui.ImGui;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import org.jspecify.annotations.NonNull;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.screen.Freecam;
@@ -28,14 +29,14 @@ public class CameraPositionTrack extends AbstractTrack<CameraPositionTrack.Keyfr
         Keyframe after = keyframes.after();
 
         float t = getLerpCoeff(keyframes, ms);
-        DirectorClient.renderCamera.pos = before.pos.lerp(after.pos, t);
+        DirectorClient.renderState.renderCamera.pos = before.pos.lerp(after.pos, t);
     }
 
     @Override
-    public Keyframe createKeyframe(long ms) {
+    public @NonNull Keyframe createKeyframe(long ms) {
         Keyframe kf = new Keyframe(ms);
 
-        kf.pos = DirectorClient.renderCamera.pos;
+        kf.pos = DirectorClient.renderState.renderCamera.pos;
         kf.updateInputs();
 
         addKeyframe(ms, kf);
@@ -77,12 +78,12 @@ public class CameraPositionTrack extends AbstractTrack<CameraPositionTrack.Keyfr
             if (changed)
                 TimelineWindow.playhead.setMs(ms);
 
-            track.update(TimelineWindow.playhead.getMs());
+            getParentTrack().update(TimelineWindow.playhead.getMs());
         }
 
         private boolean drawGizmos() {
-            RenderCamera renderCamera = DirectorClient.renderCamera;
-            if (!Freecam.isInFront(DirectorClient.renderCamera.pos))
+            RenderCamera renderCamera = DirectorClient.renderState.renderCamera;
+            if (!Freecam.isInFront(renderCamera.pos))
                 return false;
 
             Matrix4f newModel = ImGuiRendering.drawRXRYTGizmos(

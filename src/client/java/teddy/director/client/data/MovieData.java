@@ -1,10 +1,16 @@
 package teddy.director.client.data;
 
 import com.google.gson.*;
+import com.mojang.brigadier.exceptions.CommandSyntaxException;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import teddy.director.Director;
 import teddy.director.client.DirectorClient;
-import teddy.director.client.rendering.Recorder;
+import teddy.director.client.recording.SceneRecorder;
+import teddy.director.client.screen.window.LogsWindow;
 import teddy.director.client.utils.Named;
 
 import java.io.File;
@@ -35,6 +41,23 @@ public class MovieData extends Named {
                         o.get("z").getAsDouble()
                 );
             })
+            .registerTypeAdapter(BlockState.class, (JsonSerializer<BlockState>)(bs, _, _) -> {
+                JsonObject o = new JsonObject();
+                o.addProperty("str", BlockStateParser.serialize(bs));
+
+                return o;
+            })
+            .registerTypeAdapter(BlockState.class, (JsonDeserializer<BlockState>) (json, _, _) -> {
+                JsonObject o = json.getAsJsonObject();
+
+                String blockStateStr = o.get("str").getAsString();
+                try {
+                    return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, blockStateStr, false).blockState();
+                } catch (CommandSyntaxException e) {
+                    LogsWindow.addLog(LogsWindow.Level.WARN, "Failed to load block state: %s".formatted(blockStateStr));
+                    return Blocks.AIR.defaultBlockState();
+                }
+            })
             .create();
 
     private static final String MOVIE_DATA_SAVE_FILE_NAME = "movie_data.json";
@@ -45,7 +68,7 @@ public class MovieData extends Named {
     public UUID uuid;
     public List<SceneData> scenes = new ArrayList<>();
     public Map<UUID, SkinData> skins = new LinkedHashMap<>();
-    public Recorder.Settings recordingSettings = new Recorder.Settings(defaultExportFolder());
+    public SceneRecorder.Settings recordingSettings = new SceneRecorder.Settings(defaultExportFolder());
 
     public MovieData() {
         super("");
@@ -62,12 +85,12 @@ public class MovieData extends Named {
     }
 
     public void save() throws IOException {
-        Path saveDir = rootSaveDir().resolve(uuid.toString());
-        Files.createDirectories(saveDir);
+        Path movieSaveDir = rootSaveDir().resolve(uuid.toString());
+        Files.createDirectories(movieSaveDir);
 
-        clearDir(saveDir);
+        clearDir(movieSaveDir);
 
-        Path movieDataSaveFile = saveDir.resolve(MOVIE_DATA_SAVE_FILE_NAME);
+        Path movieDataSaveFile = movieSaveDir.resolve(MOVIE_DATA_SAVE_FILE_NAME);
 
         SaveData saveData = new SaveData();
         saveData.name = name;
@@ -76,13 +99,18 @@ public class MovieData extends Named {
         saveData.skins = skins;
 
         for (SceneData sceneData : scenes) {
-            SaveData.TinySceneData tinySceneData = new SaveData.TinySceneData();
-            tinySceneData.name = sceneData.name;
-            tinySceneData.uuid = sceneData.uuid;
+            try {
+                sceneData.save(movieSaveDir, GSON);
+            } catch (Exception e) {
+                Director.LOGGER.error("Error while saving scene \"{}\"", sceneData.name, e);
+            }
+            finally {
+                SaveData.TinySceneData tinySceneData = new SaveData.TinySceneData();
+                tinySceneData.name = sceneData.name;
+                tinySceneData.uuid = sceneData.uuid;
 
-            saveData.scenes.add(tinySceneData);
-
-            sceneData.save(saveDir, GSON);
+                saveData.scenes.add(tinySceneData);
+            }
         }
 
         Files.writeString(movieDataSaveFile, GSON.toJson(saveData));
@@ -162,6 +190,13 @@ public class MovieData extends Named {
         return new ArrayList<>(skins.values());
     }
 
+    public long getTotalLengthMs() {
+        long res = 0;
+        for (SceneData scene : scenes)
+            res += scene.getLastKeyframeMs();
+        return res;
+    }
+
     public static class SaveData {
         public static class TinySceneData {
             public String name;
@@ -172,6 +207,6 @@ public class MovieData extends Named {
         public UUID uuid;
         public List<TinySceneData> scenes = new ArrayList<>();
         public Map<UUID, SkinData> skins = new HashMap<>();
-        public Recorder.Settings recordingSettings = new Recorder.Settings();
+        public SceneRecorder.Settings recordingSettings = new SceneRecorder.Settings();
     }
 }

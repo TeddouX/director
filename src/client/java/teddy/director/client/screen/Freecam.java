@@ -32,16 +32,20 @@ public class Freecam {
         if (player == null)
             return;
 
-        prevPos = pos = player.position();
+        prevPos = pos = player.getEyePosition();
         yaw = player.getYRot();
         pitch = player.getXRot();
 
         recalculateVectors();
     }
 
-    public static void toggle() {
-        active = !active;
+    public static void activate() {
+        active = true;
         speed = ORIG_SPEED;
+    }
+
+    public static void deactivate() {
+        active = false;
     }
 
     public static void update(Minecraft mc) {

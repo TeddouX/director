@@ -21,6 +21,8 @@ public abstract class AvatarRendererMixin {
             cancellable = true
     )
     private void director$overrideSkin(AvatarRenderState state, CallbackInfoReturnable<Identifier> cir) {
+        if (!DirectorClient.renderState.shouldRenderScene) return;
+
         ClientLevel level = Minecraft.getInstance().level;
         if (level == null)
             return;
@@ -29,7 +31,7 @@ public abstract class AvatarRendererMixin {
         if (!(entity instanceof DummyEntity dummyEntity))
             return;
 
-        Identifier texture = DirectorClient.skinsController.getOverride(dummyEntity.data.skinUUID);
+        Identifier texture = DirectorClient.getSkinsController().getOverride(dummyEntity.data.skinUUID);
         if (texture != null)
             cir.setReturnValue(texture);
     }

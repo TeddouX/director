@@ -139,6 +139,21 @@ public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> ex
         }
     }
 
+    @Override
+    public boolean isInvalid() {
+        return controlledDummies.isEmpty() || dummyModelPart.isEmpty();
+    }
+
+    @Override
+    public String getInvalidReason() {
+        if (controlledDummies.isEmpty())
+            return "No controlled dummies selected";
+        else if (dummyModelPart.isEmpty())
+            return "No model part selected";
+        else
+            return "";
+    }
+
     private EntityType<?> getDummyEntityType() {
         if (dummyEntityTypeId.isEmpty() && !controlledDummies.isEmpty())
             dummyEntityTypeId = DirectorClient.getDummy(controlledDummies.getFirst()).displayEntityID;

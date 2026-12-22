@@ -2,8 +2,9 @@ package teddy.director.client.data.track;
 
 import imgui.ImGui;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.NonNull;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.entity.DummyEntity;
-import teddy.director.client.rendering.ScenePlaybackController;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.Vec3Input;
 
@@ -29,13 +30,13 @@ public class DummyModelPartRotTrack extends AbstractDummyModelPartTrack<DummyMod
         Vec3 lerpedRot = before.rotation.lerp(after.rotation, t);
 
         for (UUID controlledDummyUUID : controlledDummies) {
-            DummyEntity dummyEntity = ScenePlaybackController.dummyEntities.get(controlledDummyUUID);
+            DummyEntity dummyEntity = DirectorClient.getScenePlaybackController().getDummyEntity(controlledDummyUUID);
             dummyEntity.updateModelPartRot(dummyModelPart, lerpedRot);
         }
     }
 
     @Override
-    public Keyframe createKeyframe(long ms) {
+    public @NonNull Keyframe createKeyframe(long ms) {
         Keyframe kf = new Keyframe(ms);
         addKeyframe(ms, kf);
         return kf;
@@ -66,7 +67,7 @@ public class DummyModelPartRotTrack extends AbstractDummyModelPartTrack<DummyMod
             if (rotInput.draw(pos -> rotation = pos))
                 TimelineWindow.playhead.setMs(ms);
 
-            track.update(TimelineWindow.playhead.getMs());
+            getParentTrack().update(TimelineWindow.playhead.getMs());
         }
     }
 }

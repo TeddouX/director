@@ -10,7 +10,8 @@ import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImString;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.track.TrackRegistry;
-import teddy.director.client.rendering.ScenePlaybackController;
+import teddy.director.client.rendering.controller.ScenePlaybackController;
+import teddy.director.client.screen.window.ShortcutsHelper;
 import teddy.director.client.utils.imgui.ImGuiColors;
 
 import java.util.List;
@@ -91,11 +92,12 @@ public class TimelineWindow {
         boolean openCreateTrackPopup = false;
         if (ImGui.beginMenuBar()) {
             if (ImGui.beginMenu("Playback")) {
+                ScenePlaybackController controller = DirectorClient.getScenePlaybackController();
                 if (ImGui.menuItem("Start", "Ctrl+Space"))
-                    ScenePlaybackController.startPlayback(playhead.getMs(), () -> {});
+                    controller.startPlayback(playhead.getMs());
 
                 if (ImGui.menuItem("Pause", "Ctrl+Space"))
-                    ScenePlaybackController.pausePlayback();
+                    controller.pausePlayback();
 
                 if (ImGui.menuItem("Beginning", "Ctrl+Left Arrow"))
                     playhead.setMs(0);
@@ -206,5 +208,24 @@ public class TimelineWindow {
 
     public static long xToMs(float screenX) {
         return (long) Math.floor((screenX - tracks.startPosX) / tickSeparation()) + scrollMs;
+    }
+
+    static {
+        ShortcutsHelper.registerShortcut("Start/Stop playback", ImGuiKey.Space, true, false, false, () -> {
+            if (DirectorClient.currentScene == null) return;
+
+            ScenePlaybackController controller = DirectorClient.getScenePlaybackController();
+            if (controller.playbackRunning())
+                controller.pausePlayback();
+            else
+                controller.startPlayback(playhead.getMs());
+        });
+
+        ShortcutsHelper.registerShortcut("Back to timeline beginning", ImGuiKey.LeftArrow, true, false, false, () -> {
+            if (DirectorClient.currentScene == null) return;
+
+            scrollMs = 0;
+            playhead.setMs(0);
+        });
     }
 }

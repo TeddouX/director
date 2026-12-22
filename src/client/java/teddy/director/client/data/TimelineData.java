@@ -3,6 +3,7 @@ package teddy.director.client.data;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import teddy.director.Director;
 import teddy.director.client.data.track.AbstractTrack;
 import teddy.director.client.data.track.TrackRegistry;
 import teddy.director.client.utils.Named;
@@ -17,6 +18,9 @@ import java.util.UUID;
 
 public class TimelineData extends Named {
     private static final String SAVE_FILE_NAME = "timeline_data.json";
+    private static final String SAVE_FOLDER_NAME = "timelines";
+
+    private SceneData parentScene;
 
     public UUID uuid;
     public List<AbstractTrack<?>> tracks = new ArrayList<>();
@@ -32,8 +36,8 @@ public class TimelineData extends Named {
     }
 
     public void save(Path sceneFolderPath, Gson gson) throws IOException {
-        Path timelineFolderPath = sceneFolderPath.resolve(uuid.toString());
-        Path saveFile = timelineFolderPath.resolve(SAVE_FILE_NAME);
+        Path timelineFolderPath = getSaveFolderPath(sceneFolderPath, uuid);
+        Path saveFile = getSaveFilePath(sceneFolderPath, uuid);
 
         Files.createDirectories(timelineFolderPath);
 
@@ -42,20 +46,26 @@ public class TimelineData extends Named {
         saveData.uuid = uuid;
 
         for (AbstractTrack<?> track : tracks) {
-            saveData.trackUUIDs.add(track.getUUID());
-
             Path trackFile = timelineFolderPath.resolve(track.getUUID().toString() + ".json");
 
-            JsonObject obj = TrackRegistry.write(track, gson);
-            Files.writeString(trackFile, gson.toJson(obj));
+            JsonObject obj = new JsonObject();
+            try {
+                obj = TrackRegistry.write(track, gson);
+            } catch (Exception e) {
+                Director.LOGGER.error("Error while saving track \"{}\"", track.name, e);
+            }
+            finally {
+                Files.writeString(trackFile, gson.toJson(obj));
+                saveData.trackUUIDs.add(track.getUUID());
+            }
         }
 
         Files.writeString(saveFile, gson.toJson(saveData));
     }
 
     public static TimelineData load(Path sceneFolderPath, UUID uuid, Gson gson) throws IOException {
-        Path timelineFolderPath = sceneFolderPath.resolve(uuid.toString());
-        Path saveFile = timelineFolderPath.resolve(SAVE_FILE_NAME);
+        Path timelineFolderPath = getSaveFolderPath(sceneFolderPath, uuid);
+        Path saveFile = getSaveFilePath(sceneFolderPath, uuid);
         TimelineData timelineData = new TimelineData();
 
         try (Reader reader = Files.newBufferedReader(saveFile)) {
@@ -67,6 +77,7 @@ public class TimelineData extends Named {
                 Path trackFile = timelineFolderPath.resolve(trackUUID.toString() + ".json");
                 JsonObject obj = JsonParser.parseReader(Files.newBufferedReader(trackFile)).getAsJsonObject();
                 AbstractTrack<?> track = TrackRegistry.read(obj, gson);
+                track.setParentTimeline(timelineData);
 
                 timelineData.tracks.add(track);
             }
@@ -83,6 +94,22 @@ public class TimelineData extends Named {
                 longest = track.getLastKeyframeMs();
         }
         return longest;
+    }
+
+    private static Path getSaveFolderPath(Path sceneFolderPath, UUID uuid) {
+        return sceneFolderPath.resolve(SAVE_FOLDER_NAME).resolve(uuid.toString());
+    }
+
+    private static Path getSaveFilePath(Path sceneFolderPath, UUID uuid) {
+        return getSaveFolderPath(sceneFolderPath, uuid).resolve(SAVE_FILE_NAME);
+    }
+
+    public void setParentScene(SceneData scene) {
+        parentScene = scene;
+    }
+
+    public SceneData getParentScene() {
+        return parentScene;
     }
 
     static class SaveData {

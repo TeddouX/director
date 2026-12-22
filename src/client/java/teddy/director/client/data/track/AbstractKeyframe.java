@@ -4,7 +4,7 @@ import imgui.ImGui;
 import imgui.type.ImBoolean;
 
 public abstract class AbstractKeyframe {
-    protected transient AbstractTrack<?> track;
+    private transient AbstractTrack<?> track;
     public transient ImBoolean windowOpen = new ImBoolean(true);
 
     public long ms = 0;
@@ -21,11 +21,15 @@ public abstract class AbstractKeyframe {
         this.windowOpen.set(true);
     }
 
-    public void setParentTrack(AbstractTrack<?> track) {
+    public final void setParentTrack(AbstractTrack<?> track) {
         this.track = track;
     }
 
-    public void drawImGuiWindow() {
+    public final AbstractTrack<?> getParentTrack() {
+        return track;
+    }
+
+    public final void drawImGuiWindow() {
         if (!windowOpen.get())
             return;
 
@@ -37,7 +41,8 @@ public abstract class AbstractKeyframe {
             long[] ptr = new long[]{ms};
             ImGui.dragScalar("Millisecond", ptr, 20, 0, Integer.MAX_VALUE);
 
-            track.moveKeyframe(this.ms, ptr[0]);
+            if (ptr[0] != this.ms)
+                track.moveKeyframe(this.ms, ptr[0]);
 
             drawImGuiWindowContents();
         }
@@ -47,11 +52,19 @@ public abstract class AbstractKeyframe {
 
     public void updateInputs() {}
 
-    public boolean hasDuration() {
-        return false;
+    public long getDurationMs() {
+        return 0;
+    }
+
+    public boolean snapToTicks() { return false; }
+
+    public int getStartingTick() {
+        return (int)(ms / AbstractTrack.MS_PER_TICK);
     }
 
     public long getEndMs() {
-        return -1;
+        long duration = getDurationMs();
+        if (duration <= 0) return -1;
+        return ms + duration;
     }
 }

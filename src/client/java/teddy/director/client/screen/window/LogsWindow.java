@@ -4,6 +4,7 @@ import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
 import teddy.director.Director;
 import teddy.director.client.utils.CircularStack;
+import teddy.director.client.utils.imgui.ImGuiColors;
 
 import java.time.Instant;
 import java.time.ZoneId;
@@ -33,8 +34,8 @@ public class LogsWindow {
 
             switch (line.level) {
                 case INFO: ImGui.text("INFO %s".formatted(fmtMessage));
-                case WARN: ImGui.textColored(255, 165, 0, 255, "WARN %s".formatted(fmtMessage));
-                case ERROR: ImGui.textColored(255, 0, 0, 255, "ERROR %s".formatted(fmtMessage));
+                case WARN: ImGui.textColored(ImGuiColors.withAlpha(ImGuiColors.WARN_TEXT), "WARN %s".formatted(fmtMessage));
+                case ERROR: ImGui.textColored(ImGuiColors.withAlpha(ImGuiColors.ERROR_TEXT), "ERROR %s".formatted(fmtMessage));
             }
         }
 

@@ -1,4 +1,4 @@
-package teddy.director.client.rendering;
+package teddy.director.client.rendering.controller;
 
 import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;

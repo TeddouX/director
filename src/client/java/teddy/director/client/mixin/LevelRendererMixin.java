@@ -10,14 +10,16 @@ import org.joml.Vector4f;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import teddy.director.client.DirectorClient;
+import teddy.director.client.rendering.RenderState;
 
 @Mixin(LevelRenderer.class)
 public abstract class LevelRendererMixin {
     @Inject(method = "repositionCamera", at = @At("HEAD"), cancellable = true)
     private void director$skipReposition(CameraRenderState camera, CallbackInfo ci) {
-        if (DirectorClient.freezeCulling) ci.cancel();
+        if (DirectorClient.renderState.renderingLevelCustom) ci.cancel();
     }
 
     @Inject(method = "render", at = @At("HEAD"))
@@ -32,7 +34,13 @@ public abstract class LevelRendererMixin {
             boolean shouldRenderSky,
             CallbackInfo ci
     ) {
-        if (DirectorClient.renderingUsingRenderCam)
-            DirectorClient.renderCamera.fogColor = fogColor;
+        RenderState renderState = DirectorClient.renderState;
+        if (renderState.renderingUsingRenderCam)
+            renderState.renderCamera.fogColor = fogColor;
+    }
+
+    @ModifyVariable(method = "submitFeatures", at = @At("HEAD"), argsOnly = true, name = "renderOutline")
+    private boolean director$disableOutline(boolean renderOutline) {
+        return renderOutline && !DirectorClient.renderState.shouldRenderScene;
     }
 }

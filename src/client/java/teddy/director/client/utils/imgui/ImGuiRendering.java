@@ -1,18 +1,21 @@
 package teddy.director.client.utils.imgui;
 
+import foundry.imgui.api.ImGuiMC;
+import foundry.imgui.api.ImGuiTextureProvider;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImVec2;
 import imgui.extension.imguizmo.ImGuizmo;
 import imgui.extension.imguizmo.flag.Mode;
 import imgui.extension.imguizmo.flag.Operation;
+import net.minecraft.client.Camera;
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.jspecify.annotations.Nullable;
-import teddy.director.client.screen.Freecam;
 
 public class ImGuiRendering {
     private static final int[][] CUBE_EDGES = {
@@ -22,7 +25,7 @@ public class ImGuiRendering {
     };
 
     public static boolean isUsingAnyGizmos = false;
-    private static int gizmoId = 0;
+    private static int gizmoID = 0;
 
     public static void drawBoundingBox(AABB bb, int color) {
         Vec3[] c = new Vec3[8];
@@ -86,8 +89,10 @@ public class ImGuiRendering {
 
     public static void drawLine3D(ImDrawList dl, Vec3 a, Vec3 b, int color, float thickness) {
         Minecraft mc = Minecraft.getInstance();
-        Vec3 viewPos = Freecam.pos;
-        Vec3 look = Freecam.forwards;
+        Camera cam = mc.gameRenderer.mainCamera();
+        Vec3 viewPos = cam.position();
+        Vec3 look = new Vec3(cam.forwardVector());
+
         float nearEps = 0.05f;
 
         double da = a.subtract(viewPos).dot(look);
@@ -112,19 +117,30 @@ public class ImGuiRendering {
         );
     }
 
+    public static void drawBlockOutline(BlockPos pos, int color) {
+        drawBoundingBox(new AABB(
+                pos.getX(),
+                pos.getY(),
+                pos.getZ(),
+                pos.getX() + 1,
+                pos.getY() + 1,
+                pos.getZ() + 1
+        ), color);
+    }
+
     public static void resetGizmos() {
         isUsingAnyGizmos = false;
-        gizmoId = 0;
+        gizmoID = 0;
     }
 
     @Nullable
     public static Matrix4f drawRXRYTGizmos(float[] view, float[] proj, float[] model) {
-        ImGuizmo.setID(gizmoId++);
+        ImGuizmo.setID(gizmoID++);
         ImGuizmo.manipulate(view, proj, Operation.TRANSLATE | Operation.ROTATE_Y, Mode.WORLD, model);
         boolean usedA = ImGuizmo.isUsing();
         isUsingAnyGizmos |= usedA;
 
-        ImGuizmo.setID(gizmoId++);
+        ImGuizmo.setID(gizmoID++);
         ImGuizmo.manipulate(view, proj, Operation.ROTATE_X, Mode.LOCAL, model);
         boolean usedB = ImGuizmo.isUsing();
         isUsingAnyGizmos |= usedB;
@@ -137,12 +153,12 @@ public class ImGuiRendering {
 
     @Nullable
     public static Matrix4f drawRXRYGizmos(float[] view, float[] proj, float[] model) {
-        ImGuizmo.setID(gizmoId++);
+        ImGuizmo.setID(gizmoID++);
         ImGuizmo.manipulate(view, proj, Operation.ROTATE_X, Mode.LOCAL, model);
         boolean usedX = ImGuizmo.isUsing();
         isUsingAnyGizmos |= usedX;
 
-        ImGuizmo.setID(gizmoId++);
+        ImGuizmo.setID(gizmoID++);
         ImGuizmo.manipulate(view, proj, Operation.ROTATE_Y, Mode.WORLD, model);
         boolean usedY = ImGuizmo.isUsing();
         isUsingAnyGizmos |= usedY;
@@ -155,7 +171,7 @@ public class ImGuiRendering {
 
     @Nullable
     public static Matrix4f drawTGizmo(float[] view, float[] proj, float[] model) {
-        ImGuizmo.setID(gizmoId++);
+        ImGuizmo.setID(gizmoID++);
         ImGuizmo.manipulate(view, proj, Operation.TRANSLATE, Mode.WORLD, model);
         boolean used = ImGuizmo.isUsing();
         isUsingAnyGizmos |= used;
@@ -164,5 +180,21 @@ public class ImGuiRendering {
             return new Matrix4f().set(model);
         else
             return null;
+    }
+
+    public static void drawTexture(ImGuiTextureProvider tex, float width, float height, ImVec2 availableSpace) {
+        if (availableSpace.x <= 1 || availableSpace.y <= 1)
+            return;
+
+        float scale = Math.min(availableSpace.x / width, availableSpace.y / height);
+        float w = width * scale;
+        float h = height * scale;
+
+        ImGui.setCursorPos(
+                ImGui.getCursorPosX() + (availableSpace.x - w) * 0.5f,
+                ImGui.getCursorPosY() + (availableSpace.y - h) * 0.5f
+        );
+
+        ImGuiMC.image(tex, w, h, 0, 1, 1, 0);
     }
 }

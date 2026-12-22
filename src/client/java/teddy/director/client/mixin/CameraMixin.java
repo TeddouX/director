@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.rendering.Director$Camera;
-import teddy.director.client.screen.DirectorScreen;
+import teddy.director.client.rendering.RenderState;
 import teddy.director.client.screen.Freecam;
 
 @Mixin(Camera.class)
@@ -46,13 +46,14 @@ public abstract class CameraMixin implements Director$Camera {
 
     @Inject(method = "extractRenderState", at = @At("TAIL"))
     private void director$captureProjMat(CameraRenderState cameraState, float cameraEntityPartialTicks, CallbackInfo ci) {
-        if (!DirectorClient.renderingUsingRenderCam) {
+        RenderState renderState = DirectorClient.renderState;
+        if (!renderState.renderingUsingRenderCam) {
             Freecam.projMat = cameraState.projectionMatrix;
             Freecam.viewMat = cameraState.viewRotationMatrix;
         }
 
         if (cameraState.smartCull)
-            cameraState.smartCull = !DirectorScreen.active;
+            cameraState.smartCull = !renderState.shouldRenderScene;
     }
 
     @Override
