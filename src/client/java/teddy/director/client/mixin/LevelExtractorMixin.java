@@ -28,7 +28,11 @@ public abstract class LevelExtractorMixin {
             return;
         }
 
-        if (renderState.renderingLevelCustom && !renderState.renderingUsingRenderCam)
+        boolean shouldDirty = DirectorClient.isRenderingMovie()
+                ? renderState.renderingUsingRenderCam
+                : !renderState.renderingUsingRenderCam;
+
+        if (renderState.renderingLevelCustom && shouldDirty)
             original.call(instance);
     }
 }

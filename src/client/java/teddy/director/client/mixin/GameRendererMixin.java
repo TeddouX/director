@@ -67,8 +67,14 @@ public abstract class GameRendererMixin {
             skyRenderer.director$setRenderTarget(mainRenderTarget());
         }
 
-        Freecam.update(minecraft);
-        director$customRender(deltaTracker);
+        if (DirectorClient.isRenderingMovie()) {
+            director$clearRenderTarget(mainRenderTarget());
+        }
+        else  {
+            Freecam.update(minecraft);
+
+            director$customRender(deltaTracker);
+        }
 
         renderState.renderingLevelCustom = false;
 
@@ -113,14 +119,7 @@ public abstract class GameRendererMixin {
             resize(windowRenderState.width, windowRenderState.height);
         }
 
-        RenderSystem.getDevice()
-                .createCommandEncoder()
-                .clearColorAndDepthTextures(
-                        mainRenderTarget().getColorTexture(),
-                        gameRenderState.guiRenderState.clearColorOverride,
-                        mainRenderTarget().getDepthTexture(),
-                        0.0
-                );
+        director$clearRenderTarget(mainRenderTarget());
 
         globalSettingsUniform
                 .update(
@@ -144,5 +143,17 @@ public abstract class GameRendererMixin {
         renderBuffers.endFrame();
         resourcePool.endFrame();
         minecraft.levelRenderer.cloudRenderer().endFrame();
+    }
+
+    @Unique
+    private void director$clearRenderTarget(RenderTarget target) {
+        RenderSystem.getDevice()
+                .createCommandEncoder()
+                .clearColorAndDepthTextures(
+                        target.getColorTexture(),
+                        gameRenderState.guiRenderState.clearColorOverride,
+                        target.getDepthTexture(),
+                        0.0
+                );
     }
 }

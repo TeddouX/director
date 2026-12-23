@@ -7,6 +7,7 @@ import imgui.ImGuiViewport;
 import imgui.flag.ImGuiStyleVar;
 import imgui.type.ImBoolean;
 import imgui.type.ImLong;
+import net.minecraft.client.Minecraft;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.MovieData;
 import teddy.director.client.rendering.RenderCamera;
@@ -122,6 +123,9 @@ public class InGameHUD {
         );
 
         if (ImGui.begin("Render Movie")) {
+            int fps = Minecraft.getInstance().getFps();
+            ImGui.text("FPS: %d (ft: %.03f)".formatted(fps, (float)1/fps));
+
             ImGui.separatorText("Movie");
             ImGui.text("Movie : %.03fs/%.03fs".formatted((float)renderedScenesMs/1000, (float)totalMovieLength/1000));
             ImGui.progressBar((float)renderedScenesMs/totalMovieLength, -1f, 0f, "###progressbar");
