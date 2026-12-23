@@ -92,8 +92,10 @@ public class DummyEntity extends Entity {
         return displayEntityType;
     }
 
-    public void updateModelPartPos(String partPath, Vec3 newPos) {
-        animationState.partPositions.put(partPath, newPos);
+    public void updateModelPartPos(String partPath, Vec3 newPos, boolean useOffset) {
+        animationState.partPositions.put(partPath,
+                new DummyEntityAnimationState.PartPos(newPos, useOffset)
+        );
     }
 
     public void updateModelPartRot(String partPath, Vec3 newRot) {

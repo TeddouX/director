@@ -26,7 +26,7 @@ public class CameraPositionTrack extends AbstractTrack<CameraPositionTrack.Keyfr
 
     @Override
     public void update(long ms) {
-        KeyframePair<Keyframe> keyframes = getKeyframesAroundNoNulls(ms);
+        KeyframePair<Keyframe> keyframes = getKeyframesAround(ms);
         if (keyframes == null) return;
 
         Keyframe before = keyframes.before();

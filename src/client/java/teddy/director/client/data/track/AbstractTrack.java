@@ -144,18 +144,6 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         if (lower == null && higher == null) return null;
 
         return new KeyframePair<>(
-                lower == null ? null : lower.getValue(),
-                higher == null ? null : higher.getValue()
-        );
-    }
-
-    protected final @Nullable KeyframePair<T> getKeyframesAroundNoNulls(long ms) {
-        Map.Entry<Long, T> lower  = getKeyframes().floorEntry(ms);
-        Map.Entry<Long, T> higher = getKeyframes().ceilingEntry(ms);
-
-        if (lower == null && higher == null) return null;
-
-        return new KeyframePair<>(
                 lower == null ? higher.getValue() : lower.getValue(),
                 higher == null ? lower.getValue() : higher.getValue()
         );

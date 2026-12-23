@@ -1,7 +1,7 @@
 package teddy.director.client.data.track;
 
 import imgui.ImGui;
-import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.jspecify.annotations.NonNull;
@@ -37,13 +37,10 @@ public class DummyModelPartPosTrack extends AbstractDummyModelPartTrack<DummyMod
         Keyframe after = keyframes.after();
 
         Vec3 lerpedPos;
-        if (before == null) {
-            // We aren't between two keyframes, but before one
-            lerpedPos = getDefaultModelPartPos();
+        if (before == after) {
+            lerpedPos = after.position;
         }
         else {
-            if (after == null) after = before;
-
             float t = getLerpCoeff(before, after, ms);
             lerpedPos = before.position.lerp(after.position, t);
         }
@@ -55,7 +52,7 @@ public class DummyModelPartPosTrack extends AbstractDummyModelPartTrack<DummyMod
                 continue;
             }
 
-            dummyEntity.updateModelPartPos(getModelPartPath(), lerpedPos);
+            dummyEntity.updateModelPartPos(getModelPartPath(), lerpedPos, shouldUseOffset());
         }
     }
 
@@ -68,9 +65,9 @@ public class DummyModelPartPosTrack extends AbstractDummyModelPartTrack<DummyMod
     }
 
     public static class Keyframe extends AbstractKeyframe {
-        public Vec3 position = new Vec3(0, 0, 0);
+        private final transient Vec3Input posInput = new Vec3Input("Offset", 0.01f);
 
-        private final transient Vec3Input posInput = new Vec3Input("Position", 0.01f);
+        public Vec3 position = new Vec3(0, 0, 0);
 
         public Keyframe() {
             super();
@@ -78,13 +75,11 @@ public class DummyModelPartPosTrack extends AbstractDummyModelPartTrack<DummyMod
 
         public Keyframe(long ms, DummyModelPartPosTrack parent) {
             super(ms, parent);
-            setPositionToDefault();
         }
 
         @Override
         public void setParentTrack(AbstractTrack<?> track) {
             super.setParentTrack(track);
-            setPositionToDefault();
         }
 
         @Override
@@ -100,20 +95,14 @@ public class DummyModelPartPosTrack extends AbstractDummyModelPartTrack<DummyMod
             boolean dirty = posInput.draw(pos -> position = pos.multiply(1, -1, 1));
             dirty |= drawGizmo();
 
-            if (ImGui.button("Reset to default")) {
-                position = ((DummyModelPartPosTrack) getParentTrack()).getDefaultModelPartPos();
+            if (ImGui.button("Reset")) {
+                position = Vec3.ZERO;
                 updateInputs();
-
                 dirty = true;
             }
 
             if (dirty)
                 TimelineWindow.playhead.setMs(ms);
-        }
-
-        private void setPositionToDefault() {
-            ModelPart modelPart = ((DummyModelPartPosTrack) getParentTrack()).getModelPart();
-            position = new Vec3(modelPart.x, modelPart.y, modelPart.z);
         }
 
         private boolean drawGizmo() {
@@ -125,20 +114,34 @@ public class DummyModelPartPosTrack extends AbstractDummyModelPartTrack<DummyMod
             if (dummyEntity == null) return false;
 
             Vec3 dummyPos = dummyEntity.position();
-            Vec3 worldPos = position.scale(1f/16).multiply(1, -1, 1).add(dummyPos);
+            Vec3 worldPos = parentTrack.getDefaultModelPartPos()
+                    .add(position)
+                    .yRot(dummyEntity.yBodyRot * Mth.DEG_TO_RAD)
+                    .scale(1f/16)
+                    .add(0, -1.501f, 0)
+                    .multiply(1, -1, -1)
+                    .add(dummyPos);
+
             if (!Freecam.isInFront(worldPos))
                 return false;
 
             Matrix4f newModel = ImGuiRendering.drawTGizmo(
                     Freecam.viewMat.get(new float[16]),
                     Freecam.projMat.get(new float[16]),
-                    Freecam.getModelMat(worldPos)
+                    Freecam.getModelMat(worldPos, dummyEntity.yBodyRot, 0f)
             );
 
             if (newModel == null) return false;
 
             worldPos = ImGuiRendering.getTranslation(newModel, Freecam.pos);
-            position = worldPos.subtract(dummyPos).scale(16f).multiply(1, -1, 1);
+            position = worldPos
+                    .subtract(dummyPos)
+                    .multiply(1, -1, -1)
+                    .subtract(0, -1.501f, 0)
+                    .scale(16f)
+                    .yRot(-dummyEntity.yBodyRot * Mth.DEG_TO_RAD)
+                    .subtract(parentTrack.getDefaultModelPartPos());
+
             updateInputs();
 
             return true;

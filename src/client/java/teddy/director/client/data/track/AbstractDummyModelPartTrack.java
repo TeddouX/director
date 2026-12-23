@@ -18,6 +18,8 @@ import java.lang.reflect.Type;
 import java.util.*;
 
 public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> extends AbstractTrack<T> {
+    private boolean useOffset = true;
+
     protected List<UUID> controlledDummies = new ArrayList<>();
 
     private String dummyEntityTypeId = "";
@@ -39,6 +41,7 @@ public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> ex
         obj.add("controlled_dummies", gson.toJsonTree(controlledDummies));
         obj.addProperty("controlled_entity_type", dummyEntityTypeId);
         obj.addProperty("controlled_model_part", modelPartPath);
+        obj.addProperty("use_offset", useOffset);
     }
 
     @Override
@@ -47,9 +50,11 @@ public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> ex
 
         JsonElement controlledDummiesElem = obj.get("controlled_dummies");
         if (controlledDummiesElem != null)
-            this.controlledDummies = gson.fromJson(controlledDummiesElem, dummyUUIDsTy);
-        this.dummyEntityTypeId = obj.has("controlled_entity_type") ? obj.get("controlled_entity_type").getAsString() : "";
-        this.modelPartPath = obj.has("controlled_model_part") ? obj.get("controlled_model_part").getAsString() : "";
+            controlledDummies = gson.fromJson(controlledDummiesElem, dummyUUIDsTy);
+
+        dummyEntityTypeId = obj.has("controlled_entity_type") ? obj.get("controlled_entity_type").getAsString() : "";
+        modelPartPath = obj.has("controlled_model_part") ? obj.get("controlled_model_part").getAsString() : "";
+        useOffset = obj.has("use_offset") ? obj.get("use_offset").getAsBoolean() : true;
 
         if (!controlledDummies.isEmpty()) {
             // All dummies should be of the same type, so we can just take the first one
@@ -153,12 +158,17 @@ public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> ex
 
         ImGui.separatorText("Controlled model part");
 
+        if (ImGui.checkbox("Use Offset ?", useOffset))
+            useOffset = !useOffset;
+
         if (dummyEntityType != null) {
             if (ImGui.beginCombo("Model part", modelPartPath.isEmpty() ? "Select a model part..." : modelPartPath)) {
                 Model<?> dummyModel = ModelPartLookup.getEntityModel(dummyEntityType);
                 for (String modelPart : ModelPartLookup.getModelParts(dummyModel).keySet()) {
-                    if (ImGui.selectable(modelPart, modelPartPath.equals(modelPart)))
+                    if (ImGui.selectable(modelPart, modelPartPath.equals(modelPart))) {
                         modelPartPath = modelPart;
+                        loadDummyModelData(modelPartPath);
+                    }
                 }
 
                 ImGui.endCombo();
@@ -185,6 +195,13 @@ public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> ex
         dummyEntityTypeId = dummy.displayEntityID;
         dummyEntityType = Director.entityTypeFromStringId(dummyEntityTypeId);
 
+        if (!modelPartPath.isEmpty())
+            loadDummyModelData(modelPartPath);
+    }
+
+    private void loadDummyModelData(String modelPartPath) {
+        if (modelPartPath.isEmpty()) return;
+
         Model<?> model = ModelPartLookup.getEntityModel(dummyEntityType);
         modelPart = ModelPartLookup.getModelParts(model).get(modelPartPath);
         defaultModelPartPos = new Vec3(modelPart.x, modelPart.y, modelPart.z);
@@ -205,5 +222,9 @@ public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> ex
 
     protected Vec3 getDefaultModelPartRot() {
         return defaultModelPartRot;
+    }
+
+    protected boolean shouldUseOffset() {
+        return useOffset;
     }
 }

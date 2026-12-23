@@ -5,6 +5,7 @@ import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import teddy.director.client.DirectorClient;
@@ -40,9 +41,17 @@ public abstract class ModelFeatureRendererMixin<S> {
             ModelPart part = partLookup.get(path);
             if (part == null) return;
 
-            part.x = (float)pos.x();
-            part.y = (float)pos.y();
-            part.z = (float)pos.z();
+            Vec3 p = pos.pos();
+            if (pos.useOffset()) {
+                part.x += (float)p.x();
+                part.y += (float)p.y();
+                part.z += (float)p.z();
+            }
+            else {
+                part.x = (float)p.x();
+                part.y = (float)p.y();
+                part.z = (float)p.z();
+            }
         });
 
         animState.partRotations.forEach((path, rot) -> {

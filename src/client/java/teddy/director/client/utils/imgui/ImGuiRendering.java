@@ -173,7 +173,7 @@ public class ImGuiRendering {
     @Nullable
     public static Matrix4f drawTGizmo(float[] view, float[] proj, float[] model) {
         ImGuizmo.setID(gizmoID++);
-        ImGuizmo.manipulate(view, proj, Operation.TRANSLATE, Mode.WORLD, model);
+        ImGuizmo.manipulate(view, proj, Operation.TRANSLATE, Mode.LOCAL, model);
         boolean used = ImGuizmo.isUsing();
         isUsingAnyGizmos |= used;
 
