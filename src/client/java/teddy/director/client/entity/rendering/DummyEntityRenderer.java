@@ -73,8 +73,11 @@ public class DummyEntityRenderer extends EntityRenderer<DummyEntity, DummyEntity
         delegateState.bodyRot = entity.yBodyRot;
         delegateState.xRot = entity.getXRot();
         delegateState.yRot = Mth.wrapDegrees(entity.yHeadRot - delegateState.bodyRot);
-        delegateState.walkAnimationPos = entity.walkAnimation.position(partialTicks);
-        delegateState.walkAnimationSpeed = entity.walkAnimation.speed(partialTicks);
+
+        if (entity.data.hasWalkAnim) {
+            delegateState.walkAnimationPos = entity.walkAnimation.position(partialTicks);
+            delegateState.walkAnimationSpeed = entity.walkAnimation.speed(partialTicks);
+        }
 
         if (isPlayer) {
             AvatarRenderState avatarRenderState = (AvatarRenderState) delegateState;

@@ -10,15 +10,14 @@ import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.BlockChangesData;
-import teddy.director.client.data.DummyData;
 import teddy.director.client.data.PlayerPathData;
 import teddy.director.client.data.TimelineData;
 import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.FilteredCombo;
+import teddy.director.client.utils.imgui.ImGuiRendering;
 
 import java.util.List;
-import java.util.Map;
 import java.util.UUID;
 
 public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
@@ -73,6 +72,11 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
             PlayerPathData.Tick pathTick2 = pathData.ticks.get(nextIdx);
             DummyEntity dummyEntity = DirectorClient.getScenePlaybackController().getDummyEntity(controlledDummy);
 
+            if (dummyEntity == null) {
+                controlledDummy = null;
+                return;
+            }
+
             long pathTick1Ms = (kf.getStartingTick() + idx) * MS_PER_TICK;
             long pathTick2Ms = (kf.getStartingTick() + nextIdx) * MS_PER_TICK;
 
@@ -87,6 +91,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
             float body = (float)Mth.rotLerp(t, pathTick1.yBodyRot(), pathTick2.yBodyRot());
             float head = (float)Mth.rotLerp(t, pathTick1.yHeadRot(), pathTick2.yHeadRot());
 
+            dummyEntity.setOldPosAndRot();
             dummyEntity.setPos(lerpedPos);
             dummyEntity.setXRot(xRot);
             dummyEntity.yBodyRot = body;
@@ -121,28 +126,9 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
     @Override
     public void drawEditWindowContents() {
         ImGui.separatorText("Controlled Dummy");
-
-        Map<UUID, DummyData> allDummies = getParentScene().dummies;
-
-        String comboDefault = "Set controlled dummy...";
-        if (controlledDummy != null)
-            comboDefault = allDummies.get(controlledDummy).name;
-
-        if (ImGui.beginCombo("Dummy##combo", comboDefault)) {
-            boolean anyDrawn = false;
-            for (DummyData dummy : allDummies.values()) {
-                if (!dummy.isPlayer()) continue;
-
-                anyDrawn = true;
-                if (ImGui.selectable(dummy.name))
-                    controlledDummy = dummy.uuid;
-            }
-
-            if (!anyDrawn)
-                ImGui.textDisabled("There are no player dummies in this scene");
-
-            ImGui.endCombo();
-        }
+        UUID selected = ImGuiRendering.drawDummySelectCombo(getParentScene().dummies, controlledDummy);
+        if (selected != null)
+            controlledDummy = selected;
     }
 
     @Override

@@ -420,6 +420,8 @@ public class TimelineTracks {
         if (ImGui.isKeyDown(ImGuiKey.LeftShift))
             timelineVerticalScroll -= rawScroll * SCROLL_SENS;
 
-        timelineVerticalScroll = Math.clamp(timelineVerticalScroll, 0, DirectorClient.currentTimeline.tracks.size() - 1);
+        int numTracks = DirectorClient.currentTimeline.tracks.size();
+        if (numTracks > 0)
+            timelineVerticalScroll = Math.clamp(timelineVerticalScroll, 0, numTracks - 1);
     }
 }

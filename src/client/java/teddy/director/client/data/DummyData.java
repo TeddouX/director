@@ -17,6 +17,7 @@ public class DummyData extends Named {
     public Vec3 pos;
     public boolean isSlim;
     public UUID skinUUID;
+    public boolean hasWalkAnim;
 
     public DummyData() {
         super("");

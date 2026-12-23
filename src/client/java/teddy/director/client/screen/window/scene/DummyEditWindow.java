@@ -25,6 +25,7 @@ public class DummyEditWindow {
     private final ImBoolean dummyEditWindowOpen = new ImBoolean(false);
     private final ImString dummyRenameImString = new ImString();
     private final ImBoolean isDummySlimPlayerImBool = new ImBoolean(false);
+    private final ImBoolean hasWalkAnimImBool = new ImBoolean(false);
 
     private boolean dummyEditWindowWasOpened = false;
     private boolean hasEmptyRenameDummyStrErr = false;
@@ -59,6 +60,10 @@ public class DummyEditWindow {
 
         ImGui.separator();
 
+        ImGui.checkbox("Has walk anim ?", hasWalkAnimImBool);
+
+        ImGui.separator();
+
         drawPlayerSpecials();
 
         if (ImGui.button("Done")) {
@@ -66,6 +71,7 @@ public class DummyEditWindow {
 
             if (!hasEmptyRenameDummyStrErr) {
                 selectedDummy.name = dummyRenameImString.get();
+                selectedDummy.hasWalkAnim = hasWalkAnimImBool.get();
 
                 String newEntityId = BuiltInRegistries.ENTITY_TYPE.getKey(selectedEntityType).toString();
 
@@ -79,7 +85,6 @@ public class DummyEditWindow {
                 }
 
                 close();
-
             }
         }
 
@@ -119,6 +124,8 @@ public class DummyEditWindow {
 
         entityTypeCombo.setSelectedItemIdx(idx);
         selectedEntityType = entityType;
+
+        hasWalkAnimImBool.set(dummyData.hasWalkAnim);
 
         if (dummyData.isPlayer()) {
             List<SkinData> skins = DirectorClient.currentMovie.getOrderedSkins();

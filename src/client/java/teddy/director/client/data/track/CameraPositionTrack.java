@@ -32,7 +32,7 @@ public class CameraPositionTrack extends AbstractTrack<CameraPositionTrack.Keyfr
         Keyframe before = keyframes.before();
         Keyframe after = keyframes.after();
 
-        float t = getLerpCoeff(before, after, ms);
+        double t = getLerpCoeff(before, after, ms);
         DirectorClient.renderState.renderCamera.pos = before.pos.lerp(after.pos, t);
     }
 

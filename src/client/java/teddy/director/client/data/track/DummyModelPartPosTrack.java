@@ -41,7 +41,7 @@ public class DummyModelPartPosTrack extends AbstractDummyModelPartTrack<DummyMod
             lerpedPos = after.position;
         }
         else {
-            float t = getLerpCoeff(before, after, ms);
+            double t = getLerpCoeff(before, after, ms);
             lerpedPos = before.position.lerp(after.position, t);
         }
 

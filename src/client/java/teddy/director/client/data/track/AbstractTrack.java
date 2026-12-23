@@ -155,12 +155,12 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         return lower.getValue();
     }
 
-    protected final float getLerpCoeff(T before, T after, long curr) {
+    protected final double getLerpCoeff(T before, T after, long curr) {
         long dBefAf = after.ms - before.ms;
         long dBefCurr = curr - before.ms;
 
-        float x = dBefAf == 0 ? 1f : (float) dBefCurr / dBefAf;
-        return Math.clamp(x, 0f, 1f);
+        double x = dBefAf == 0 ? 1 : (double) dBefCurr / dBefAf;
+        return Math.clamp(x, 0, 1);
     }
 
     protected static int msToTick(long ms) {

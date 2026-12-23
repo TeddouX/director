@@ -31,7 +31,7 @@ public class CameraRotationTrack extends AbstractTrack<CameraRotationTrack.Keyfr
         Keyframe before = keyframes.before();
         Keyframe after = keyframes.after();
 
-        float t = getLerpCoeff(before, after, ms);
+        float t = (float)getLerpCoeff(before, after, ms);
         RenderCamera renderCam = DirectorClient.renderState.renderCamera;
         renderCam.yaw = Mth.lerp(t, before.yaw, after.yaw);
         renderCam.pitch = Mth.lerp(t, before.pitch, after.pitch);

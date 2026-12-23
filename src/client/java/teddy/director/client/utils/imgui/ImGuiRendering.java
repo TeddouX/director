@@ -17,6 +17,10 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
+import teddy.director.client.data.DummyData;
+
+import java.util.Map;
+import java.util.UUID;
 
 public class ImGuiRendering {
     private static final int[][] CUBE_EDGES = {
@@ -186,7 +190,7 @@ public class ImGuiRendering {
     @Nullable
     public static Matrix4f drawTGizmo(float[] view, float[] proj, float[] model) {
         ImGuizmo.setID(gizmoID++);
-        ImGuizmo.manipulate(view, proj, Operation.TRANSLATE, Mode.LOCAL, model);
+        ImGuizmo.manipulate(view, proj, Operation.TRANSLATE, Mode.WORLD, model);
         boolean used = ImGuizmo.isUsing();
         isUsingAnyGizmos |= used;
 
@@ -222,6 +226,31 @@ public class ImGuiRendering {
         float yaw = (float) Math.toDegrees(Mth.atan2(-f.x, f.z));
         float pitch = (float) Math.toDegrees(Math.asin(Math.clamp(-f.y, -1, 1)));
         return new Rotation(yaw, pitch);
+    }
+
+    public static @Nullable UUID drawDummySelectCombo(Map<UUID, DummyData> allDummies, @Nullable UUID selectedDummy) {
+        UUID selected = null;
+        String comboDefault = "Set controlled dummy...";
+        if (selectedDummy != null)
+            comboDefault = allDummies.get(selectedDummy).name;
+
+        if (ImGui.beginCombo("Dummy##combo", comboDefault)) {
+            boolean anyDrawn = false;
+            for (DummyData dummy : allDummies.values()) {
+                if (!dummy.isPlayer()) continue;
+
+                anyDrawn = true;
+                if (ImGui.selectable(dummy.name))
+                    selected = dummy.uuid;
+            }
+
+            if (!anyDrawn)
+                ImGui.textDisabled("There are no player dummies in this scene");
+
+            ImGui.endCombo();
+        }
+
+        return selected;
     }
 
     public record Rotation(float yaw, float pitch) {}

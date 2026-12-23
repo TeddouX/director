@@ -42,7 +42,7 @@ public class DummyModelPartRotTrack extends AbstractDummyModelPartTrack<DummyMod
             lerpedRot = after.rotation;
         }
         else {
-            float t = getLerpCoeff(before, after, ms);
+            double t = getLerpCoeff(before, after, ms);
             lerpedRot = before.rotation.lerp(after.rotation, t);
         }
 
