@@ -1,8 +1,8 @@
 package teddy.director.client.data.track;
 
-import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 public record KeyframePair<T extends AbstractKeyframe>(
-        @NotNull T before,
-        @NotNull T after
+        @Nullable T before,
+        @Nullable T after
 ) {}

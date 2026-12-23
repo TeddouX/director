@@ -3,6 +3,7 @@ package teddy.director.client.data;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import org.jetbrains.annotations.NotNull;
 import teddy.director.Director;
 import teddy.director.client.data.track.AbstractTrack;
 import teddy.director.client.data.track.TrackRegistry;
@@ -63,21 +64,21 @@ public class TimelineData extends Named {
         Files.writeString(saveFile, gson.toJson(saveData));
     }
 
-    public static TimelineData load(Path sceneFolderPath, UUID uuid, Gson gson) throws IOException {
+    public static TimelineData load(Path sceneFolderPath, UUID uuid, Gson gson, @NotNull SceneData parentScene) throws IOException {
         Path timelineFolderPath = getSaveFolderPath(sceneFolderPath, uuid);
         Path saveFile = getSaveFilePath(sceneFolderPath, uuid);
         TimelineData timelineData = new TimelineData();
 
         try (Reader reader = Files.newBufferedReader(saveFile)) {
             SaveData saveData = gson.fromJson(reader, SaveData.class);
+            timelineData.parentScene = parentScene;
             timelineData.uuid = saveData.uuid;
             timelineData.name = saveData.name;
 
             for (UUID trackUUID : saveData.trackUUIDs) {
                 Path trackFile = timelineFolderPath.resolve(trackUUID.toString() + ".json");
                 JsonObject obj = JsonParser.parseReader(Files.newBufferedReader(trackFile)).getAsJsonObject();
-                AbstractTrack<?> track = TrackRegistry.read(obj, gson);
-                track.setParentTimeline(timelineData);
+                AbstractTrack<?> track = TrackRegistry.read(obj, gson, timelineData);
 
                 timelineData.tracks.add(track);
             }

@@ -6,6 +6,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import org.jetbrains.annotations.NotNull;
+import org.jspecify.annotations.Nullable;
 import teddy.director.Director;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.DummyData;
@@ -136,7 +138,7 @@ public class ScenePlaybackController {
         dummyEntities.put(dummy.uuid, dummyEntity);
     }
 
-    public DummyEntity getDummyEntity(UUID uuid) {
+    public @Nullable DummyEntity getDummyEntity(@NotNull UUID uuid) {
         return dummyEntities.get(uuid);
     }
 

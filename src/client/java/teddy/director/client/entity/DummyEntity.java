@@ -16,7 +16,7 @@ import teddy.director.client.entity.rendering.DummyEntityAnimationState;
 public class DummyEntity extends Entity {
     public EntityType<?> displayEntityType;
     public DummyData data;
-    public DummyEntityAnimationState animationState;
+    public final DummyEntityAnimationState animationState = new DummyEntityAnimationState();
 
     public float yBodyRot = 0;
     public float yHeadRot = 0;
@@ -35,12 +35,10 @@ public class DummyEntity extends Entity {
 
     public DummyEntity(EntityType<DummyEntity> type, Level level) {
         super(type, level);
-        this.animationState = new DummyEntityAnimationState();
     }
 
     public DummyEntity(EntityType<DummyEntity> type, Level level, DummyData data) {
         super(type, level);
-        this.animationState = new DummyEntityAnimationState();
         this.data = data;
     }
 

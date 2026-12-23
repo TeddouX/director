@@ -3,9 +3,9 @@ package teddy.director.client.data.track;
 import imgui.ImGui;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
-import org.joml.Vector3f;
 import org.jspecify.annotations.NonNull;
 import teddy.director.client.DirectorClient;
+import teddy.director.client.data.TimelineData;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
@@ -14,6 +14,10 @@ import teddy.director.client.utils.imgui.ImGuiRendering;
 public class CameraRotationTrack extends AbstractTrack<CameraRotationTrack.Keyframe> {
     public static final String TYPE_ID = "camera_rot";
 
+    public CameraRotationTrack(TimelineData parentTimeline) {
+        super(parentTimeline);
+    }
+
     @Override
     public String getTypeID() {
         return TYPE_ID;
@@ -21,13 +25,13 @@ public class CameraRotationTrack extends AbstractTrack<CameraRotationTrack.Keyfr
 
     @Override
     public void update(long ms) {
-        KeyframePair<Keyframe> keyframes = getKeyframesAround(ms);
+        KeyframePair<Keyframe> keyframes = getKeyframesAroundNoNulls(ms);
         if (keyframes == null) return;
 
         Keyframe before = keyframes.before();
         Keyframe after = keyframes.after();
 
-        float t = getLerpCoeff(keyframes, ms);
+        float t = getLerpCoeff(before, after, ms);
         RenderCamera renderCam = DirectorClient.renderState.renderCamera;
         renderCam.yaw = Mth.lerp(t, before.yaw, after.yaw);
         renderCam.pitch = Mth.lerp(t, before.pitch, after.pitch);
@@ -35,7 +39,7 @@ public class CameraRotationTrack extends AbstractTrack<CameraRotationTrack.Keyfr
 
     @Override
     public @NonNull Keyframe createKeyframe(long ms) {
-        Keyframe kf = new Keyframe(ms);
+        Keyframe kf = new Keyframe(ms, this);
 
         RenderCamera renderCam = DirectorClient.renderState.renderCamera;
         kf.yaw = renderCam.yaw;
@@ -54,8 +58,8 @@ public class CameraRotationTrack extends AbstractTrack<CameraRotationTrack.Keyfr
 
         public Keyframe() { super(); }
 
-        public Keyframe(long ms) {
-            super(ms);
+        public Keyframe(long ms, CameraRotationTrack parent) {
+            super(ms, parent);
         }
 
         @Override
@@ -97,7 +101,7 @@ public class CameraRotationTrack extends AbstractTrack<CameraRotationTrack.Keyfr
             if (!Freecam.isInFront(renderCamera.pos))
                 return false;
 
-            Matrix4f newModel = ImGuiRendering.drawRXRYTGizmos(
+            Matrix4f newModel = ImGuiRendering.drawRXRYGizmos(
                     Freecam.viewMat.get(new float[16]),
                     Freecam.projMat.get(new float[16]),
                     Freecam.getModelMat(renderCamera.pos, yaw, pitch)
@@ -106,9 +110,9 @@ public class CameraRotationTrack extends AbstractTrack<CameraRotationTrack.Keyfr
             if (newModel == null)
                 return false;
 
-            Vector3f f = newModel.getColumn(2, new Vector3f()).negate().normalize();
-            yaw = (float) Math.toDegrees(Mth.atan2(-f.x, f.z));
-            pitch = (float) Math.toDegrees(Math.asin(Math.clamp(-f.y, -1, 1)));
+            ImGuiRendering.Rotation rot = ImGuiRendering.getYawAndPitch(newModel);
+            yaw = rot.yaw();
+            pitch = rot.pitch();
 
             updateInputs();
 

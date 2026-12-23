@@ -10,6 +10,7 @@ import imgui.type.ImBoolean;
 import imgui.type.ImString;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import teddy.director.client.data.SceneData;
 import teddy.director.client.data.TimelineData;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.Named;
@@ -29,21 +30,18 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
     private UUID uuid = UUID.randomUUID();
     protected long lastKeyframeMs = 0;
     private final ImBoolean windowOpen = new ImBoolean(false);
-    private TimelineData parentTimeline = null;
+    private final TimelineData parentTimeline;
 
     private TreeMap<Long, T> keyframes = new TreeMap<>();
 
     private final ImString trackNameImString = new ImString();
 
-    public AbstractTrack() {
+    public AbstractTrack(TimelineData parentTimeline) {
         super("");
+        this.parentTimeline = parentTimeline;
     }
 
     public abstract String getTypeID();
-
-    public final void setParentTimeline(TimelineData timeline) {
-        parentTimeline = timeline;
-    }
 
     public void save(JsonObject obj, Gson gson) {
         obj.addProperty("uuid", uuid.toString());
@@ -88,10 +86,7 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
 
     public final void addKeyframe(long ms, T kf) {
         getKeyframes().put(ms, kf);
-        kf.setParentTrack(this);
-
-        if (ms > lastKeyframeMs)
-            lastKeyframeMs = ms;
+        computeLastKeyframeMs();
     }
 
     public final void deleteKeyframe(AbstractKeyframe kf) {
@@ -143,19 +138,27 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
     }
 
     protected final @Nullable KeyframePair<T> getKeyframesAround(long ms) {
-        if (getKeyframes().isEmpty())
-            return null;
-
         Map.Entry<Long, T> lower  = getKeyframes().floorEntry(ms);
         Map.Entry<Long, T> higher = getKeyframes().ceilingEntry(ms);
 
-        if (lower == null && higher == null)
-            return null;
+        if (lower == null && higher == null) return null;
 
-        if (lower == null) lower = higher;
-        if (higher == null) higher = lower;
+        return new KeyframePair<>(
+                lower == null ? null : lower.getValue(),
+                higher == null ? null : higher.getValue()
+        );
+    }
 
-        return new KeyframePair<>(lower.getValue(), higher.getValue());
+    protected final @Nullable KeyframePair<T> getKeyframesAroundNoNulls(long ms) {
+        Map.Entry<Long, T> lower  = getKeyframes().floorEntry(ms);
+        Map.Entry<Long, T> higher = getKeyframes().ceilingEntry(ms);
+
+        if (lower == null && higher == null) return null;
+
+        return new KeyframePair<>(
+                lower == null ? higher.getValue() : lower.getValue(),
+                higher == null ? lower.getValue() : higher.getValue()
+        );
     }
 
     protected final @Nullable T getKeyframeBeforeOrAt(long ms) {
@@ -164,14 +167,11 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
         return lower.getValue();
     }
 
-    protected final float getLerpCoeff(KeyframePair<T> keyframes, long curr) {
-        T before = keyframes.before();
-        T after = keyframes.after();
-
+    protected final float getLerpCoeff(T before, T after, long curr) {
         long dBefAf = after.ms - before.ms;
         long dBefCurr = curr - before.ms;
 
-        float x = dBefAf == 0 ? 0f : (float) dBefCurr / dBefAf;
+        float x = dBefAf == 0 ? 1f : (float) dBefCurr / dBefAf;
         return Math.clamp(x, 0f, 1f);
     }
 
@@ -228,6 +228,10 @@ public abstract class AbstractTrack<T extends AbstractKeyframe> extends Named {
 
     public TimelineData getParentTimeline() {
         return parentTimeline;
+    }
+
+    public SceneData getParentScene() {
+        return getParentTimeline().getParentScene();
     }
 }
 

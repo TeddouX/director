@@ -6,10 +6,12 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import imgui.ImGui;
 import net.minecraft.client.model.Model;
+import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.phys.Vec3;
 import teddy.director.Director;
-import teddy.director.client.DirectorClient;
 import teddy.director.client.data.DummyData;
+import teddy.director.client.data.TimelineData;
 import teddy.director.client.entity.rendering.ModelPartLookup;
 
 import java.lang.reflect.Type;
@@ -17,9 +19,18 @@ import java.util.*;
 
 public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> extends AbstractTrack<T> {
     protected List<UUID> controlledDummies = new ArrayList<>();
-    protected EntityType<?> dummyEntityType = null;
-    protected String dummyModelPart = "";
+
     private String dummyEntityTypeId = "";
+    protected EntityType<?> dummyEntityType = null;
+
+    private ModelPart modelPart = null;
+    private String modelPartPath = "";
+    private Vec3 defaultModelPartPos = Vec3.ZERO;
+    private Vec3 defaultModelPartRot = Vec3.ZERO;
+
+    public AbstractDummyModelPartTrack(TimelineData parentTimeline) {
+        super(parentTimeline);
+    }
 
     @Override
     public void save(JsonObject obj, Gson gson) {
@@ -27,20 +38,27 @@ public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> ex
 
         obj.add("controlled_dummies", gson.toJsonTree(controlledDummies));
         obj.addProperty("controlled_entity_type", dummyEntityTypeId);
-        obj.addProperty("controlled_model_part", dummyModelPart);
+        obj.addProperty("controlled_model_part", modelPartPath);
     }
 
     @Override
     public void load(JsonObject obj, Gson gson) {
-        super.load(obj, gson);
-
         Type dummyUUIDsTy = new TypeToken<List<UUID>>(){}.getType();
 
         JsonElement controlledDummiesElem = obj.get("controlled_dummies");
         if (controlledDummiesElem != null)
             this.controlledDummies = gson.fromJson(controlledDummiesElem, dummyUUIDsTy);
         this.dummyEntityTypeId = obj.has("controlled_entity_type") ? obj.get("controlled_entity_type").getAsString() : "";
-        this.dummyModelPart = obj.has("controlled_model_part") ? obj.get("controlled_model_part").getAsString() : "";
+        this.modelPartPath = obj.has("controlled_model_part") ? obj.get("controlled_model_part").getAsString() : "";
+
+        if (!controlledDummies.isEmpty()) {
+            // All dummies should be of the same type, so we can just take the first one
+            DummyData dummy = getParentScene().dummies.get(controlledDummies.getFirst());
+            if (dummy != null)
+                loadDummyFields(dummy);
+        }
+
+        super.load(obj, gson);
     }
 
     @Override
@@ -53,7 +71,7 @@ public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> ex
         float btnSize = ImGui.getFrameHeight();
         float padding = ImGui.getStyle().getWindowPaddingX();
 
-        Map<UUID, DummyData> allDummies = DirectorClient.getAllDummies();
+        Map<UUID, DummyData> allDummies = getParentScene().dummies;
 
         ImGui.setNextItemWidth(-1);
         if (ImGui.beginCombo("##combo", "Add controlled dummy...")) {
@@ -64,13 +82,6 @@ public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> ex
                 if (controlledDummies.contains(dummy.uuid))
                     continue;
 
-                boolean showWarnOnAdd = false;
-                if (!dummyEntityTypeId.isEmpty() && !Objects.equals(dummyEntityTypeId, dummy.displayEntityID)) {
-                    if (controlledDummies.isEmpty())
-                        showWarnOnAdd = true;
-                    else continue;
-                }
-
                 anyShown = true;
                 ImGui.pushID(i);
 
@@ -78,11 +89,25 @@ public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> ex
                 ImGui.text(dummy.name);
 
                 ImGui.sameLine(ImGui.getWindowWidth() - btnSize - padding);
-                if (ImGui.button("+###%s".formatted(dummy.uuid), btnSize, btnSize)) {
-                    if (showWarnOnAdd);
-                        // TODO : Warn user and delete keyframes
-                    else
+
+                if (ImGui.button("+###add_button_%s".formatted(dummy.uuid), btnSize, btnSize)) {
+                    boolean showWarnOnAdd = false;
+                    boolean shouldAdd = true;
+                    if (!dummyEntityTypeId.isEmpty() && !Objects.equals(dummyEntityTypeId, dummy.displayEntityID)) {
+                        shouldAdd = false;
+                        if (controlledDummies.isEmpty())
+                            showWarnOnAdd = true;
+                    }
+
+                    if (showWarnOnAdd) {
+                        // TODO : Warn user and delete old keyframes
+                    }
+                    else if (shouldAdd) {
+                        if (controlledDummies.isEmpty())
+                            loadDummyFields(dummy);
+
                         controlledDummies.add(dummy.uuid);
+                    }
                 }
 
                 ImGui.popID();
@@ -100,10 +125,13 @@ public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> ex
             int toRemove = -1;
             for (int i = 0; i < controlledDummies.size(); i++) {
                 UUID dummyUUID = controlledDummies.get(i);
-                DummyData dummyData = DirectorClient.getDummy(dummyUUID);
+                DummyData dummyData = allDummies.get(dummyUUID);
+                if (dummyData == null) continue;
 
-                if (dummyData == null)
+                if (!Objects.equals(dummyData.displayEntityID, dummyEntityTypeId)) {
+                    toRemove = i;
                     continue;
+                }
 
                 ImGui.pushID(i);
 
@@ -125,13 +153,12 @@ public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> ex
 
         ImGui.separatorText("Controlled model part");
 
-        EntityType<?> entityType = getDummyEntityType();
-        if (entityType != null) {
-            if (ImGui.beginCombo("Model part", dummyModelPart.isEmpty() ? "Select a model part..." : dummyModelPart)) {
-                Model<?> dummyModel = ModelPartLookup.getEntityModel(entityType);
-                for (String modelPart : ModelPartLookup.get(dummyModel).keySet()) {
-                    if (ImGui.selectable(modelPart, dummyModelPart.equals(modelPart)))
-                        dummyModelPart = modelPart;
+        if (dummyEntityType != null) {
+            if (ImGui.beginCombo("Model part", modelPartPath.isEmpty() ? "Select a model part..." : modelPartPath)) {
+                Model<?> dummyModel = ModelPartLookup.getEntityModel(dummyEntityType);
+                for (String modelPart : ModelPartLookup.getModelParts(dummyModel).keySet()) {
+                    if (ImGui.selectable(modelPart, modelPartPath.equals(modelPart)))
+                        modelPartPath = modelPart;
                 }
 
                 ImGui.endCombo();
@@ -141,25 +168,42 @@ public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> ex
 
     @Override
     public boolean isInvalid() {
-        return controlledDummies.isEmpty() || dummyModelPart.isEmpty();
+        return controlledDummies.isEmpty() || modelPartPath.isEmpty();
     }
 
     @Override
     public String getInvalidReason() {
         if (controlledDummies.isEmpty())
             return "No controlled dummies selected";
-        else if (dummyModelPart.isEmpty())
+        else if (modelPartPath.isEmpty())
             return "No model part selected";
         else
             return "";
     }
 
-    private EntityType<?> getDummyEntityType() {
-        if (dummyEntityTypeId.isEmpty() && !controlledDummies.isEmpty())
-            dummyEntityTypeId = DirectorClient.getDummy(controlledDummies.getFirst()).displayEntityID;
+    private void loadDummyFields(DummyData dummy) {
+        dummyEntityTypeId = dummy.displayEntityID;
+        dummyEntityType = Director.entityTypeFromStringId(dummyEntityTypeId);
 
-        if (dummyEntityType == null && !dummyEntityTypeId.isEmpty())
-            dummyEntityType = Director.entityTypeFromStringId(dummyEntityTypeId);
-        return dummyEntityType;
+        Model<?> model = ModelPartLookup.getEntityModel(dummyEntityType);
+        modelPart = ModelPartLookup.getModelParts(model).get(modelPartPath);
+        defaultModelPartPos = new Vec3(modelPart.x, modelPart.y, modelPart.z);
+        defaultModelPartRot = new Vec3(modelPart.xRot, modelPart.yRot, modelPart.zRot);
+    }
+
+    protected String getModelPartPath() {
+        return modelPartPath;
+    }
+
+    protected ModelPart getModelPart() {
+        return modelPart;
+    }
+
+    protected Vec3 getDefaultModelPartPos() {
+        return defaultModelPartPos;
+    }
+
+    protected Vec3 getDefaultModelPartRot() {
+        return defaultModelPartRot;
     }
 }

@@ -15,6 +15,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 public class ImGuiRendering {
@@ -197,4 +198,22 @@ public class ImGuiRendering {
 
         ImGuiMC.image(tex, w, h, 0, 1, 1, 0);
     }
+
+    public static Vec3 getTranslation(Matrix4f model, Vec3 camPos) {
+        Vector3f t = model.getColumn(3, new Vector3f());
+        return new Vec3(t).add(camPos);
+    }
+
+    public static Rotation getYawAndPitch(Matrix4f model) {
+        Vector3f f = model.getColumn(2, new Vector3f()).negate().normalize();
+        float yaw = (float) Math.toDegrees(Mth.atan2(-f.x, f.z));
+        float pitch = (float) Math.toDegrees(Math.asin(Math.clamp(-f.y, -1, 1)));
+        return new Rotation(yaw, pitch);
+    }
+
+    public static Vec3 getRotation(Matrix4f model) {
+        return Vec3.ZERO;
+    }
+
+    public record Rotation(float yaw, float pitch) {}
 }

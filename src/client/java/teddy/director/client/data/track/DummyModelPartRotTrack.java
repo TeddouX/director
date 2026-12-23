@@ -3,15 +3,16 @@ package teddy.director.client.data.track;
 import imgui.ImGui;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.NonNull;
-import teddy.director.client.DirectorClient;
-import teddy.director.client.entity.DummyEntity;
+import teddy.director.client.data.TimelineData;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.Vec3Input;
 
-import java.util.UUID;
-
 public class DummyModelPartRotTrack extends AbstractDummyModelPartTrack<DummyModelPartRotTrack.Keyframe> {
     public static final String TYPE_ID = "dummy_model_part_rot";
+
+    public DummyModelPartRotTrack(TimelineData parentTimeline) {
+        super(parentTimeline);
+    }
 
     @Override
     public String getTypeID() {
@@ -23,21 +24,21 @@ public class DummyModelPartRotTrack extends AbstractDummyModelPartTrack<DummyMod
         KeyframePair<Keyframe> keyframes = getKeyframesAround(ms);
         if (keyframes == null) return;
 
-        Keyframe before = keyframes.before();
-        Keyframe after = keyframes.after();
-
-        float t = getLerpCoeff(keyframes, ms);
-        Vec3 lerpedRot = before.rotation.lerp(after.rotation, t);
-
-        for (UUID controlledDummyUUID : controlledDummies) {
-            DummyEntity dummyEntity = DirectorClient.getScenePlaybackController().getDummyEntity(controlledDummyUUID);
-            dummyEntity.updateModelPartRot(dummyModelPart, lerpedRot);
-        }
+//        Keyframe before = keyframes.before();
+//        Keyframe after = keyframes.after();
+//
+//        float t = getLerpCoeff(before, after, ms);
+//        Vec3 lerpedRot = before.rotation.lerp(after.rotation, t);
+//
+//        for (UUID controlledDummyUUID : controlledDummies) {
+//            DummyEntity dummyEntity = DirectorClient.getScenePlaybackController().getDummyEntity(controlledDummyUUID);
+//            dummyEntity.updateModelPartRot(getModelPartPath(), lerpedRot);
+//        }
     }
 
     @Override
     public @NonNull Keyframe createKeyframe(long ms) {
-        Keyframe kf = new Keyframe(ms);
+        Keyframe kf = new Keyframe(ms, this);
         addKeyframe(ms, kf);
         return kf;
     }
@@ -48,11 +49,11 @@ public class DummyModelPartRotTrack extends AbstractDummyModelPartTrack<DummyMod
         private final transient Vec3Input rotInput = new Vec3Input("Position", 0.01f);
 
         public Keyframe() {
-            super(0);
+            super();
         }
 
-        public Keyframe(long ms) {
-            super(ms);
+        public Keyframe(long ms, DummyModelPartRotTrack parent) {
+            super(ms, parent);
         }
 
         @Override

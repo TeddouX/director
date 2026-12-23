@@ -15,6 +15,7 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.NonNull;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.BlockChangesData;
+import teddy.director.client.data.TimelineData;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.BlockStateSelector;
@@ -29,6 +30,10 @@ public class BlockStateTrack extends AbstractTrack<BlockStateTrack.Keyframe> {
 
     private BlockChangesData cachedBlockChanges = null;
     private int lastAppliedTick = -1;
+
+    public BlockStateTrack(TimelineData parentTimeline) {
+        super(parentTimeline);
+    }
 
     @Override
     public String getTypeID() {
@@ -54,7 +59,7 @@ public class BlockStateTrack extends AbstractTrack<BlockStateTrack.Keyframe> {
 
     @Override
     public @NonNull Keyframe createKeyframe(long ms) {
-        Keyframe kf = new Keyframe(ms);
+        Keyframe kf = new Keyframe(ms, this);
         addKeyframe(ms, kf);
         return kf;
     }
@@ -160,8 +165,8 @@ public class BlockStateTrack extends AbstractTrack<BlockStateTrack.Keyframe> {
 
         public Keyframe() {}
 
-        public Keyframe(long ms) {
-            super(ms);
+        public Keyframe(long ms, BlockStateTrack parent) {
+            super(ms, parent);
         }
 
         @Override

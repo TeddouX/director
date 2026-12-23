@@ -7,6 +7,7 @@ import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.entity.rendering.Director$LivingEntityRenderState;
 import teddy.director.client.entity.rendering.DummyEntityAnimationState;
 import teddy.director.client.entity.rendering.ModelPartLookup;
@@ -25,6 +26,8 @@ public abstract class ModelFeatureRendererMixin<S> {
     private void director$applyTransforms(Model<?> model, S state, Operation<Void> original) {
         original.call(model, state);
 
+        if (!DirectorClient.renderState.shouldRenderScene) return;
+
         if (!(state instanceof Director$LivingEntityRenderState access))
             return;
 
@@ -32,15 +35,14 @@ public abstract class ModelFeatureRendererMixin<S> {
         if (animState == null || animState.partPositions == null || animState.partRotations == null)
             return;
 
-        Map<String, ModelPart> partLookup = ModelPartLookup.get(model);
+        Map<String, ModelPart> partLookup = ModelPartLookup.getModelParts(model);
         animState.partPositions.forEach((path, pos) -> {
             ModelPart part = partLookup.get(path);
             if (part == null) return;
 
-            part.x += (float)pos.x();
-            // +Y is down
-            part.y -= (float)pos.y();
-            part.z += (float)pos.z();
+            part.x = (float)pos.x();
+            part.y = (float)pos.y();
+            part.z = (float)pos.z();
         });
 
         animState.partRotations.forEach((path, rot) -> {
@@ -51,8 +53,5 @@ public abstract class ModelFeatureRendererMixin<S> {
             part.yRot += (float)rot.y();
             part.zRot += (float)rot.z();
         });
-
-        animState.partPositions.clear();
-        animState.partRotations.clear();
     }
 }

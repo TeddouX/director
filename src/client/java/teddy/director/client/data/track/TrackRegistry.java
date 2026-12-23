@@ -2,19 +2,19 @@ package teddy.director.client.data.track;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
-import com.google.gson.JsonParseException;
+import teddy.director.client.data.TimelineData;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.function.Supplier;
 
 public class TrackRegistry {
-    private static final Map<String, Supplier<? extends AbstractTrack<?>>> TYPES = new HashMap<>();
+    private static final Map<String, TrackFactory> TYPES = new HashMap<>();
     private static List<String> ALL_IDS = new ArrayList<>();
 
-    public static void register(String id, Supplier<? extends AbstractTrack<?>> factory) {
+    public static void register(String id, TrackFactory factory) {
         TYPES.put(id, factory);
     }
 
@@ -26,20 +26,20 @@ public class TrackRegistry {
         return obj;
     }
 
-    public static AbstractTrack<?> read(JsonObject obj, Gson gson) {
+    public static AbstractTrack<?> read(JsonObject obj, Gson gson, TimelineData parentTimeline) throws IOException {
         String id = obj.get("type").getAsString();
-        Supplier<? extends AbstractTrack<?>> factory = getTrackFactory(id);
-        AbstractTrack<?> track = factory.get();
+        TrackFactory factory = getTrackFactory(id);
+        AbstractTrack<?> track = factory.create(parentTimeline);
 
         track.load(obj, gson);
 
         return track;
     }
 
-    public static Supplier<? extends AbstractTrack<?>> getTrackFactory(String name) {
-        Supplier<? extends AbstractTrack<?>> factory = TYPES.get(name);
+    public static TrackFactory getTrackFactory(String name) throws IOException {
+        TrackFactory factory = TYPES.get(name);
         if (factory == null)
-            throw new JsonParseException("Unknown track type: " + name);
+            throw new IOException("Unknown track type: " + name);
 
         return factory;
     }
@@ -50,6 +50,11 @@ public class TrackRegistry {
 
     private static void registrationFinished() {
         ALL_IDS = new ArrayList<>(TYPES.keySet());
+    }
+
+    @FunctionalInterface
+    public interface TrackFactory {
+        AbstractTrack<?> create(TimelineData parentTimeline);
     }
 
     static {

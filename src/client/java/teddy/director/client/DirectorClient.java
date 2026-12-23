@@ -416,10 +416,16 @@ public class DirectorClient implements ClientModInitializer {
 	public static void createAndAddTrack(String name, String type) {
 		if (currentTimeline == null) return;
 
-		AbstractTrack<?> track = TrackRegistry.getTrackFactory(type).get();
-		track.name = name;
+		try {
+			AbstractTrack<?> track = TrackRegistry.getTrackFactory(type).create(currentTimeline);
+			track.name = name;
 
-		currentTimeline.tracks.add(track);
+			currentTimeline.tracks.add(track);
+		}
+		catch (IOException e) {
+            Director.LOGGER.info("Failed to create track: ", e);
+			return;
+        }
 
 		Director.LOGGER.info("Created track \"{}\"", name);
 	}

@@ -129,13 +129,11 @@ public class Freecam {
                 .get(new float[16]);
     }
 
-    public static float[] getModelMat(float yaw, float pitch) {
+    public static float[] getModelMat(Vec3 otherPos) {
         return new Matrix4f()
-                .translation((float)(pos.x),
-                        (float)(pos.y),
-                        (float)(pos.z))
-                .rotateY((float)(Mth.PI - Math.toRadians(yaw)))
-                .rotateX((float) -Math.toRadians(pitch))
+                .translation((float)(otherPos.x - pos.x),
+                        (float)(otherPos.y - pos.y),
+                        (float)(otherPos.z - pos.z))
                 .get(new float[16]);
     }
 

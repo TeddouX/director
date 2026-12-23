@@ -11,8 +11,9 @@ public abstract class AbstractKeyframe {
 
     public AbstractKeyframe() {}
 
-    public AbstractKeyframe(long ms) {
+    public AbstractKeyframe(long ms, AbstractTrack<?> parent) {
         this.ms = ms;
+        this.track = parent;
     }
 
     protected abstract void drawImGuiWindowContents();
@@ -21,7 +22,7 @@ public abstract class AbstractKeyframe {
         this.windowOpen.set(true);
     }
 
-    public final void setParentTrack(AbstractTrack<?> track) {
+    public void setParentTrack(AbstractTrack<?> track) {
         this.track = track;
     }
 

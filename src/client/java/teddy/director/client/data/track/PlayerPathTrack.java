@@ -12,6 +12,7 @@ import teddy.director.client.DirectorClient;
 import teddy.director.client.data.BlockChangesData;
 import teddy.director.client.data.DummyData;
 import teddy.director.client.data.PlayerPathData;
+import teddy.director.client.data.TimelineData;
 import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.FilteredCombo;
@@ -25,6 +26,10 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
 
     private UUID controlledDummy = null;
     private int lastAppliedBlockChangeTick = -1;
+
+    public PlayerPathTrack(TimelineData parentTimeline) {
+        super(parentTimeline);
+    }
 
     @Override
     public String getTypeID() {
@@ -41,6 +46,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
     @Override
     public void load(JsonObject obj, Gson gson) {
         super.load(obj, gson);
+
         this.controlledDummy = obj.has("controlled_dummy") ? UUID.fromString(obj.get("controlled_dummy").getAsString()) : null;
     }
 
@@ -56,7 +62,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
 
         if (pathUUID == null) return;
 
-        PlayerPathData pathData = getParentTimeline().getParentScene().bakedPlayerPaths.get(pathUUID);
+        PlayerPathData pathData = getParentScene().bakedPlayerPaths.get(pathUUID);
 
         int numTicks = pathData.ticks.size();
         int idx = Math.min(tick - kf.getStartingTick(), numTicks - 1);
@@ -107,7 +113,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
 
     @Override
     public @NonNull Keyframe createKeyframe(long ms) {
-        Keyframe kf = new Keyframe(ms);
+        Keyframe kf = new Keyframe(ms, this);
         addKeyframe(ms, kf);
         return kf;
     }
@@ -116,7 +122,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
     public void drawEditWindowContents() {
         ImGui.separatorText("Controlled Dummy");
 
-        Map<UUID, DummyData> allDummies = DirectorClient.getAllDummies();
+        Map<UUID, DummyData> allDummies = getParentScene().dummies;
 
         String comboDefault = "Set controlled dummy...";
         if (controlledDummy != null)
@@ -162,8 +168,8 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
 
         public Keyframe() { super(); }
 
-        public Keyframe(long ms) {
-            super(ms);
+        public Keyframe(long ms, PlayerPathTrack parent) {
+            super(ms, parent);
         }
 
         @Override
@@ -225,7 +231,7 @@ public class PlayerPathTrack extends AbstractTrack<PlayerPathTrack.Keyframe> {
         }
 
         private @Nullable PlayerPathData getPath() {
-            PlayerPathData path = getParentTrack().getParentTimeline().getParentScene().bakedPlayerPaths.get(pathUUID);
+            PlayerPathData path = getParentTrack().getParentScene().bakedPlayerPaths.get(pathUUID);
             // The path was deleted
             if (path == null) {
                 pathUUID = null;
