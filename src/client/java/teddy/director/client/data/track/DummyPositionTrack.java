@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import imgui.ImGui;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 import org.jspecify.annotations.NonNull;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.TimelineData;
@@ -142,8 +143,29 @@ public class DummyPositionTrack extends AbstractTrack<DummyPositionTrack.Keyfram
                 }
             }
 
+            dirty |= drawGizmo();
+
             if (dirty)
                 TimelineWindow.playhead.setMs(ms);
+        }
+
+        private boolean drawGizmo() {
+            if (!Freecam.isInFront(position))
+                return false;
+
+            Matrix4f newModel = ImGuiRendering.drawTGizmo(
+                    Freecam.viewMat.get(new float[16]),
+                    Freecam.projMat.get(new float[16]),
+                    Freecam.getModelMat(position)
+            );
+
+            if (newModel == null)
+                return false;
+
+            position = ImGuiRendering.getTranslation(newModel, Freecam.pos);
+            updateInputs();
+
+            return true;
         }
     }
 }

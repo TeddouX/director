@@ -97,6 +97,7 @@ public class TimelineTracks {
                     if (kfMs >= 0) {
                         newMs = kfMs;
                         oldMs = kf.ms;
+
                     }
                     else if (kfMs == -2) {
                         caughtRightClick = true;
@@ -104,8 +105,10 @@ public class TimelineTracks {
                 }
             }
 
-            if (newMs >= 0)
+            if (newMs >= 0) {
                 track.moveKeyframe(oldMs, newMs);
+                TimelineWindow.playhead.setMs(newMs);
+            }
 
             drawTrack(track, trackY, dl, windowOrigin, windowSize);
 
