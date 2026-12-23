@@ -171,6 +171,19 @@ public class ImGuiRendering {
     }
 
     @Nullable
+    public static Matrix4f drawRXRYRZGizmos(float[] view, float[] proj, float[] model) {
+        ImGuizmo.setID(gizmoID++);
+        ImGuizmo.manipulate(view, proj, Operation.ROTATE_X | Operation.ROTATE_Y | Operation.ROTATE_Z, Mode.LOCAL, model);
+        boolean used = ImGuizmo.isUsing();
+        isUsingAnyGizmos |= used;
+
+        if (used)
+            return new Matrix4f().set(model);
+        else
+            return null;
+    }
+
+    @Nullable
     public static Matrix4f drawTGizmo(float[] view, float[] proj, float[] model) {
         ImGuizmo.setID(gizmoID++);
         ImGuizmo.manipulate(view, proj, Operation.TRANSLATE, Mode.LOCAL, model);
@@ -209,10 +222,6 @@ public class ImGuiRendering {
         float yaw = (float) Math.toDegrees(Mth.atan2(-f.x, f.z));
         float pitch = (float) Math.toDegrees(Math.asin(Math.clamp(-f.y, -1, 1)));
         return new Rotation(yaw, pitch);
-    }
-
-    public static Vec3 getRotation(Matrix4f model) {
-        return Vec3.ZERO;
     }
 
     public record Rotation(float yaw, float pitch) {}

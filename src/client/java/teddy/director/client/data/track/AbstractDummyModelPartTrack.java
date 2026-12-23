@@ -9,10 +9,14 @@ import net.minecraft.client.model.Model;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 import teddy.director.Director;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.data.DummyData;
 import teddy.director.client.data.TimelineData;
+import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.entity.rendering.ModelPartLookup;
+import teddy.director.client.rendering.controller.ScenePlaybackController;
 
 import java.lang.reflect.Type;
 import java.util.*;
@@ -206,6 +210,13 @@ public abstract class AbstractDummyModelPartTrack<T extends AbstractKeyframe> ex
         modelPart = ModelPartLookup.getModelParts(model).get(modelPartPath);
         defaultModelPartPos = new Vec3(modelPart.x, modelPart.y, modelPart.z);
         defaultModelPartRot = new Vec3(modelPart.xRot, modelPart.yRot, modelPart.zRot);
+    }
+
+    protected @Nullable DummyEntity getFirstDummyEntity() {
+        ScenePlaybackController controller = DirectorClient.getScenePlaybackController();
+        if (controlledDummies.isEmpty()) return null;
+
+        return controller.getDummyEntity(controlledDummies.getFirst());
     }
 
     protected String getModelPartPath() {

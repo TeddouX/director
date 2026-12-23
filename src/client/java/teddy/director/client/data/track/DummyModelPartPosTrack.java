@@ -65,7 +65,7 @@ public class DummyModelPartPosTrack extends AbstractDummyModelPartTrack<DummyMod
     }
 
     public static class Keyframe extends AbstractKeyframe {
-        private final transient Vec3Input posInput = new Vec3Input("Offset", 0.01f);
+        private final transient Vec3Input posInput = new Vec3Input("Position", 0.01f);
 
         public Vec3 position = new Vec3(0, 0, 0);
 
@@ -93,10 +93,19 @@ public class DummyModelPartPosTrack extends AbstractDummyModelPartTrack<DummyMod
 
             // +Y is down
             boolean dirty = posInput.draw(pos -> position = pos.multiply(1, -1, 1));
+
+            DummyModelPartPosTrack parentTrack = (DummyModelPartPosTrack) getParentTrack();
+            boolean isOffset = parentTrack.shouldUseOffset();
+            ImGui.textDisabled("The position uses %s. To change this, edit the track.".formatted(isOffset ? "offsets" : "absolute position"));
+
             dirty |= drawGizmo();
 
             if (ImGui.button("Reset")) {
-                position = Vec3.ZERO;
+                if (isOffset)
+                    position = Vec3.ZERO;
+                else
+                    position = parentTrack.getDefaultModelPartPos();
+
                 updateInputs();
                 dirty = true;
             }

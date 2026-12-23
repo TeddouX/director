@@ -37,12 +37,12 @@ public abstract class ModelFeatureRendererMixin<S> {
             return;
 
         Map<String, ModelPart> partLookup = ModelPartLookup.getModelParts(model);
-        animState.partPositions.forEach((path, pos) -> {
+        animState.partPositions.forEach((path, transform) -> {
             ModelPart part = partLookup.get(path);
             if (part == null) return;
 
-            Vec3 p = pos.pos();
-            if (pos.useOffset()) {
+            Vec3 p = transform.pos();
+            if (transform.useOffset()) {
                 part.x += (float)p.x();
                 part.y += (float)p.y();
                 part.z += (float)p.z();
@@ -54,13 +54,21 @@ public abstract class ModelFeatureRendererMixin<S> {
             }
         });
 
-        animState.partRotations.forEach((path, rot) -> {
+        animState.partRotations.forEach((path, transform) -> {
             ModelPart part = partLookup.get(path);
             if (part == null) return;
 
-            part.xRot += (float)rot.x();
-            part.yRot += (float)rot.y();
-            part.zRot += (float)rot.z();
+            Vec3 p = transform.pos();
+            if (transform.useOffset()) {
+                part.xRot += (float)p.x();
+                part.yRot += (float)p.y();
+                part.zRot += (float)p.z();
+            }
+            else {
+                part.xRot = (float)p.x();
+                part.yRot = (float)p.y();
+                part.zRot = (float)p.z();
+            }
         });
     }
 }

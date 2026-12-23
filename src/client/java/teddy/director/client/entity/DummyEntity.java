@@ -94,12 +94,14 @@ public class DummyEntity extends Entity {
 
     public void updateModelPartPos(String partPath, Vec3 newPos, boolean useOffset) {
         animationState.partPositions.put(partPath,
-                new DummyEntityAnimationState.PartPos(newPos, useOffset)
+                new DummyEntityAnimationState.PartTransform(newPos, useOffset)
         );
     }
 
-    public void updateModelPartRot(String partPath, Vec3 newRot) {
-        animationState.partRotations.put(partPath, newRot);
+    public void updateModelPartRot(String partPath, Vec3 newRot, boolean useOffset) {
+        animationState.partRotations.put(partPath,
+                new DummyEntityAnimationState.PartTransform(newRot, useOffset)
+        );
     }
 
     @Override
