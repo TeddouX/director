@@ -226,6 +226,9 @@ public class DirectorClient implements ClientModInitializer {
 
 		renderState.renderCamera.close();
 		renderState.renderCamera = null;
+
+		if (sceneRecorder != null)
+			sceneRecorder.close();
 	}
 
 	// --- HELPERS ---
@@ -493,6 +496,11 @@ public class DirectorClient implements ClientModInitializer {
 			else {
 				Director.LOGGER.info("Finished rendering movie.");
 			}
+
+			minecraft.execute(() -> {
+				sceneRecorder.close();
+				sceneRecorder = null;
+			});
 
 			inGameHUD.exitRenderingMovieMode();
 

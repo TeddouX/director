@@ -10,7 +10,7 @@ import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.BlockingQueue;
 import java.util.concurrent.TimeUnit;
 
-public class FFmpegEncoder {
+public class FFMpegVideoEncoder {
     private static final Slot STOP_SLOT = new Slot(-1, ByteBuffer.allocate(0));
 
     private final Process process;
@@ -19,10 +19,9 @@ public class FFmpegEncoder {
     private final BlockingQueue<Slot> fullSlots;
     private final Thread writerThread;
     private volatile Throwable writerThreadError;
-    private volatile boolean closed;
     private final int bufferCount;
 
-    public FFmpegEncoder(Path output, int width, int height, int fps, int bufferCount, boolean debugLog) throws IOException {
+    public FFMpegVideoEncoder(Path output, int width, int height, int fps, int bufferCount, boolean debugLog) throws IOException {
         if (width % 2 != 0 || height % 2 != 0)
             throw new IllegalArgumentException("H.264 needs even dimensions");
 
@@ -67,8 +66,6 @@ public class FFmpegEncoder {
         while (true) {
             if (writerThreadError != null)
                 throw new IllegalStateException("Encoder failed", writerThreadError);
-            if (closed)
-                throw new InterruptedException("Encoder closed");
 
             Slot slot = freeSlots.poll(50, TimeUnit.MILLISECONDS);
             if (slot != null && slot != STOP_SLOT)

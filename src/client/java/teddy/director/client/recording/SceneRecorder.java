@@ -17,7 +17,7 @@ import java.nio.file.Path;
 public class SceneRecorder {
     private final Settings settings;
     private GpuBuffer[] readbacks;
-    private volatile FFmpegEncoder encoder;
+    private volatile FFMpegVideoEncoder videoEncoder;
 
     private boolean hasError = false;
 
@@ -39,8 +39,8 @@ public class SceneRecorder {
     }
 
     public void stop() {
-        FFmpegEncoder enc = encoder;
-        encoder = null;
+        FFMpegVideoEncoder enc = videoEncoder;
+        videoEncoder = null;
         if (enc != null)
             enc.finish();
 
@@ -48,7 +48,7 @@ public class SceneRecorder {
     }
 
     public void start(SceneData scene) throws IOException {
-        this.encoder = new FFmpegEncoder(
+        this.videoEncoder = new FFMpegVideoEncoder(
                 getOutputFile(scene),
                 settings.width, settings.height,
                 settings.fps,
@@ -71,7 +71,7 @@ public class SceneRecorder {
     }
 
     public void captureFrame(RenderCamera cam) {
-        FFmpegEncoder encoder = this.encoder;
+        FFMpegVideoEncoder encoder = this.videoEncoder;
         GpuBuffer[] readbacks = this.readbacks;
         if (encoder == null || readbacks == null) return;
 
@@ -84,7 +84,7 @@ public class SceneRecorder {
         }
 
         try {
-            FFmpegEncoder.Slot writeBuffer = encoder.getSlot();
+            FFMpegVideoEncoder.Slot writeBuffer = encoder.getSlot();
             GpuBuffer readback = readbacks[writeBuffer.index()];
             final int frameBytes = settings.width * settings.height * 4;
 
