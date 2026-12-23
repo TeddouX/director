@@ -3,6 +3,7 @@ package teddy.director.client.screen.window.timeline;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImVec2;
+import imgui.flag.ImGuiKey;
 import imgui.flag.ImGuiMouseButton;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.track.AbstractKeyframe;
@@ -19,6 +20,7 @@ public class TimelineTracks {
     private static final float TRACK_NAME_PADDING = 5;
     private static final float KEYFRAME_HALF_WIDTH = 6;
     private static final float KEYFRAME_HALF_HEIGHT = 6;
+    private static final float SCROLL_SENS = 1;
 
     private static final float MS_LINE_HEIGHT = 6;
     private static final float SECOND_LINE_HEIGHT = 10;
@@ -33,6 +35,8 @@ public class TimelineTracks {
     public int trackNameRightClickMenuIdx = -1;
     private AbstractKeyframe selectedKeyframe = null;
     public boolean isMovingKf = false;
+    // Vertical scrolling
+    private float timelineVerticalScroll = 0f;
 
     public TimelineTracks() {}
 
@@ -47,6 +51,7 @@ public class TimelineTracks {
         drawMillis(dl, windowOrigin, windowSize);
         drawTrackPopups();
         drawKeyframePopup();
+        handleVerticalScrolling();
 
         if (selectedKeyframe != null)
             selectedKeyframe.drawImGuiWindow();
@@ -77,7 +82,8 @@ public class TimelineTracks {
                 ImGuiColors.withAlpha(ImGuiColors.TRACKS_GRAY)
         );
 
-        for (int trackIdx = 0; trackIdx < timelineTracks.size(); trackIdx++) {
+        int startIdx = Math.round(timelineVerticalScroll);
+        for (int trackIdx = startIdx; trackIdx < timelineTracks.size(); trackIdx++) {
             AbstractTrack<?> track = timelineTracks.get(trackIdx);
             long oldMs = -1;
             long newMs = -1;
@@ -107,6 +113,9 @@ public class TimelineTracks {
 
             if (!caughtRightClick)
                 handleTrackRightClickMenu(trackIdx, trackY, windowOrigin, windowSize);
+
+            if (trackY > windowOrigin.y + windowSize.y)
+                break;
         }
 
         endPosY = trackY;
@@ -404,5 +413,13 @@ public class TimelineTracks {
 
             ImGui.endPopup();
         }
+    }
+
+    private void handleVerticalScrolling() {
+        float rawScroll = ImGui.getIO().getMouseWheel();
+        if (ImGui.isKeyDown(ImGuiKey.LeftShift))
+            timelineVerticalScroll -= rawScroll * SCROLL_SENS;
+
+        timelineVerticalScroll = Math.clamp(timelineVerticalScroll, 0, DirectorClient.currentTimeline.tracks.size() - 1);
     }
 }

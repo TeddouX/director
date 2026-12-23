@@ -125,7 +125,7 @@ public class TimelineWindow {
             zoomValue -= rawScroll;
             zoomValue = Math.max(0.1f, zoomValue);
         }
-        else {
+        else if (!ImGui.isKeyDown(ImGuiKey.LeftShift)) {
             int rawScroll = (int) (mouseWheel * SCROLL_MS_SENS);
             scrollMs -= rawScroll;
             scrollMs = Math.max(0, scrollMs);
