@@ -11,7 +11,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import org.jetbrains.annotations.Nullable;
-import teddy.director.client.utils.Compression;
 
 import java.io.*;
 import java.util.*;
@@ -48,13 +47,11 @@ public class BlockChangesData {
     }
 
     public String save() throws IOException {
-        byte[] compressedTickBytes = Compression.compress(getBytes());
-        return Base64.getEncoder().encodeToString(compressedTickBytes);
+        return Base64.getEncoder().encodeToString(getBytes());
     }
 
     public static BlockChangesData load(String base64) throws IOException {
-        byte[] compressed = Base64.getDecoder().decode(base64);
-        return fromBytes(Compression.decompress(compressed));
+        return fromBytes(Base64.getDecoder().decode(base64));
     }
 
     public int firstIndexAfter(int tick) {

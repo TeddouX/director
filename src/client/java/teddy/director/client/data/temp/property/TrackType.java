@@ -1,4 +1,4 @@
-package teddy.director.client.data.temp;
+package teddy.director.client.data.temp.property;
 
 import imgui.ImColor;
 
