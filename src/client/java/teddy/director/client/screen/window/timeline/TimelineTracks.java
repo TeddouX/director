@@ -6,8 +6,6 @@ import imgui.ImVec2;
 import imgui.flag.ImGuiKey;
 import imgui.flag.ImGuiMouseButton;
 import teddy.director.client.DirectorClient;
-import teddy.director.client.data.track.AbstractKeyframe;
-import teddy.director.client.data.track.AbstractTrack;
 import teddy.director.client.screen.DirectorScreen;
 import teddy.director.client.utils.imgui.ConfirmModal;
 import teddy.director.client.utils.imgui.ImGuiColors;

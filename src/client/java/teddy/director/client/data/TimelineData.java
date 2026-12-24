@@ -5,8 +5,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.jetbrains.annotations.NotNull;
 import teddy.director.Director;
-import teddy.director.client.data.track.AbstractTrack;
-import teddy.director.client.data.track.TrackRegistry;
+import teddy.director.client.data.track.AbstractTrackContainer;
+import teddy.director.client.data.track.TrackContainerRegistry;
 import teddy.director.client.utils.Named;
 
 import java.io.IOException;
@@ -24,7 +24,7 @@ public class TimelineData extends Named {
     private SceneData parentScene;
 
     public UUID uuid;
-    public List<AbstractTrack<?>> tracks = new ArrayList<>();
+    public List<AbstractTrackContainer> trackContainers = new ArrayList<>();
 
     public TimelineData() {
         super("");
@@ -46,18 +46,18 @@ public class TimelineData extends Named {
         saveData.name = name;
         saveData.uuid = uuid;
 
-        for (AbstractTrack<?> track : tracks) {
-            Path trackFile = timelineFolderPath.resolve(track.getUUID().toString() + ".json");
+        for (AbstractTrackContainer trackContainer : trackContainers) {
+            Path trackFile = timelineFolderPath.resolve(trackContainer.getUUID().toString() + ".json");
 
             JsonObject obj = new JsonObject();
             try {
-                obj = TrackRegistry.write(track, gson);
+                obj = TrackContainerRegistry.write(trackContainer, gson);
             } catch (Exception e) {
-                Director.LOGGER.error("Error while saving track \"{}\"", track.name, e);
+                Director.LOGGER.error("Error while saving track \"{}\"", trackContainer.getName(), e);
             }
             finally {
                 Files.writeString(trackFile, gson.toJson(obj));
-                saveData.trackUUIDs.add(track.getUUID());
+                saveData.trackUUIDs.add(trackContainer.getUUID());
             }
         }
 
@@ -78,9 +78,9 @@ public class TimelineData extends Named {
             for (UUID trackUUID : saveData.trackUUIDs) {
                 Path trackFile = timelineFolderPath.resolve(trackUUID.toString() + ".json");
                 JsonObject obj = JsonParser.parseReader(Files.newBufferedReader(trackFile)).getAsJsonObject();
-                AbstractTrack<?> track = TrackRegistry.read(obj, gson, timelineData);
 
-                timelineData.tracks.add(track);
+                AbstractTrackContainer trackContainer = TrackContainerRegistry.read(obj, gson, timelineData);
+                timelineData.trackContainers.add(trackContainer);
             }
         }
 
@@ -89,10 +89,9 @@ public class TimelineData extends Named {
 
     public long getLastKeyframeMs() {
         long longest = 0;
-        for (AbstractTrack<?> track : tracks) {
-            track.computeLastKeyframeMs();
-            if (track.getLastKeyframeMs() > longest)
-                longest = track.getLastKeyframeMs();
+        for (AbstractTrackContainer trackContainer : trackContainers) {
+            if (trackContainer.getLastKeyframeMs() > longest)
+                longest = trackContainer.getLastKeyframeMs();
         }
         return longest;
     }

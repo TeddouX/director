@@ -1,9 +1,9 @@
-package teddy.director.client.data.temp.property;
+package teddy.director.client.data.track.property;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import imgui.ImGui;
-import teddy.director.client.data.temp.AbstractTracksContainer;
+import teddy.director.client.data.track.AbstractTrackContainer;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 
 import java.io.*;
@@ -15,18 +15,19 @@ import java.util.zip.GZIPOutputStream;
 public abstract class AbstractPropertyTrack<T> {
     protected static final long MS_PER_TICK = 1000/20;
 
-    protected AbstractTracksContainer parentContainer;
-    private TrackType type;
+    protected final AbstractTrackContainer parentContainer;
+    private final TrackType type;
     private final TreeMap<Long, Keyframe> keyframes = new TreeMap<>();
-    private UpdateFunction<T> updateFunction = null;
+    private final UpdateFunction<T> updateFunction;
 
-    protected AbstractPropertyTrack(TrackType type) {
+    protected AbstractPropertyTrack(TrackType type, AbstractTrackContainer parentContainer, UpdateFunction<T> updateFunction) {
         this.type = type;
+        this.parentContainer = parentContainer;
+        this.updateFunction = updateFunction;
     }
 
     public JsonObject save(Gson gson) throws IOException {
         JsonObject obj = new JsonObject();
-        obj.addProperty("type_name", type.name());
         obj.addProperty("num_keyframes", keyframes.size());
 
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
@@ -41,9 +42,6 @@ public abstract class AbstractPropertyTrack<T> {
     }
 
     public void load(JsonObject obj, Gson gson) throws IOException {
-        String typeName = obj.has("type_name") ? obj.get("type_name").getAsString() : TrackType.POSITION.name();
-        type = TrackType.valueOf(typeName);
-
         keyframes.clear();
 
         int numKeyframes = obj.has("num_keyframes") ? obj.get("num_keyframes").getAsInt() : 0;
@@ -106,17 +104,11 @@ public abstract class AbstractPropertyTrack<T> {
         return toMs;
     }
 
+    public long getLastKeyframeMs() {
+        return keyframes.lastKey();
+    }
+
     public abstract void drawKeyframeWindowCustom(Keyframe kf);
-
-    public AbstractPropertyTrack<T> setUpdateFunction(UpdateFunction<T> updateFunction) {
-       this.updateFunction = updateFunction;
-       return this;
-    }
-
-    public AbstractPropertyTrack<T> setParentContainer(AbstractTracksContainer parentContainer) {
-        this.parentContainer = parentContainer;
-        return this;
-    }
 
     public void callUpdateFunction(long ms) {
         if (updateFunction == null) return;

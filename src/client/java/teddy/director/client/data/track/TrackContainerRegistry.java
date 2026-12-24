@@ -1,4 +1,4 @@
-package teddy.director.client.data.temp;
+package teddy.director.client.data.track;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
@@ -18,7 +18,7 @@ public class TrackContainerRegistry {
         TYPES.put(id, factory);
     }
 
-    public static JsonObject write(AbstractTracksContainer container, Gson gson) throws IOException {
+    public static JsonObject write(AbstractTrackContainer container, Gson gson) throws IOException {
         JsonObject obj = new JsonObject();
         obj.addProperty("type", container.getID());
         container.save(obj, gson);
@@ -26,10 +26,10 @@ public class TrackContainerRegistry {
         return obj;
     }
 
-    public static AbstractTracksContainer read(JsonObject obj, Gson gson, TimelineData parentTimeline) throws IOException {
+    public static AbstractTrackContainer read(JsonObject obj, Gson gson, TimelineData parentTimeline) throws IOException {
         String id = obj.get("type").getAsString();
         TrackContainerFactory factory = getTrackFactory(id);
-        AbstractTracksContainer track = factory.create(parentTimeline);
+        AbstractTrackContainer track = factory.create(parentTimeline);
 
         track.load(obj, gson);
 
@@ -54,11 +54,11 @@ public class TrackContainerRegistry {
 
     @FunctionalInterface
     public interface TrackContainerFactory {
-        AbstractTracksContainer create(TimelineData parentTimeline);
+        AbstractTrackContainer create(TimelineData parentTimeline);
     }
 
     static {
-        register(CameraTracksContainer.ID, CameraTracksContainer::new);
+        register(CameraTrackContainer.ID, CameraTrackContainer::new);
 
         registrationFinished();
     }

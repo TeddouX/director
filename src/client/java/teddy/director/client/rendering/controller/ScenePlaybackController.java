@@ -13,7 +13,6 @@ import teddy.director.client.DirectorClient;
 import teddy.director.client.data.DummyData;
 import teddy.director.client.data.SceneData;
 import teddy.director.client.data.TimelineData;
-import teddy.director.client.data.track.AbstractTrack;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.recording.SceneRecorder;

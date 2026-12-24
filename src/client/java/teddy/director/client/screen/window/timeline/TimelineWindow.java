@@ -9,7 +9,6 @@ import imgui.flag.ImGuiKey;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImString;
 import teddy.director.client.DirectorClient;
-import teddy.director.client.data.track.TrackRegistry;
 import teddy.director.client.rendering.controller.ScenePlaybackController;
 import teddy.director.client.screen.window.ShortcutsHelper;
 import teddy.director.client.utils.imgui.ImGuiColors;

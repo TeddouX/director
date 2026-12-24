@@ -26,8 +26,6 @@ import net.minecraft.world.entity.EntityType;
 import org.jspecify.annotations.Nullable;
 import teddy.director.Director;
 import teddy.director.client.data.*;
-import teddy.director.client.data.track.AbstractTrack;
-import teddy.director.client.data.track.TrackRegistry;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.rendering.DummyEntityRenderer;
 import teddy.director.client.recording.SceneRecorder;
