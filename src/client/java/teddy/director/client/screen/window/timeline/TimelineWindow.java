@@ -9,6 +9,7 @@ import imgui.flag.ImGuiKey;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImString;
 import teddy.director.client.DirectorClient;
+import teddy.director.client.data.track.TrackContainerRegistry;
 import teddy.director.client.rendering.controller.ScenePlaybackController;
 import teddy.director.client.screen.window.ShortcutsHelper;
 import teddy.director.client.utils.imgui.ImGuiColors;
@@ -124,7 +125,7 @@ public class TimelineWindow {
             zoomValue -= rawScroll;
             zoomValue = Math.max(0.1f, zoomValue);
         }
-        else if (!ImGui.isKeyDown(ImGuiKey.LeftShift)) {
+        else if (ImGui.isKeyDown(ImGuiKey.LeftShift)) {
             int rawScroll = (int) (mouseWheel * SCROLL_MS_SENS);
             scrollMs -= rawScroll;
             scrollMs = Math.max(0, scrollMs);
@@ -143,7 +144,7 @@ public class TimelineWindow {
             if (hasEmptyCreateTrackNameInput)
                 ImGui.textColored(ImGuiColors.ERROR_TEXT, "Please input a track name");
 
-            List<String> trackTypes = TrackRegistry.getAllTrackTypeIDs();
+            List<String> trackTypes = TrackContainerRegistry.getAllTrackTypeIDs();
             String preview = currentSelectedTrackTypeIdx >= 0 ? trackTypes.get(currentSelectedTrackTypeIdx) : "Select a track type...";
 
             if (ImGui.beginCombo("##timeline_combo", preview)) {
@@ -168,7 +169,7 @@ public class TimelineWindow {
                 if (!hasEmptyCreateTrackNameInput && !hasNotSelectedTrackType) {
                     DirectorClient.createAndAddTrack(
                             createTrackNameInput.get(),
-                            TrackRegistry.getAllTrackTypeIDs().get(currentSelectedTrackTypeIdx)
+                            TrackContainerRegistry.getAllTrackTypeIDs().get(currentSelectedTrackTypeIdx)
                     );
 
                     resetCreateTrackModalData();

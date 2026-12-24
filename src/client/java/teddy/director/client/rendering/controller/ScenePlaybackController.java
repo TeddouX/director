@@ -12,7 +12,6 @@ import teddy.director.Director;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.DummyData;
 import teddy.director.client.data.SceneData;
-import teddy.director.client.data.TimelineData;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.recording.SceneRecorder;
@@ -85,11 +84,12 @@ public class ScenePlaybackController {
             return;
         }
 
-        for (TimelineData timeline : DirectorClient.currentScene.timelines) {
-            for (AbstractTrack<?> track : timeline.tracks) {
-                track.update(ms);
-            }
-        }
+        // TODO
+//        for (TimelineData timeline : DirectorClient.currentScene.timelines) {
+//            for (AbstractTrack<?> track : timeline.tracks) {
+//                track.update(ms);
+//            }
+//        }
     }
 
     private void summonAllDummies(Map<UUID, DummyData> dummies) {

@@ -51,7 +51,7 @@ public class TimelinePlayhead {
                 windowSize.x + windowOrigin.x, DRAGGABLE_AREA_HEIGHT + windowOrigin.y
         );
 
-        boolean canDrag = !TimelineWindow.tracks.isMovingKf && !DirectorScreen.uiBusyLastFrame;
+        boolean canDrag = /*!TimelineWindow.tracks.isMovingKf &&*/ !DirectorScreen.uiBusyLastFrame;
 
         ScenePlaybackController playbackController = DirectorClient.getScenePlaybackController();
         if (playbackController.playbackRunning()) {

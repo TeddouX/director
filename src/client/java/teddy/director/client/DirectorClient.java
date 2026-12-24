@@ -26,6 +26,8 @@ import net.minecraft.world.entity.EntityType;
 import org.jspecify.annotations.Nullable;
 import teddy.director.Director;
 import teddy.director.client.data.*;
+import teddy.director.client.data.track.AbstractTrackContainer;
+import teddy.director.client.data.track.TrackContainerRegistry;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.rendering.DummyEntityRenderer;
 import teddy.director.client.recording.SceneRecorder;
@@ -399,30 +401,32 @@ public class DirectorClient implements ClientModInitializer {
 
 	// --- TRACKS ---
 
-	public static AbstractTrack<?> getTrack(int idx) {
-		return currentTimeline.tracks.get(idx);
+	public static AbstractTrackContainer getTrackContainer(int idx) {
+		return currentTimeline.trackContainers.get(idx);
 	}
 
-	public static String getTrackName(int idx) {
-		return currentTimeline == null ? "ERROR: No timeline loaded" : currentTimeline.tracks.get(idx).name;
+	public static String getTrackContainerName(int idx) {
+		return currentTimeline == null ? "ERROR: No timeline loaded" : currentTimeline.trackContainers.get(idx).getName();
 	}
 
-	public static void deleteTrack(int idx) {
-		if (currentTimeline != null) delete(currentTimeline.tracks, idx, "track");
+	public static void deleteTrackContainer(int idx) {
+		if (currentTimeline != null)
+			delete(currentTimeline.trackContainers, idx, "track container");
 	}
 
-	public static void renameTrack(int idx, String newName) {
-		if (currentTimeline != null) rename(currentTimeline.tracks, idx, newName, "track");
+	public static void renameTrackContainer(int idx, String newName) {
+		if (currentTimeline != null)
+			rename(currentTimeline.trackContainers, idx, newName, "track container");
 	}
 
 	public static void createAndAddTrack(String name, String type) {
 		if (currentTimeline == null) return;
 
 		try {
-			AbstractTrack<?> track = TrackRegistry.getTrackFactory(type).create(currentTimeline);
-			track.name = name;
+			AbstractTrackContainer trackContainer = TrackContainerRegistry.getTrackFactory(type).create(currentTimeline);
+			trackContainer.name = name;
 
-			currentTimeline.tracks.add(track);
+			currentTimeline.trackContainers.add(trackContainer);
 		}
 		catch (IOException e) {
             Director.LOGGER.info("Failed to create track: ", e);

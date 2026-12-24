@@ -5,18 +5,20 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import teddy.director.client.data.TimelineData;
 import teddy.director.client.data.track.property.AbstractPropertyTrack;
+import teddy.director.client.utils.Named;
 
 import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 
-public abstract class AbstractTrackContainer {
+public abstract class AbstractTrackContainer extends Named {
     private UUID uuid = UUID.randomUUID();
-    private String name = "Unnamed";
     protected TimelineData parentTimeline;
     private final List<AbstractPropertyTrack<?>> propertyTracks;
 
     public AbstractTrackContainer(TimelineData parentTimeline) {
+        super("Unnamed");
+
         this.propertyTracks = getProperties();
         this.parentTimeline = parentTimeline;
     }
