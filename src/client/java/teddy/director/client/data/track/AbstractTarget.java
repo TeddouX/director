@@ -12,13 +12,13 @@ import java.io.IOException;
 import java.util.List;
 import java.util.UUID;
 
-public abstract class AbstractTrackContainer extends Named {
+public abstract class AbstractTarget extends Named {
     protected final ImBoolean editWindowOpen = new ImBoolean(false);
     private UUID uuid = UUID.randomUUID();
     protected TimelineData parentTimeline;
     private final List<AbstractPropertyTrack<?>> propertyTracks;
 
-    public AbstractTrackContainer(TimelineData parentTimeline) {
+    public AbstractTarget(TimelineData parentTimeline) {
         super("Unnamed");
 
         this.propertyTracks = initProperties();

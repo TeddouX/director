@@ -3,7 +3,7 @@ package teddy.director.client.data.track.property;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import imgui.ImGui;
-import teddy.director.client.data.track.AbstractTrackContainer;
+import teddy.director.client.data.track.AbstractTarget;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 
 import java.io.*;
@@ -15,13 +15,13 @@ import java.util.zip.GZIPOutputStream;
 public abstract class AbstractPropertyTrack<T> {
     protected static final long MS_PER_TICK = 1000/20;
 
-    protected final AbstractTrackContainer parentContainer;
+    protected final AbstractTarget parentContainer;
     private final TrackType type;
     private final TreeMap<Long, Keyframe> keyframes = new TreeMap<>();
     private final UpdateFunction<T> updateFunction;
     public boolean used = false;
 
-    protected AbstractPropertyTrack(TrackType type, AbstractTrackContainer parentContainer, UpdateFunction<T> updateFunction) {
+    protected AbstractPropertyTrack(TrackType type, AbstractTarget parentContainer, UpdateFunction<T> updateFunction) {
         this.type = type;
         this.parentContainer = parentContainer;
         this.updateFunction = updateFunction;

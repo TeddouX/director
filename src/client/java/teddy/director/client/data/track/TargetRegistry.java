@@ -10,15 +10,15 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class TrackContainerRegistry {
-    private static final Map<String, TrackContainerFactory> TYPES = new HashMap<>();
+public class TargetRegistry {
+    private static final Map<String, TargetFactory> TYPES = new HashMap<>();
     private static List<String> ALL_IDS = new ArrayList<>();
 
-    public static void register(String id, TrackContainerFactory factory) {
+    public static void register(String id, TargetFactory factory) {
         TYPES.put(id, factory);
     }
 
-    public static JsonObject write(AbstractTrackContainer container, Gson gson) throws IOException {
+    public static JsonObject write(AbstractTarget container, Gson gson) throws IOException {
         JsonObject obj = new JsonObject();
         obj.addProperty("type", container.getID());
         container.save(obj, gson);
@@ -26,25 +26,25 @@ public class TrackContainerRegistry {
         return obj;
     }
 
-    public static AbstractTrackContainer read(JsonObject obj, Gson gson, TimelineData parentTimeline) throws IOException {
+    public static AbstractTarget read(JsonObject obj, Gson gson, TimelineData parentTimeline) throws IOException {
         String id = obj.get("type").getAsString();
-        TrackContainerFactory factory = getTrackFactory(id);
-        AbstractTrackContainer track = factory.create(parentTimeline);
+        TargetFactory factory = getTrackFactory(id);
+        AbstractTarget track = factory.create(parentTimeline);
 
         track.load(obj, gson);
 
         return track;
     }
 
-    public static TrackContainerFactory getTrackFactory(String name) throws IOException {
-        TrackContainerFactory factory = TYPES.get(name);
+    public static TargetFactory getTrackFactory(String name) throws IOException {
+        TargetFactory factory = TYPES.get(name);
         if (factory == null)
             throw new IOException("Unknown track type: " + name);
 
         return factory;
     }
 
-    public static List<String> getAllTrackTypeIDs() {
+    public static List<String> getAllTargetTypeIDs() {
         return ALL_IDS;
     }
 
@@ -53,12 +53,12 @@ public class TrackContainerRegistry {
     }
 
     @FunctionalInterface
-    public interface TrackContainerFactory {
-        AbstractTrackContainer create(TimelineData parentTimeline);
+    public interface TargetFactory {
+        AbstractTarget create(TimelineData parentTimeline);
     }
 
     static {
-        register(CameraTrackContainer.ID, CameraTrackContainer::new);
+        register(CameraTarget.ID, CameraTarget::new);
 
         registrationFinished();
     }

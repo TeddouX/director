@@ -1,14 +1,14 @@
 package teddy.director.client.data.track.property;
 
 import net.minecraft.world.phys.Vec3;
-import teddy.director.client.data.track.AbstractTrackContainer;
+import teddy.director.client.data.track.AbstractTarget;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
 
 public class Vec3PropertyTrack extends AbstractPropertyTrack<Vec3> {
-    public Vec3PropertyTrack(TrackType type, AbstractTrackContainer parentContainer, UpdateFunction<Vec3> updateFunction) {
+    public Vec3PropertyTrack(TrackType type, AbstractTarget parentContainer, UpdateFunction<Vec3> updateFunction) {
         super(type, parentContainer, updateFunction);
     }
 

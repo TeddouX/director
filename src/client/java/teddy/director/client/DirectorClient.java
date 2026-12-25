@@ -26,8 +26,8 @@ import net.minecraft.world.entity.EntityType;
 import org.jspecify.annotations.Nullable;
 import teddy.director.Director;
 import teddy.director.client.data.*;
-import teddy.director.client.data.track.AbstractTrackContainer;
-import teddy.director.client.data.track.TrackContainerRegistry;
+import teddy.director.client.data.track.AbstractTarget;
+import teddy.director.client.data.track.TargetRegistry;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.rendering.DummyEntityRenderer;
 import teddy.director.client.recording.SceneRecorder;
@@ -401,7 +401,7 @@ public class DirectorClient implements ClientModInitializer {
 
 	// --- TRACKS ---
 
-	public static AbstractTrackContainer getTrackContainer(int idx) {
+	public static AbstractTarget getTrackContainer(int idx) {
 		return currentTimeline.trackContainers.get(idx);
 	}
 
@@ -419,11 +419,11 @@ public class DirectorClient implements ClientModInitializer {
 			rename(currentTimeline.trackContainers, idx, newName, "track container");
 	}
 
-	public static void createAndAddTrack(String name, String type) {
+	public static void createAndAddTarget(String name, String type) {
 		if (currentTimeline == null) return;
 
 		try {
-			AbstractTrackContainer trackContainer = TrackContainerRegistry.getTrackFactory(type).create(currentTimeline);
+			AbstractTarget trackContainer = TargetRegistry.getTrackFactory(type).create(currentTimeline);
 			trackContainer.name = name;
 
 			currentTimeline.trackContainers.add(trackContainer);

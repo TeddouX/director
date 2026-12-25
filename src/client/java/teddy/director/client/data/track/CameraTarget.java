@@ -8,10 +8,10 @@ import teddy.director.client.data.track.property.Vec3PropertyTrack;
 
 import java.util.List;
 
-public class CameraTrackContainer extends AbstractTrackContainer {
+public class CameraTarget extends AbstractTarget {
     public static final String ID = "camera";
 
-    public CameraTrackContainer(TimelineData parentTimeline) {
+    public CameraTarget(TimelineData parentTimeline) {
         super(parentTimeline);
     }
 

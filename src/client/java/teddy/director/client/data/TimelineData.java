@@ -5,8 +5,8 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 import org.jetbrains.annotations.NotNull;
 import teddy.director.Director;
-import teddy.director.client.data.track.AbstractTrackContainer;
-import teddy.director.client.data.track.TrackContainerRegistry;
+import teddy.director.client.data.track.AbstractTarget;
+import teddy.director.client.data.track.TargetRegistry;
 import teddy.director.client.utils.Named;
 
 import java.io.IOException;
@@ -24,7 +24,7 @@ public class TimelineData extends Named {
     private SceneData parentScene;
 
     public UUID uuid;
-    public List<AbstractTrackContainer> trackContainers = new ArrayList<>();
+    public List<AbstractTarget> trackContainers = new ArrayList<>();
 
     public TimelineData() {
         super("");
@@ -46,12 +46,12 @@ public class TimelineData extends Named {
         saveData.name = name;
         saveData.uuid = uuid;
 
-        for (AbstractTrackContainer trackContainer : trackContainers) {
+        for (AbstractTarget trackContainer : trackContainers) {
             Path trackFile = timelineFolderPath.resolve(trackContainer.getUUID().toString() + ".json");
 
             JsonObject obj = new JsonObject();
             try {
-                obj = TrackContainerRegistry.write(trackContainer, gson);
+                obj = TargetRegistry.write(trackContainer, gson);
             } catch (Exception e) {
                 Director.LOGGER.error("Error while saving track \"{}\"", trackContainer.name, e);
             }
@@ -80,7 +80,7 @@ public class TimelineData extends Named {
                 JsonObject obj = JsonParser.parseReader(Files.newBufferedReader(trackFile)).getAsJsonObject();
 
                 try {
-                    AbstractTrackContainer trackContainer = TrackContainerRegistry.read(obj, gson, timelineData);
+                    AbstractTarget trackContainer = TargetRegistry.read(obj, gson, timelineData);
                     timelineData.trackContainers.add(trackContainer);
                 } catch (Exception e) {
                     Director.LOGGER.error("Error while loading track \"{}\"", trackUUID, e);
@@ -93,7 +93,7 @@ public class TimelineData extends Named {
 
     public long getLastKeyframeMs() {
         long longest = 0;
-        for (AbstractTrackContainer trackContainer : trackContainers) {
+        for (AbstractTarget trackContainer : trackContainers) {
             if (trackContainer.getLastKeyframeMs() > longest)
                 longest = trackContainer.getLastKeyframeMs();
         }
