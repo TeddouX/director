@@ -3,6 +3,7 @@ package teddy.director.client.data.track;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import imgui.type.ImBoolean;
 import teddy.director.client.data.TimelineData;
 import teddy.director.client.data.track.property.AbstractPropertyTrack;
 import teddy.director.client.utils.Named;
@@ -12,6 +13,7 @@ import java.util.List;
 import java.util.UUID;
 
 public abstract class AbstractTrackContainer extends Named {
+    protected final ImBoolean editWindowOpen = new ImBoolean(false);
     private UUID uuid = UUID.randomUUID();
     protected TimelineData parentTimeline;
     private final List<AbstractPropertyTrack<?>> propertyTracks;
@@ -19,13 +21,19 @@ public abstract class AbstractTrackContainer extends Named {
     public AbstractTrackContainer(TimelineData parentTimeline) {
         super("Unnamed");
 
-        this.propertyTracks = getProperties();
+        this.propertyTracks = initProperties();
         this.parentTimeline = parentTimeline;
     }
 
-    protected abstract String getID();
+    public abstract String getID();
 
-    protected abstract List<AbstractPropertyTrack<?>> getProperties();
+    protected abstract List<AbstractPropertyTrack<?>> initProperties();
+
+    public void openEditWindow() {
+        editWindowOpen.set(true);
+    }
+
+    public abstract void drawEditWindow();
 
     public void save(JsonObject obj, Gson gson) throws IOException {
         obj.addProperty("uuid", uuid.toString());
@@ -50,8 +58,10 @@ public abstract class AbstractTrackContainer extends Named {
     }
 
     public void update(long ms) {
-        for (AbstractPropertyTrack<?> track : propertyTracks)
-            track.callUpdateFunction(ms);
+        for (AbstractPropertyTrack<?> track : propertyTracks) {
+            if (track.used)
+                track.callUpdateFunction(ms);
+        }
     }
 
     public long getLastKeyframeMs() {
@@ -64,11 +74,11 @@ public abstract class AbstractTrackContainer extends Named {
         return last;
     }
 
-    public String getName() {
-        return name;
-    }
-
     public UUID getUUID() {
         return uuid;
+    }
+
+    public List<AbstractPropertyTrack<?>> getTracks() {
+        return propertyTracks;
     }
 }

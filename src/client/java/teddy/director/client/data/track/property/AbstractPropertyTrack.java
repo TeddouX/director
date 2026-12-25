@@ -19,6 +19,7 @@ public abstract class AbstractPropertyTrack<T> {
     private final TrackType type;
     private final TreeMap<Long, Keyframe> keyframes = new TreeMap<>();
     private final UpdateFunction<T> updateFunction;
+    public boolean used = false;
 
     protected AbstractPropertyTrack(TrackType type, AbstractTrackContainer parentContainer, UpdateFunction<T> updateFunction) {
         this.type = type;
@@ -28,7 +29,11 @@ public abstract class AbstractPropertyTrack<T> {
 
     public JsonObject save(Gson gson) throws IOException {
         JsonObject obj = new JsonObject();
+        obj.addProperty("used", used);
         obj.addProperty("num_keyframes", keyframes.size());
+
+        if (keyframes.isEmpty())
+            return obj;
 
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(bytes)))) {
@@ -43,6 +48,8 @@ public abstract class AbstractPropertyTrack<T> {
 
     public void load(JsonObject obj, Gson gson) throws IOException {
         keyframes.clear();
+
+        used = obj.has("used") ? obj.get("used").getAsBoolean() : false;
 
         int numKeyframes = obj.has("num_keyframes") ? obj.get("num_keyframes").getAsInt() : 0;
         if (numKeyframes == 0)
@@ -105,7 +112,8 @@ public abstract class AbstractPropertyTrack<T> {
     }
 
     public long getLastKeyframeMs() {
-        return keyframes.lastKey();
+        if (keyframes.isEmpty()) return 0;
+        else return keyframes.lastKey();
     }
 
     public abstract void drawKeyframeWindowCustom(Keyframe kf);

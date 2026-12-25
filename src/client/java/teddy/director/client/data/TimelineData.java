@@ -53,7 +53,7 @@ public class TimelineData extends Named {
             try {
                 obj = TrackContainerRegistry.write(trackContainer, gson);
             } catch (Exception e) {
-                Director.LOGGER.error("Error while saving track \"{}\"", trackContainer.getName(), e);
+                Director.LOGGER.error("Error while saving track \"{}\"", trackContainer.name, e);
             }
             finally {
                 Files.writeString(trackFile, gson.toJson(obj));
@@ -79,8 +79,12 @@ public class TimelineData extends Named {
                 Path trackFile = timelineFolderPath.resolve(trackUUID.toString() + ".json");
                 JsonObject obj = JsonParser.parseReader(Files.newBufferedReader(trackFile)).getAsJsonObject();
 
-                AbstractTrackContainer trackContainer = TrackContainerRegistry.read(obj, gson, timelineData);
-                timelineData.trackContainers.add(trackContainer);
+                try {
+                    AbstractTrackContainer trackContainer = TrackContainerRegistry.read(obj, gson, timelineData);
+                    timelineData.trackContainers.add(trackContainer);
+                } catch (Exception e) {
+                    Director.LOGGER.error("Error while loading track \"{}\"", trackUUID, e);
+                }
             }
         }
 

@@ -77,12 +77,14 @@ public class TimelinePlayhead {
         if (playheadX < TimelineWindow.tracks.startPosX || playheadX > windowOrigin.x + windowSize.x)
             return;
 
-        dl.addLine(
-                playheadX, windowOrigin.y,
-                playheadX, TimelineWindow.tracks.endPosY,
-                ImGuiColors.withAlpha(PLAYHEAD_COLOR),
-                PLAYHEAD_WIDTH
-        );
+        if (!DirectorClient.currentTimeline.trackContainers.isEmpty()) {
+            dl.addLine(
+                    playheadX, windowOrigin.y,
+                    playheadX, TimelineWindow.tracks.endPosY,
+                    ImGuiColors.withAlpha(PLAYHEAD_COLOR),
+                    PLAYHEAD_WIDTH
+            );
+        }
 
         dl.addTriangleFilled(
                 playheadX - 6, windowOrigin.y,

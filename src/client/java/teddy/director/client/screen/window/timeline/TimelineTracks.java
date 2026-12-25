@@ -7,7 +7,14 @@ import imgui.ImVec2;
 import imgui.flag.ImGuiTableBgTarget;
 import imgui.flag.ImGuiTableFlags;
 import imgui.flag.ImGuiTreeNodeFlags;
+import teddy.director.client.DirectorClient;
+import teddy.director.client.data.track.AbstractTrackContainer;
+import teddy.director.client.data.track.property.AbstractPropertyTrack;
+import teddy.director.client.utils.imgui.ConfirmModal;
 import teddy.director.client.utils.imgui.ImGuiColors;
+import teddy.director.client.utils.imgui.NameInputModal;
+
+import java.util.List;
 
 public class TimelineTracks {
     private static final float TRACK_HEIGHT = 26;
@@ -17,31 +24,63 @@ public class TimelineTracks {
     private static final float MS_LINE_HEIGHT = 6;
     private static final float SECOND_LINE_HEIGHT = 10;
 
-    public float startPosX = 0f;
+    private final NameInputModal trackContainerRenameModal = new NameInputModal("Rename track container");
+    private final ConfirmModal trackContainerDeleteModal = new ConfirmModal("Delete track container");
+    private String trackContainerDeleteModalTitle = "BLA";
+    private int modalTrackContainerIdx = -1;
+
+    public float startPosX = ImGui.getStyle().getWindowPaddingX();
     public float endPosY = 0f;
 
     public void draw(ImDrawList dl, ImVec2 windowOrigin, ImVec2 windowSize) {
         drawTracks();
         drawMillis(dl, windowOrigin, windowSize);
+
+        trackContainerRenameModal.draw(newName -> {
+            if (modalTrackContainerIdx < 0) return;
+
+            DirectorClient.renameTrackContainer(modalTrackContainerIdx, newName);
+            modalTrackContainerIdx = -1;
+        });
+
+        trackContainerDeleteModal.draw(trackContainerDeleteModalTitle, confirmed -> {
+            if (!confirmed) return;
+
+            DirectorClient.deleteTrackContainer(modalTrackContainerIdx);
+            modalTrackContainerIdx = -1;
+        });
     }
 
     public void reset() {
-        startPosX = 0f;
+        startPosX = ImGui.getStyle().getWindowPaddingX();
+        endPosY = 0f;
     }
 
     private void drawTracks() {
         ImGui.setCursorPosY(ImGui.getCursorPosY() + TimelinePlayhead.DRAGGABLE_AREA_HEIGHT);
+
+        List<AbstractTrackContainer> trackContainers = DirectorClient.currentTimeline.trackContainers;
+        if (trackContainers.isEmpty()) {
+            ImGui.setCursorPosY(ImGui.getCursorPosY() + 10);
+            ImGui.text("Start by creating a new a track");
+            return;
+        }
 
         int flags = ImGuiTableFlags.Borders
                 | ImGuiTableFlags.Resizable
                 | ImGuiTableFlags.NoPadOuterX
                 | ImGuiTableFlags.NoPadInnerX;
 
-        if (ImGui.beginTable("tracks", 2, flags)) {
+        boolean openRenameModal = false;
+        boolean openDeleteModal = false;
+        if (ImGui.beginTable("timeline_table", 2, flags)) {
             ImGui.tableSetupColumn("Name");
             ImGui.tableSetupColumn("Track");
 
-            for (int i = 1; i <= 10; i ++) {
+            for (int i = 0; i < trackContainers.size(); i++) {
+                AbstractTrackContainer trackContainer = trackContainers.get(i);
+                trackContainer.drawEditWindow();
+
                 ImGui.tableNextRow(0, TRACK_HEIGHT);
                 ImGui.tableSetColumnIndex(0);
                 ImGui.tableSetBgColor(ImGuiTableBgTarget.RowBg0, ImColor.rgb(25, 25, 25));
@@ -50,28 +89,60 @@ public class TimelineTracks {
                 startPosX = ImGui.getCursorScreenPosX();
                 ImGui.tableSetColumnIndex(0);
 
-                float aa = (TRACK_HEIGHT - ImGui.getTextLineHeight()) / 2f - ImGui.getStyle().getCellPaddingY();
-                ImGui.setCursorPosY(ImGui.getCursorPosY() + Math.max(0, aa));
+                centerCursorInCell();
+                boolean open = ImGui.treeNodeEx(trackContainer.name + "###" + trackContainer.getUUID(), ImGuiTreeNodeFlags.SpanAvailWidth);
 
-                boolean open = ImGui.treeNodeEx("Track container n°%d".formatted(i), ImGuiTreeNodeFlags.SpanAvailWidth);
+                if (ImGui.beginPopupContextItem()) {
+                    if (ImGui.menuItem("Edit"))
+                        trackContainer.openEditWindow();
+
+                    if (ImGui.beginMenu("Add Property...")) {
+                        boolean drawAny = false;
+                        for (AbstractPropertyTrack<?> track : trackContainer.getTracks()) {
+                            if (track.used) continue;
+                            drawAny = true;
+
+                            if (ImGui.menuItem(track.getType().getName())) {
+                                track.used = true;
+                            }
+                        }
+
+                        if (!drawAny)
+                            ImGui.textDisabled("Already added all properties");
+
+                        ImGui.endMenu();
+                    }
+
+                    ImGui.separator();
+
+                    if (ImGui.menuItem("Rename")) {
+                        openRenameModal = true;
+
+                        trackContainerRenameModal.setDefaultName(trackContainer.name);
+                        trackContainerRenameModal.open();
+
+                        modalTrackContainerIdx = i;
+                    }
+
+                    if (ImGui.menuItem("Delete")) {
+                        openDeleteModal = true;
+
+                        trackContainerDeleteModalTitle = "Are you sure you want to delete track container \"%s\" ?".formatted(trackContainer.name);
+                        trackContainerDeleteModal.open();
+
+                        modalTrackContainerIdx = i;
+                    }
+
+                    ImGui.endPopup();
+                }
+
                 if (open) {
-                    for (int j = 0; j < i; j++) {
+                    for (AbstractPropertyTrack<?> track : trackContainer.getTracks()) {
+                        if (!track.used) continue;
+
                         ImGui.tableNextRow(0, TRACK_HEIGHT);
-                        ImGui.tableSetColumnIndex(0);
 
-                        float offsetY = (TRACK_HEIGHT - ImGui.getTextLineHeight()) / 2f - ImGui.getStyle().getCellPaddingY();
-                        ImGui.setCursorPosY(ImGui.getCursorPosY() + Math.max(0, offsetY));
-
-                        ImGui.text(String.valueOf(j));
-
-                        ImGui.tableSetColumnIndex(1);
-                        float startY = ImGui.getCursorScreenPosY();
-
-                        ImGui.getWindowDrawList().addRect(
-                                startPosX, startY - ImGui.getStyle().getCellPaddingY() / 2,
-                                startPosX + 100, startY + TRACK_HEIGHT - ImGui.getStyle().getCellPaddingY(),
-                                ImColor.rgb(255, 0, 0)
-                        );
+                        drawTrack(track);
                     }
 
                     ImGui.treePop();
@@ -82,6 +153,9 @@ public class TimelineTracks {
         }
 
         endPosY = ImGui.getCursorScreenPosY() - ImGui.getStyle().getItemSpacingY();
+
+        if (openRenameModal) trackContainerRenameModal.open();
+        if (openDeleteModal) trackContainerDeleteModal.open();
     }
 
     private void drawMillis(ImDrawList dl, ImVec2 windowOrigin, ImVec2 windowSize) {
@@ -125,5 +199,26 @@ public class TimelineTracks {
 
             numLines++;
         }
+    }
+
+    private void drawTrack(AbstractPropertyTrack<?> track) {
+        ImGui.tableSetColumnIndex(0);
+
+        centerCursorInCell();
+        ImGui.text(track.getType().getName());
+
+        ImGui.tableSetColumnIndex(1);
+
+        float startY = ImGui.getCursorScreenPosY();
+        ImGui.getWindowDrawList().addRect(
+                startPosX, startY - ImGui.getStyle().getCellPaddingY() / 2,
+                startPosX + 100, startY + TRACK_HEIGHT - ImGui.getStyle().getCellPaddingY(),
+                ImColor.rgb(255, 0, 0)
+        );
+    }
+
+    private void centerCursorInCell() {
+        float offsetY = (TRACK_HEIGHT - ImGui.getTextLineHeight()) / 2f - ImGui.getStyle().getCellPaddingY();
+        ImGui.setCursorPosY(ImGui.getCursorPosY() + Math.max(0, offsetY));
     }
 }

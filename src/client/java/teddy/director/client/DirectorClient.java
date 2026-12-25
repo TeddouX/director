@@ -406,7 +406,7 @@ public class DirectorClient implements ClientModInitializer {
 	}
 
 	public static String getTrackContainerName(int idx) {
-		return currentTimeline == null ? "ERROR: No timeline loaded" : currentTimeline.trackContainers.get(idx).getName();
+		return currentTimeline == null ? "ERROR: No timeline loaded" : currentTimeline.trackContainers.get(idx).name;
 	}
 
 	public static void deleteTrackContainer(int idx) {
