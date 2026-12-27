@@ -66,7 +66,8 @@ public class DummyModelPartTarget extends AbstractTarget {
                             dirty |= drawGizmo(kf, true);
 
                             return dirty;
-                        }),
+                        })
+                        .defaultValSupplier(() -> defaultModelPartPos),
 
                 new Vec3PropertyTrack(TrackType.ROTATION, this,
                         (ms, track) -> updateModelPart(ms, (Vec3PropertyTrack) track),
@@ -82,6 +83,7 @@ public class DummyModelPartTarget extends AbstractTarget {
                             return dirty;
                         })
                         .convertToRadians(true)
+                        .defaultValSupplier(() -> defaultModelPartRot)
         );
     }
 

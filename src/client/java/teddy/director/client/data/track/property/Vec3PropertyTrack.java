@@ -20,7 +20,7 @@ public class Vec3PropertyTrack extends AbstractPropertyTrack<Vec3> {
             UpdateFunction<Vec3> updateFunction,
             Function<Keyframe, Boolean> additionalDraw
     ) {
-        super(type, parentContainer, updateFunction, additionalDraw);
+        super(type, parentContainer, updateFunction, additionalDraw, () -> Vec3.ZERO);
     }
 
     public Vec3PropertyTrack dragSpeed(float v) {
@@ -46,11 +46,6 @@ public class Vec3PropertyTrack extends AbstractPropertyTrack<Vec3> {
         double y = in.readFloat();
         double z = in.readFloat();
         return new Keyframe(kfMs, new Vec3(x, y, z));
-    }
-
-    @Override
-    protected Keyframe createKeyframe(long ms) {
-        return new Keyframe(ms, Vec3.ZERO);
     }
 
     @Override

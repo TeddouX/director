@@ -17,7 +17,7 @@ public class Rotation2DPropertyTrack extends AbstractPropertyTrack<Rotation2DPro
             UpdateFunction<Value> updateFunction,
             Function<Keyframe, Boolean> additionalDraw
     ) {
-        super(type, parentContainer, updateFunction, additionalDraw);
+        super(type, parentContainer, updateFunction, additionalDraw, Value::new);
     }
 
     public Rotation2DPropertyTrack negateY(boolean b) {
@@ -36,11 +36,6 @@ public class Rotation2DPropertyTrack extends AbstractPropertyTrack<Rotation2DPro
         float yaw = in.readFloat();
         float pitch = in.readFloat();
         return new Keyframe(kfMs, new Value(yaw, pitch));
-    }
-
-    @Override
-    protected Keyframe createKeyframe(long ms) {
-        return new Keyframe(ms, new Value());
     }
 
     @Override

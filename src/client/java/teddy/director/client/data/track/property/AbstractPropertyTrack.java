@@ -12,6 +12,7 @@ import teddy.director.client.screen.window.timeline.TimelineWindow;
 import java.io.*;
 import java.util.*;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -24,18 +25,21 @@ public abstract class AbstractPropertyTrack<T> {
     private final TreeMap<Long, Keyframe> keyframes = new TreeMap<>();
     private final UpdateFunction<T> updateFunction;
     private final Function<Keyframe, Boolean> additionalDraw;
+    private Supplier<T> defaultValSupplier;
     public boolean used = false;
 
     protected AbstractPropertyTrack(
             TrackType type,
             AbstractTarget parentContainer,
             UpdateFunction<T> updateFunction,
-            Function<Keyframe, Boolean> additionalDraw
+            Function<Keyframe, Boolean> additionalDraw,
+            Supplier<T> defaultValSupplier
     ) {
         this.type = type;
         this.parentContainer = parentContainer;
         this.updateFunction = updateFunction;
         this.additionalDraw = additionalDraw;
+        this.defaultValSupplier = defaultValSupplier;
     }
 
     public JsonObject save(Gson gson) throws IOException {
@@ -79,11 +83,18 @@ public abstract class AbstractPropertyTrack<T> {
         }
     }
 
+    public AbstractPropertyTrack<T> defaultValSupplier(Supplier<T> f) {
+        defaultValSupplier = f;
+        return this;
+    }
+
     protected abstract void saveKeyframe(Keyframe kf, DataOutputStream out) throws IOException;
 
     protected abstract Keyframe loadKeyframe(long kfMs, DataInputStream in) throws IOException;
 
-    protected abstract Keyframe createKeyframe(long ms);
+    protected Keyframe createKeyframe(long ms) {
+        return new Keyframe(ms, defaultValSupplier.get());
+    }
 
     public boolean keyframeHasDuration() {
         return false;
@@ -186,7 +197,7 @@ public abstract class AbstractPropertyTrack<T> {
         updateFunction.update(ms, this);
     }
 
-    protected boolean shouldSnapToTicks() {
+    public boolean shouldSnapToTicks() {
         return false;
     }
 
