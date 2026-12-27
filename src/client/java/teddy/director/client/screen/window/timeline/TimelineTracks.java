@@ -359,6 +359,9 @@ public class TimelineTracks {
             selectedKeyframe = kf;
             isMovingKf = true;
 
+            TimelineWindow.playhead.setMs(kf.ms);
+            DirectorClient.getScenePlaybackController().updateAtMs(kf.ms);
+
             track.openKeyframeWindow();
         }
 
@@ -375,8 +378,7 @@ public class TimelineTracks {
             if (isMovingKf) {
                 float windowEndX = ImGui.getContentRegionMaxX();
                 float clampedMousePos = Math.min(TimelineWindow.mousePos.x, windowEndX);
-                long ms = TimelineWindow.xToMs(clampedMousePos);
-                return Math.max(0, ms);
+                return Math.max(0, TimelineWindow.xToMs(clampedMousePos));
             }
         }
 

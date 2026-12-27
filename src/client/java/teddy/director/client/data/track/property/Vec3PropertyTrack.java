@@ -7,7 +7,7 @@ import teddy.director.client.data.track.AbstractTarget;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.util.function.Consumer;
+import java.util.function.Function;
 
 public class Vec3PropertyTrack extends AbstractPropertyTrack<Vec3> {
     private float dragSpeed = 1f;
@@ -16,7 +16,7 @@ public class Vec3PropertyTrack extends AbstractPropertyTrack<Vec3> {
             TrackType type,
             AbstractTarget parentContainer,
             UpdateFunction<Vec3> updateFunction,
-            Consumer<Keyframe> additionalDraw
+            Function<Keyframe, Boolean> additionalDraw
     ) {
         super(type, parentContainer, updateFunction, additionalDraw);
     }

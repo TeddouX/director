@@ -11,7 +11,7 @@ import teddy.director.client.screen.window.timeline.TimelineWindow;
 
 import java.io.*;
 import java.util.*;
-import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -23,14 +23,14 @@ public abstract class AbstractPropertyTrack<T> {
     private final TrackType type;
     private final TreeMap<Long, Keyframe> keyframes = new TreeMap<>();
     private final UpdateFunction<T> updateFunction;
-    private final Consumer<Keyframe> additionalDraw;
+    private final Function<Keyframe, Boolean> additionalDraw;
     public boolean used = false;
 
     protected AbstractPropertyTrack(
             TrackType type,
             AbstractTarget parentContainer,
             UpdateFunction<T> updateFunction,
-            Consumer<Keyframe> additionalDraw
+            Function<Keyframe, Boolean> additionalDraw
     ) {
         this.type = type;
         this.parentContainer = parentContainer;
@@ -113,18 +113,21 @@ public abstract class AbstractPropertyTrack<T> {
 
         ImGui.separatorText("Edit Keyframe");
 
-        long[] ptr = new long[]{ kfMs };
-        ImGui.dragScalar("Millisecond", ptr, 20, 0, Integer.MAX_VALUE);
-
-        if (ptr[0] != kfMs)
-            kfMs = moveKeyframe(kfMs, ptr[0]);
+        long[] pKfMs = new long[]{ kfMs };
+        boolean dirty = false;
+        if (ImGui.dragScalar("Millisecond", pKfMs, 20, 0, Integer.MAX_VALUE)) {
+            kfMs = moveKeyframe(kfMs, pKfMs[0]);
+            dirty = true;
+        }
 
         Keyframe kf = getKeyframes().get(kfMs);
         String name = getType().getName();
         ImGui.separatorText("Edit %s".formatted(name));
 
         drawKeyframeEditData(kf);
-        additionalDraw.accept(kf);
+        dirty |= additionalDraw.apply(kf);
+
+        if (dirty) callUpdateFunction(kfMs);
 
         ImGui.end();
     }

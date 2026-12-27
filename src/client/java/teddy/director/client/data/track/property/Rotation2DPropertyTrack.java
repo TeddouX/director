@@ -6,7 +6,7 @@ import teddy.director.client.data.track.AbstractTarget;
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
-import java.util.function.Consumer;
+import java.util.function.Function;
 
 public class Rotation2DPropertyTrack extends AbstractPropertyTrack<Rotation2DPropertyTrack.Value> {
     private boolean negateY = false;
@@ -15,7 +15,7 @@ public class Rotation2DPropertyTrack extends AbstractPropertyTrack<Rotation2DPro
             TrackType type,
             AbstractTarget parentContainer,
             UpdateFunction<Value> updateFunction,
-            Consumer<Keyframe> additionalDraw
+            Function<Keyframe, Boolean> additionalDraw
     ) {
         super(type, parentContainer, updateFunction, additionalDraw);
     }
