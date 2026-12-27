@@ -131,8 +131,9 @@ public class DummyTarget extends AbstractTarget {
         if (pathData == null) return;
 
         int numTicks = pathData.ticks.size();
-        int idx = Math.min(tick - kf.getTick(), numTicks - 1);
-            if (idx >= 0) {
+        int relativeTick = tick - kf.getTick();
+        int idx = Math.min(relativeTick, numTicks - 1);
+        if (idx >= 0) {
             int nextIdx = Math.min(idx + 1, numTicks - 1);
 
             PlayerPathData.Tick pathTick1 = pathData.ticks.get(idx);
@@ -174,13 +175,13 @@ public class DummyTarget extends AbstractTarget {
             BlockChangesData data = pathData.blockChangesData;
             if (data != null) {
                 boolean changed = DirectorClient.getBsPlaybackController().tickTo(
-                        tick, data,
+                        relativeTick, data,
                         kf.value.doBlockBreakEffects,
                         lastAppliedBlockChangeTick
                 );
 
                 if (changed)
-                    lastAppliedBlockChangeTick = tick;
+                    lastAppliedBlockChangeTick = relativeTick;
             }
         }
     }
