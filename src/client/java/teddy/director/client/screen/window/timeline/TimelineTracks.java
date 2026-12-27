@@ -4,9 +4,7 @@ import imgui.ImColor;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImVec2;
-import imgui.flag.ImGuiTableBgTarget;
-import imgui.flag.ImGuiTableFlags;
-import imgui.flag.ImGuiTreeNodeFlags;
+import imgui.flag.*;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.track.AbstractTarget;
 import teddy.director.client.data.track.property.AbstractPropertyTrack;
@@ -28,6 +26,8 @@ public class TimelineTracks {
     private final ConfirmModal targetDeleteModal = new ConfirmModal("Delete target");
     private String targetDeleteModalTitle = "BLA";
     private int modalTargetIdx = -1;
+
+    private AbstractPropertyTrack<?> rightClickTrack = null;
 
     public float startPosX = ImGui.getStyle().getWindowPaddingX();
     public float endPosY = 0f;
@@ -54,6 +54,8 @@ public class TimelineTracks {
     public void reset() {
         startPosX = ImGui.getStyle().getWindowPaddingX();
         endPosY = 0f;
+        rightClickTrack = null;
+        modalTargetIdx = -1;
     }
 
     private void drawTracks() {
@@ -65,6 +67,9 @@ public class TimelineTracks {
             ImGui.text("Start by creating a new a track");
             return;
         }
+
+        for (AbstractTarget target : trackContainers)
+            target.drawEditWindow();
 
         int flags = ImGuiTableFlags.Borders
                 | ImGuiTableFlags.Resizable
@@ -79,7 +84,6 @@ public class TimelineTracks {
 
             for (int i = 0; i < trackContainers.size(); i++) {
                 AbstractTarget target = trackContainers.get(i);
-                target.drawEditWindow();
 
                 ImGui.tableNextRow(0, TRACK_HEIGHT);
                 ImGui.tableSetColumnIndex(0);
@@ -201,6 +205,9 @@ public class TimelineTracks {
     }
 
     private void drawTrack(AbstractPropertyTrack<?> track) {
+        float top = ImGui.getCursorScreenPosY() - ImGui.getStyle().getCellPaddingY();
+        float mouseY = ImGui.getMousePosY();
+
         ImGui.tableSetColumnIndex(0);
 
         centerCursorInCell();
@@ -208,12 +215,62 @@ public class TimelineTracks {
 
         ImGui.tableSetColumnIndex(1);
 
-        float startY = ImGui.getCursorScreenPosY();
-        ImGui.getWindowDrawList().addRect(
-                startPosX, startY - ImGui.getStyle().getCellPaddingY() / 2,
-                startPosX + 100, startY + TRACK_HEIGHT - ImGui.getStyle().getCellPaddingY(),
-                ImColor.rgb(255, 0, 0)
-        );
+        boolean trackHovered = ImGui.isWindowHovered()
+                && (ImGui.tableGetColumnFlags() & ImGuiTableColumnFlags.IsHovered) != 0
+                && mouseY >= top && mouseY < top + TRACK_HEIGHT;
+
+        if (trackHovered && ImGui.isMouseReleased(ImGuiMouseButton.Right)) {
+            rightClickTrack = track;
+            ImGui.openPopup("track_rc_menu");
+        }
+
+        drawTrackKeyframes(track);
+
+        if (rightClickTrack == track) {
+            if (ImGui.beginPopup("track_rc_menu")) {
+                if (ImGui.menuItem("Add keyframe")) {
+                    rightClickTrack.createAndAddKeyframe(TimelineWindow.xToMs(ImGui.getMousePosX()));
+                    rightClickTrack = null;
+                }
+
+                if (ImGui.menuItem("Add keyframe at playhead")) {
+                    rightClickTrack.createAndAddKeyframe(TimelineWindow.playhead.getMs());
+                    rightClickTrack = null;
+                }
+
+                ImGui.endPopup();
+            }
+        }
+    }
+
+    private void drawTrackKeyframes(AbstractPropertyTrack<?> track) {
+        float trackMiddle = ImGui.getCursorScreenPosY() + TRACK_HEIGHT / 2 - ImGui.getStyle().getCellPaddingY() / 2;
+
+        int color = track.getType().getColor();
+        ImDrawList dl = ImGui.getWindowDrawList();
+        for (AbstractPropertyTrack<?>.Keyframe kf : track.getKeyframes().values()) {
+            float kfX = TimelineWindow.msToX(kf.ms);
+            if (kfX < startPosX || kfX > ImGui.getWindowSizeX())
+                continue;
+
+            if (kfX == startPosX) {
+                dl.addTriangleFilled(
+                        kfX, trackMiddle - KEYFRAME_HALF_HEIGHT, // top
+                        kfX + KEYFRAME_HALF_WIDTH, trackMiddle,  // right
+                        kfX, trackMiddle + KEYFRAME_HALF_HEIGHT, // bottom
+                        ImGuiColors.withAlpha(color)
+                );
+            }
+            else {
+                dl.addQuadFilled(
+                        kfX, trackMiddle - KEYFRAME_HALF_HEIGHT,   // top
+                        kfX + KEYFRAME_HALF_WIDTH, trackMiddle,    // right
+                        kfX, trackMiddle + KEYFRAME_HALF_HEIGHT,   // bottom
+                        kfX - KEYFRAME_HALF_WIDTH, trackMiddle,    // left
+                        ImGuiColors.withAlpha(color)
+                );
+            }
+        }
     }
 
     private void centerCursorInCell() {

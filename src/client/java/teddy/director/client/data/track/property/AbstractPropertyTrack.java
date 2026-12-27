@@ -9,6 +9,7 @@ import teddy.director.client.screen.window.timeline.TimelineWindow;
 import java.io.*;
 import java.util.Base64;
 import java.util.TreeMap;
+import java.util.function.Consumer;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
@@ -19,12 +20,19 @@ public abstract class AbstractPropertyTrack<T> {
     private final TrackType type;
     private final TreeMap<Long, Keyframe> keyframes = new TreeMap<>();
     private final UpdateFunction<T> updateFunction;
+    private final Consumer<Keyframe> additionalDraw;
     public boolean used = false;
 
-    protected AbstractPropertyTrack(TrackType type, AbstractTarget parentContainer, UpdateFunction<T> updateFunction) {
+    protected AbstractPropertyTrack(
+            TrackType type,
+            AbstractTarget parentContainer,
+            UpdateFunction<T> updateFunction,
+            Consumer<Keyframe> additionalDraw
+    ) {
         this.type = type;
         this.parentContainer = parentContainer;
         this.updateFunction = updateFunction;
+        this.additionalDraw = additionalDraw;
     }
 
     public JsonObject save(Gson gson) throws IOException {
@@ -37,8 +45,10 @@ public abstract class AbstractPropertyTrack<T> {
 
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(bytes)))) {
-            for (Keyframe kf : keyframes.values())
+            for (Keyframe kf : keyframes.values()) {
+                out.writeLong(kf.ms);
                 saveKeyframe(kf, out);
+            }
         }
 
         obj.addProperty("keyframesB64", Base64.getEncoder().encodeToString(bytes.toByteArray()));
@@ -59,14 +69,23 @@ public abstract class AbstractPropertyTrack<T> {
         byte[] b64 = Base64.getDecoder().decode(keyframesB64);
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(new ByteArrayInputStream(b64))))) {
             for (int i = 0; i < numKeyframes; i++) {
-                Keyframe kf = loadKeyframe(in);
+                long kfMs = in.readLong();
+                Keyframe kf = loadKeyframe(kfMs, in);
                 keyframes.put(kf.ms, kf);
             }
         }
     }
 
     protected abstract void saveKeyframe(Keyframe kf, DataOutputStream out) throws IOException;
-    protected abstract Keyframe loadKeyframe(DataInputStream in) throws IOException;
+
+    protected abstract Keyframe loadKeyframe(long kfMs, DataInputStream in) throws IOException;
+
+    protected abstract Keyframe createKeyframe(long ms);
+
+    public void createAndAddKeyframe(long ms) {
+        Keyframe kf = createKeyframe(ms);
+        keyframes.put(kf.ms, kf);
+    }
 
     public void drawKeyframeWindow(long kfMs) {
         ImGui.begin("Edit Keyframe");
@@ -77,7 +96,10 @@ public abstract class AbstractPropertyTrack<T> {
         if (ptr[0] != kfMs)
             moveKeyframe(kfMs, ptr[0]);
 
-        drawKeyframeWindowCustom(getKeyframes().get(kfMs));
+        Keyframe kf = getKeyframes().get(kfMs);
+
+        drawKeyframeEditData(kf);
+        additionalDraw.accept(kf);
 
         ImGui.end();
     }
@@ -116,7 +138,7 @@ public abstract class AbstractPropertyTrack<T> {
         else return keyframes.lastKey();
     }
 
-    public abstract void drawKeyframeWindowCustom(Keyframe kf);
+    protected abstract void drawKeyframeEditData(Keyframe kf);
 
     public void callUpdateFunction(long ms) {
         if (updateFunction == null) return;

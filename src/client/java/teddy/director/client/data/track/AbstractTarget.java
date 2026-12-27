@@ -33,7 +33,7 @@ public abstract class AbstractTarget extends Named {
         editWindowOpen.set(true);
     }
 
-    public abstract void drawEditWindow();
+    public void drawEditWindow() {}
 
     public void save(JsonObject obj, Gson gson) throws IOException {
         obj.addProperty("uuid", uuid.toString());
