@@ -24,7 +24,7 @@ public class TimelineData extends Named {
     private SceneData parentScene;
 
     public UUID uuid;
-    public List<AbstractTarget> trackContainers = new ArrayList<>();
+    public List<AbstractTarget> targets = new ArrayList<>();
 
     public TimelineData() {
         super("");
@@ -46,7 +46,7 @@ public class TimelineData extends Named {
         saveData.name = name;
         saveData.uuid = uuid;
 
-        for (AbstractTarget trackContainer : trackContainers) {
+        for (AbstractTarget trackContainer : targets) {
             Path trackFile = timelineFolderPath.resolve(trackContainer.getUUID().toString() + ".json");
 
             JsonObject obj = new JsonObject();
@@ -81,7 +81,7 @@ public class TimelineData extends Named {
 
                 try {
                     AbstractTarget trackContainer = TargetRegistry.read(obj, gson, timelineData);
-                    timelineData.trackContainers.add(trackContainer);
+                    timelineData.targets.add(trackContainer);
                 } catch (Exception e) {
                     Director.LOGGER.error("Error while loading track \"{}\"", trackUUID, e);
                 }
@@ -93,7 +93,7 @@ public class TimelineData extends Named {
 
     public long getLastKeyframeMs() {
         long longest = 0;
-        for (AbstractTarget trackContainer : trackContainers) {
+        for (AbstractTarget trackContainer : targets) {
             if (trackContainer.getLastKeyframeMs() > longest)
                 longest = trackContainer.getLastKeyframeMs();
         }

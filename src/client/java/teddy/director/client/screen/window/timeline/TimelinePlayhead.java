@@ -27,7 +27,6 @@ public class TimelinePlayhead {
 
     public void setMs(long ms) {
         playheadMs = ms;
-        DirectorClient.getScenePlaybackController().updateMilli(ms);
     }
 
     public void reset() {
@@ -66,7 +65,7 @@ public class TimelinePlayhead {
                 float mouseX = TimelineWindow.mousePos.x;
                 if (mouseX >= TimelineWindow.tracks.startPosX && mouseX <= windowSize.x + windowOrigin.x) {
                     playheadMs = TimelineWindow.xToMs(mouseX);
-                    playbackController.updateMilli(playheadMs);
+                    playbackController.updateAtMs(playheadMs);
                 }
             }
         }
@@ -77,7 +76,7 @@ public class TimelinePlayhead {
         if (playheadX < TimelineWindow.tracks.startPosX || playheadX > windowOrigin.x + windowSize.x)
             return;
 
-        if (!DirectorClient.currentTimeline.trackContainers.isEmpty()) {
+        if (!DirectorClient.currentTimeline.targets.isEmpty()) {
             dl.addLine(
                     playheadX, windowOrigin.y,
                     playheadX, TimelineWindow.tracks.endPosY,

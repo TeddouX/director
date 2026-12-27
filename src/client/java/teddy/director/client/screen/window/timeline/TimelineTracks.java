@@ -69,7 +69,7 @@ public class TimelineTracks {
     private void drawTracks(ImDrawList dl) {
         ImGui.setCursorPosY(ImGui.getCursorPosY() + TimelinePlayhead.DRAGGABLE_AREA_HEIGHT);
 
-        List<AbstractTarget> trackContainers = DirectorClient.currentTimeline.trackContainers;
+        List<AbstractTarget> trackContainers = DirectorClient.currentTimeline.targets;
         if (trackContainers.isEmpty()) {
             ImGui.setCursorPosY(ImGui.getCursorPosY() + 10);
             ImGui.text("Start by creating a new a track");

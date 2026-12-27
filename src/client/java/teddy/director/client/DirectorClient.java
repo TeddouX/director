@@ -402,21 +402,21 @@ public class DirectorClient implements ClientModInitializer {
 	// --- TRACKS ---
 
 	public static AbstractTarget getTrackContainer(int idx) {
-		return currentTimeline.trackContainers.get(idx);
+		return currentTimeline.targets.get(idx);
 	}
 
 	public static String getTrackContainerName(int idx) {
-		return currentTimeline == null ? "ERROR: No timeline loaded" : currentTimeline.trackContainers.get(idx).name;
+		return currentTimeline == null ? "ERROR: No timeline loaded" : currentTimeline.targets.get(idx).name;
 	}
 
 	public static void deleteTrackContainer(int idx) {
 		if (currentTimeline != null)
-			delete(currentTimeline.trackContainers, idx, "track container");
+			delete(currentTimeline.targets, idx, "track container");
 	}
 
 	public static void renameTrackContainer(int idx, String newName) {
 		if (currentTimeline != null)
-			rename(currentTimeline.trackContainers, idx, newName, "track container");
+			rename(currentTimeline.targets, idx, newName, "track container");
 	}
 
 	public static void createAndAddTarget(String name, String type) {
@@ -426,7 +426,7 @@ public class DirectorClient implements ClientModInitializer {
 			AbstractTarget trackContainer = TargetRegistry.getTrackFactory(type).create(currentTimeline);
 			trackContainer.name = name;
 
-			currentTimeline.trackContainers.add(trackContainer);
+			currentTimeline.targets.add(trackContainer);
 		}
 		catch (IOException e) {
             Director.LOGGER.info("Failed to create track: ", e);

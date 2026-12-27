@@ -12,6 +12,8 @@ import teddy.director.Director;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.DummyData;
 import teddy.director.client.data.SceneData;
+import teddy.director.client.data.TimelineData;
+import teddy.director.client.data.track.AbstractTarget;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.recording.SceneRecorder;
@@ -34,7 +36,7 @@ public class ScenePlaybackController {
 
         if (newData != null) {
             summonAllDummies(newData.dummies);
-            updateMilli(0);
+            updateAtMs(0);
         }
     }
 
@@ -67,10 +69,10 @@ public class ScenePlaybackController {
 
         this.delta = delta;
         currMs += delta;
-        updateMilli(currMs);
+        updateAtMs(currMs);
     }
 
-    public void updateMilli(long ms) {
+    public void updateAtMs(long ms) {
         if (DirectorClient.currentScene == null) return;
 
         SceneRecorder sceneRecorder = DirectorClient.getRecorder();
@@ -84,12 +86,11 @@ public class ScenePlaybackController {
             return;
         }
 
-        // TODO
-//        for (TimelineData timeline : DirectorClient.currentScene.timelines) {
-//            for (AbstractTrack<?> track : timeline.tracks) {
-//                track.update(ms);
-//            }
-//        }
+        for (TimelineData timeline : DirectorClient.currentScene.timelines) {
+            for (AbstractTarget target : timeline.targets) {
+                target.update(ms);
+            }
+        }
     }
 
     private void summonAllDummies(Map<UUID, DummyData> dummies) {

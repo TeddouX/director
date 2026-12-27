@@ -6,6 +6,7 @@ import com.google.gson.JsonObject;
 import imgui.type.ImBoolean;
 import teddy.director.client.data.TimelineData;
 import teddy.director.client.data.track.property.AbstractPropertyTrack;
+import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.Named;
 
 import java.io.IOException;
@@ -76,6 +77,20 @@ public abstract class AbstractTarget extends Named {
                 last = lastKfMs;
         }
         return last;
+    }
+
+    protected double getLerpCoeff(long currMs, AbstractPropertyTrack<?>.Keyframe before, AbstractPropertyTrack<?>.Keyframe after) {
+        long dBefAf = after.ms - before.ms;
+        long dBefCurr = currMs - before.ms;
+
+        double x = dBefAf == 0 ? 1 : (double) dBefCurr / dBefAf;
+        return Math.clamp(x, 0, 1);
+    }
+
+    protected void refreshScene(long ms) {
+        TimelineWindow.playhead.setMs(ms);
+        for (AbstractPropertyTrack<?> track : propertyTracks)
+            track.callUpdateFunction(ms);
     }
 
     public UUID getUUID() {

@@ -1,5 +1,6 @@
 package teddy.director.client.data.track.property;
 
+import imgui.ImGui;
 import teddy.director.client.data.track.AbstractTarget;
 
 import java.io.DataInputStream;
@@ -8,6 +9,8 @@ import java.io.IOException;
 import java.util.function.Consumer;
 
 public class Rotation2DPropertyTrack extends AbstractPropertyTrack<Rotation2DPropertyTrack.Value> {
+    private boolean negateY = false;
+
     public Rotation2DPropertyTrack(
             TrackType type,
             AbstractTarget parentContainer,
@@ -15,6 +18,11 @@ public class Rotation2DPropertyTrack extends AbstractPropertyTrack<Rotation2DPro
             Consumer<Keyframe> additionalDraw
     ) {
         super(type, parentContainer, updateFunction, additionalDraw);
+    }
+
+    public Rotation2DPropertyTrack negateY(boolean b) {
+        negateY = b;
+        return this;
     }
 
     @Override
@@ -37,7 +45,18 @@ public class Rotation2DPropertyTrack extends AbstractPropertyTrack<Rotation2DPro
 
     @Override
     protected void drawKeyframeEditData(Keyframe kf) {
+        float[] pYaw = new float[]{ kf.value.yaw };
+        float[] pPitch = new float[]{ kf.value.pitch };
 
+        boolean changed = ImGui.dragFloat("Yaw", pYaw, 0.2f, -180f, 180f);
+        changed |= ImGui.dragFloat("Pitch", pPitch, 0.1f, -90f, 90f);
+
+        if (changed) {
+            kf.value.yaw = pYaw[0];
+            kf.value.pitch = negateY ? -pPitch[0] : pPitch[0];
+
+            callUpdateFunction(kf.ms);
+        }
     }
 
     public static class Value {

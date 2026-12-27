@@ -5,14 +5,12 @@ import com.google.gson.JsonObject;
 import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
+import org.jspecify.annotations.Nullable;
 import teddy.director.client.data.track.AbstractTarget;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 
 import java.io.*;
-import java.util.ArrayList;
-import java.util.Base64;
-import java.util.List;
-import java.util.TreeMap;
+import java.util.*;
 import java.util.function.Consumer;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
@@ -113,6 +111,8 @@ public abstract class AbstractPropertyTrack<T> {
 
         ImGui.begin("Edit Keyframe", keyframeWindowOpen, ImGuiWindowFlags.NoFocusOnAppearing);
 
+        ImGui.separatorText("Edit Keyframe");
+
         long[] ptr = new long[]{ kfMs };
         ImGui.dragScalar("Millisecond", ptr, 20, 0, Integer.MAX_VALUE);
 
@@ -120,6 +120,8 @@ public abstract class AbstractPropertyTrack<T> {
             kfMs = moveKeyframe(kfMs, ptr[0]);
 
         Keyframe kf = getKeyframes().get(kfMs);
+        String name = getType().getName();
+        ImGui.separatorText("Edit %s".formatted(name));
 
         drawKeyframeEditData(kf);
         additionalDraw.accept(kf);
@@ -154,6 +156,17 @@ public abstract class AbstractPropertyTrack<T> {
         callUpdateFunction(TimelineWindow.playhead.getMs());
 
         return toMs;
+    }
+
+    public @Nullable KeyframePair getKeyframesAround(long ms) {
+        Map.Entry<Long, Keyframe> lower  = getKeyframes().floorEntry(ms);
+        Map.Entry<Long, Keyframe> higher = getKeyframes().ceilingEntry(ms);
+
+        if (lower == null && higher == null) return null;
+        else return new KeyframePair(
+                lower == null ? higher.getValue() : lower.getValue(),
+                higher == null ? lower.getValue() : higher.getValue()
+        );
     }
 
     public long getLastKeyframeMs() {
@@ -194,6 +207,24 @@ public abstract class AbstractPropertyTrack<T> {
         public Keyframe(long ms, T value) {
             this.ms = ms;
             this.value = value;
+        }
+    }
+
+    public class KeyframePair {
+        private final Keyframe before;
+        private final Keyframe after;
+
+        public KeyframePair(Keyframe left, Keyframe right) {
+            this.before = left;
+            this.after = right;
+        }
+
+        public Keyframe getBefore() {
+            return before;
+        }
+
+        public Keyframe getAfter() {
+            return after;
         }
     }
 
