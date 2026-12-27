@@ -18,6 +18,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 import teddy.director.client.data.DummyData;
+import teddy.director.client.utils.Rotation2D;
 
 import java.util.Map;
 import java.util.UUID;
@@ -221,11 +222,11 @@ public class ImGuiRendering {
         return new Vec3(t).add(camPos);
     }
 
-    public static Rotation getYawAndPitch(Matrix4f model) {
+    public static Rotation2D get2DRotation(Matrix4f model) {
         Vector3f f = model.getColumn(2, new Vector3f()).negate().normalize();
         float yaw = (float) Math.toDegrees(Mth.atan2(-f.x, f.z));
         float pitch = (float) Math.toDegrees(Math.asin(Math.clamp(-f.y, -1, 1)));
-        return new Rotation(yaw, pitch);
+        return new Rotation2D(yaw, pitch);
     }
 
     public static @Nullable UUID drawDummySelectCombo(Map<UUID, DummyData> allDummies, @Nullable UUID selectedDummy) {
@@ -252,6 +253,4 @@ public class ImGuiRendering {
 
         return selected;
     }
-
-    public record Rotation(float yaw, float pitch) {}
 }

@@ -1,7 +1,6 @@
 package teddy.director.client.data.track;
 
 import imgui.ImGui;
-import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.TimelineData;
@@ -11,6 +10,7 @@ import teddy.director.client.data.track.property.TrackType;
 import teddy.director.client.data.track.property.Vec3PropertyTrack;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.screen.Freecam;
+import teddy.director.client.utils.Rotation2D;
 import teddy.director.client.utils.imgui.ImGuiRendering;
 
 import java.util.List;
@@ -49,9 +49,7 @@ public class CameraTarget extends AbstractTarget {
                         (kf, _) -> {
                             boolean dirty = false;
                             if (ImGui.button("Copy freecam rotation")) {
-                                kf.value.yaw = Freecam.yaw;
-                                kf.value.pitch = Freecam.pitch;
-
+                                kf.value = Freecam.rot;
                                 dirty = true;
                             }
                             dirty |= drawRotationGizmo(kf);
@@ -79,8 +77,7 @@ public class CameraTarget extends AbstractTarget {
         var afterKf = keyframes.getAfter();
 
         double t = getLerpCoeff(ms, beforeKf, afterKf);
-        DirectorClient.renderState.renderCamera.yaw = (float) Mth.lerp(t, beforeKf.value.yaw, afterKf.value.yaw);
-        DirectorClient.renderState.renderCamera.pitch = (float) Mth.lerp(t, beforeKf.value.pitch, afterKf.value.pitch);
+        DirectorClient.renderState.renderCamera.rot = Rotation2D.lerpDeg(t, beforeKf.value, afterKf.value);
     }
 
     private boolean drawTranslationGizmo(Vec3PropertyTrack.Keyframe kf) {
@@ -91,7 +88,7 @@ public class CameraTarget extends AbstractTarget {
         Matrix4f newModel = ImGuiRendering.drawTGizmo(
                 Freecam.viewMat.get(new float[16]),
                 Freecam.projMat.get(new float[16]),
-                Freecam.getModelMat(kf.value, renderCamera.yaw, renderCamera.pitch)
+                Freecam.getModelMat(kf.value, renderCamera.rot)
         );
 
         if (newModel == null)
@@ -112,15 +109,13 @@ public class CameraTarget extends AbstractTarget {
         Matrix4f newModel = ImGuiRendering.drawRXRYGizmos(
                 Freecam.viewMat.get(new float[16]),
                 Freecam.projMat.get(new float[16]),
-                Freecam.getModelMat(renderCamera.pos, kf.value.yaw, kf.value.pitch)
+                Freecam.getModelMat(renderCamera.pos, kf.value)
         );
 
         if (newModel == null)
             return false;
 
-        ImGuiRendering.Rotation rot = ImGuiRendering.getYawAndPitch(newModel);
-        kf.value.yaw = rot.yaw();
-        kf.value.pitch = rot.pitch();
+        kf.value = ImGuiRendering.get2DRotation(newModel);
 
         refreshScene(kf.ms);
 

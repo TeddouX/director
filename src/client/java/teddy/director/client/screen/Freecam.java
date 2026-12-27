@@ -10,6 +10,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import teddy.director.client.rendering.Director$Camera;
+import teddy.director.client.utils.Rotation2D;
 
 public class Freecam {
     private static final double ORIG_SPEED = 15;
@@ -17,7 +18,7 @@ public class Freecam {
 
     public static boolean active = false;
     public static Vec3 pos = Vec3.ZERO, prevPos = Vec3.ZERO;
-    public static float yaw, pitch;
+    public static Rotation2D rot;
     public static Matrix4f projMat;
     public static Matrix4f viewMat;
 
@@ -33,8 +34,7 @@ public class Freecam {
             return;
 
         prevPos = pos = player.getEyePosition();
-        yaw = player.getYRot();
-        pitch = player.getXRot();
+        rot = Rotation2D.fromDeg(player.getXRot(), player.getYRot());
 
         recalculateVectors();
     }
@@ -51,7 +51,7 @@ public class Freecam {
     public static void update(Minecraft mc) {
         if (DirectorScreen.active) {
             Director$Camera cam = (Director$Camera) mc.gameRenderer.mainCamera();
-            cam.director$setRotation(yaw, pitch);
+            cam.director$setRotation(rot);
             cam.director$setPosition(pos);
             cam.director$overrideTransform();
         }
@@ -71,7 +71,7 @@ public class Freecam {
         double side = (down(mc, o.keyRight) ? 1 : 0) - (down(mc, o.keyLeft) ? 1 : 0);
         double vert = (down(mc, o.keyJump) ? 1 : 0)  - (down(mc, o.keyShift) ? 1 : 0);
 
-        Vec3 look  = Vec3.directionFromRotation(pitch, yaw);
+        Vec3 look  = Vec3.directionFromRotation(rot.getPitchDeg(), rot.getYawDeg());
         Vec3 right = look.cross(Vec3.Y_AXIS).normalize();
 
         Vec3 move = look
@@ -88,10 +88,8 @@ public class Freecam {
         double sensitivityMod = ss * ss * ss;
         double sens = sensitivityMod * 8.0;
 
-        yaw += (float)(newYaw * sens);
-
-        pitch += (float)(newPitch * sens);
-        pitch = Math.clamp(pitch, -90, 90);
+        rot.setYawDeg((float) (newYaw * sens));
+        rot.setPitchClampedDeg((float) (newPitch * sens));
 
         recalculateVectors();
     }
@@ -102,8 +100,8 @@ public class Freecam {
     }
 
     private static void recalculateVectors() {
-        forwards = forwardVec(yaw, pitch);
-        up = forwardVec(yaw, pitch - 90);
+        forwards = forwardVec(rot.getYawDeg(), rot.getPitchDeg());
+        up = forwardVec(rot.getYawDeg(), rot.getPitchDeg() - 90);
         right = forwards.cross(up);
     }
 
@@ -119,14 +117,18 @@ public class Freecam {
         );
     }
 
-    public static float[] getModelMat(Vec3 otherPos, float yaw, float pitch) {
+    public static float[] getModelMat(Vec3 otherPos, float yawDeg, float pitchDeg) {
         return new Matrix4f()
                 .translation((float)(otherPos.x - pos.x),
                         (float)(otherPos.y - pos.y),
                         (float)(otherPos.z - pos.z))
-                .rotateY((float)(Mth.PI - Math.toRadians(yaw)))
-                .rotateX((float) -Math.toRadians(pitch))
+                .rotateY((float)(Mth.PI - Math.toRadians(yawDeg)))
+                .rotateX((float) -Math.toRadians(pitchDeg))
                 .get(new float[16]);
+    }
+
+    public static float[] getModelMat(Vec3 otherPos, Rotation2D rot) {
+        return getModelMat(otherPos, rot.getYawDeg(), rot.getPitchDeg());
     }
 
     public static float[] getModelMat(Vec3 otherPos) {

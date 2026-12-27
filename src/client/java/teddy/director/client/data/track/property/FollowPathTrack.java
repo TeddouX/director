@@ -21,7 +21,6 @@ public class FollowPathTrack extends AbstractPropertyTrack<FollowPathTrack.Value
         super(type, parentContainer, updateFunction, null, null);
 
         defaultValSupplier(() -> new Value(this));
-        additionalDrawFunc = (kf, _) -> drawPathKeyframeData(kf);
     }
 
     @Override
@@ -40,7 +39,7 @@ public class FollowPathTrack extends AbstractPropertyTrack<FollowPathTrack.Value
     }
 
     @Override
-    protected Keyframe loadKeyframe(long kfMs, DataInputStream in) throws IOException {
+    protected Value loadValue(DataInputStream in) throws IOException {
         boolean hasPath = in.readBoolean();
         UUID uuid = null;
         if (hasPath) {
@@ -51,27 +50,11 @@ public class FollowPathTrack extends AbstractPropertyTrack<FollowPathTrack.Value
 
         boolean enableBlockChangePlayback = in.readBoolean();
         boolean doBlockBreakEffects = in.readBoolean();
-        return new Keyframe(kfMs, new Value(this, uuid, enableBlockChangePlayback, doBlockBreakEffects));
+        return new Value(this, uuid, enableBlockChangePlayback, doBlockBreakEffects);
     }
 
     @Override
-    protected void drawKeyframeEditData(Keyframe kf) {
-        // Drawn by the parent target
-    }
-
-    @Override
-    public boolean keyframesHaveDuration() {
-        return true;
-    }
-
-    @Override
-    public long getKeyframeDurationMs(AbstractPropertyTrack<?>.Keyframe kf) {
-        PlayerPathData pathData = ((Value)kf.value).getPath();
-        if (pathData == null) return 0;
-        return pathData.lengthTicks() * 1000L/20;
-    }
-
-    private boolean drawPathKeyframeData(FollowPathTrack.Keyframe kf) {
+    protected boolean drawKeyframeEditData(Keyframe kf) {
         List<PlayerPathData> paths = DirectorClient.currentScene.getOrderedPaths();
         ImGui.bulletText("Select Track");
 
@@ -112,6 +95,18 @@ public class FollowPathTrack extends AbstractPropertyTrack<FollowPathTrack.Value
         }
 
         return dirty;
+    }
+
+    @Override
+    public boolean keyframesHaveDuration() {
+        return true;
+    }
+
+    @Override
+    public long getKeyframeDurationMs(AbstractPropertyTrack<?>.Keyframe kf) {
+        PlayerPathData pathData = ((Value)kf.value).getPath();
+        if (pathData == null) return 0;
+        return pathData.lengthTicks() * 1000L/20;
     }
 
     public static class Value {

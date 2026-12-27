@@ -3,6 +3,7 @@ package teddy.director.client.data.track.property;
 import imgui.ImGui;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 import teddy.director.client.data.track.AbstractTarget;
 
 import java.io.DataInputStream;
@@ -17,7 +18,7 @@ public class Vec3PropertyTrack extends AbstractPropertyTrack<Vec3> {
             TrackType type,
             AbstractTarget parentContainer,
             UpdateFunc<Vec3> updateFunction,
-            AdditionalDrawFunc<Vec3> additionalDraw
+            @Nullable AdditionalDrawFunc<Vec3> additionalDraw
     ) {
         super(type, parentContainer, updateFunction, additionalDraw, () -> Vec3.ZERO);
     }
@@ -48,7 +49,7 @@ public class Vec3PropertyTrack extends AbstractPropertyTrack<Vec3> {
     }
 
     @Override
-    protected void drawKeyframeEditData(Keyframe kf) {
+    protected boolean drawKeyframeEditData(Keyframe kf) {
         Vec3 v = kf.value.scale(convertToRadians ? Mth.RAD_TO_DEG : 1);
         float[] value = new float[]{ (float)v.x(), (float)v.y(), (float)v.z() };
 
@@ -56,7 +57,9 @@ public class Vec3PropertyTrack extends AbstractPropertyTrack<Vec3> {
             kf.value = new Vec3(value[0], value[1], value[2])
                     .scale(convertToRadians ? Mth.DEG_TO_RAD : 1);
 
-            callUpdateFunction(kf.ms);
+            return true;
         }
+
+        return false;
     }
 }

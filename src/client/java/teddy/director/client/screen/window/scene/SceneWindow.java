@@ -234,7 +234,7 @@ public class SceneWindow {
         RenderCamera cam = DirectorClient.renderState.renderCamera;
         ImGuiRendering.drawFrustum(
                 cam.pos,
-                cam.yaw, cam.pitch,
+                cam.yawDeg, cam.pitchDeg,
                 cam.fov,
                 cam.aspect,
                 1f, 10f,

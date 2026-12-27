@@ -24,7 +24,7 @@ public abstract class AbstractPropertyTrack<T> {
     private final TrackType type;
     private final TreeMap<Long, Keyframe> keyframes = new TreeMap<>();
     private final UpdateFunc<T> updateFunc;
-    protected AdditionalDrawFunc<T> additionalDrawFunc;
+    protected @Nullable AdditionalDrawFunc<T> additionalDrawFunc;
 
     public boolean used = false;
 
@@ -35,7 +35,7 @@ public abstract class AbstractPropertyTrack<T> {
             TrackType type,
             AbstractTarget parentTarget,
             UpdateFunc<T> updateFunc,
-            AdditionalDrawFunc<T> additionalDrawFunc,
+            @Nullable AdditionalDrawFunc<T> additionalDrawFunc,
             Supplier<T> defaultValSupplier
     ) {
         this.type = type;
@@ -80,8 +80,7 @@ public abstract class AbstractPropertyTrack<T> {
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(new ByteArrayInputStream(b64))))) {
             for (int i = 0; i < numKeyframes; i++) {
                 long kfMs = in.readLong();
-                Keyframe kf = loadKeyframe(kfMs, in);
-                keyframes.put(kf.ms, kf);
+                keyframes.put(kfMs, new Keyframe(kfMs, loadValue(in)));
             }
         }
     }
@@ -98,7 +97,7 @@ public abstract class AbstractPropertyTrack<T> {
 
     protected abstract void saveKeyframe(Keyframe kf, DataOutputStream out) throws IOException;
 
-    protected abstract Keyframe loadKeyframe(long kfMs, DataInputStream in) throws IOException;
+    protected abstract T loadValue(DataInputStream in) throws IOException;
 
     protected Keyframe createKeyframe(long ms) {
         return new Keyframe(ms, defaultValSupplier.get());
@@ -147,10 +146,12 @@ public abstract class AbstractPropertyTrack<T> {
         String name = getType().getName();
         ImGui.separatorText("Edit %s".formatted(name));
 
-        drawKeyframeEditData(kf);
+        dirty |= drawKeyframeEditData(kf);
 
-        ImGui.separator();
-        dirty |= additionalDrawFunc.draw(kf, this);
+        if (additionalDrawFunc != null) {
+            ImGui.separator();
+            dirty |= additionalDrawFunc.draw(kf, this);
+        }
 
         if (dirty) callUpdateFunction(kfMs);
 
@@ -210,7 +211,7 @@ public abstract class AbstractPropertyTrack<T> {
         return keyframesHaveDuration() ? lastKf.ms + getKeyframeDurationMs(lastKf) : lastKf.ms;
     }
 
-    protected abstract void drawKeyframeEditData(Keyframe kf);
+    protected abstract boolean drawKeyframeEditData(Keyframe kf);
 
     public void callUpdateFunction(long ms) {
         if (updateFunc == null) return;
