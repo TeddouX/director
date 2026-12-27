@@ -224,6 +224,24 @@ public class DummyModelPartTarget extends AbstractTarget {
         }
     }
 
+    @Override
+    public boolean isValid() {
+        return !controlledDummies.isEmpty() && !modelPartPath.isEmpty();
+    }
+
+    @Override
+    public String getInvalidReason() {
+        if (isValid()) return super.getInvalidReason();
+
+        StringBuilder sb = new StringBuilder();
+        boolean hasDummies = !controlledDummies.isEmpty();
+        if (!hasDummies)
+            sb.append("No controlled dummies added");
+        if (modelPartPath.isEmpty())
+            sb.append("%s No model part selected".formatted(hasDummies ? "" : " &"));
+        return sb.toString();
+    }
+
     private void updateModelPart(long ms, Vec3PropertyTrack track) {
         var keyframes = track.getKeyframesAround(ms);
         if (keyframes == null) return;

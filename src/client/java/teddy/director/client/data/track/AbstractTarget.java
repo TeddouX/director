@@ -32,6 +32,14 @@ public abstract class AbstractTarget extends Named {
 
     protected abstract List<AbstractPropertyTrack<?>> initProperties();
 
+    public boolean isValid() {
+        return true;
+    }
+
+    public String getInvalidReason() {
+        return "No reason";
+    }
+
     public void openEditWindow() {
         editWindowOpen.set(true);
     }

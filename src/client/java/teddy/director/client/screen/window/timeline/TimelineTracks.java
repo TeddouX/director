@@ -95,7 +95,21 @@ public class TimelineTracks {
 
                 ImGui.tableNextRow(0, TRACK_HEIGHT);
                 ImGui.tableSetColumnIndex(0);
-                ImGui.tableSetBgColor(ImGuiTableBgTarget.RowBg0, ImColor.rgb(25, 25, 25));
+
+                int color = target.isValid() ? ImGuiColors.DARK_GRAY : ImGuiColors.DARK_GRAY_REDDISH;
+                ImGui.tableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGuiColors.withAlpha(color));
+
+                if (!target.isValid()) {
+                    float placeY = TRACK_HEIGHT - ImGui.getStyle().getCellPaddingY();
+                    ImGui.invisibleButton(
+                            "###%s_error_hover".formatted(target.getUUID().toString()),
+                            0, placeY,
+                            ImGuiButtonFlags.AllowOverlap
+                    );
+
+                    if (ImGui.isItemHovered())
+                        ImGui.setTooltip(target.getInvalidReason());
+                }
 
                 ImGui.tableSetColumnIndex(1);
                 startPosX = ImGui.getCursorScreenPosX();
@@ -256,10 +270,7 @@ public class TimelineTracks {
                 ImGuiColors.withAlpha(windowBgColor)
         );
 
-        boolean trackHovered = ImGui.isWindowHovered()
-                && (ImGui.tableGetColumnFlags() & ImGuiTableColumnFlags.IsHovered) != 0
-                && mouseY >= top && mouseY < top + TRACK_HEIGHT;
-
+        boolean trackHovered = ImGui.isWindowHovered() && mouseY >= top && mouseY < top + TRACK_HEIGHT;
         if (!caughtRClick && trackHovered && ImGui.isMouseReleased(ImGuiMouseButton.Right)) {
             rightClickTrack = track;
             ImGui.openPopup("track_rclick_menu");

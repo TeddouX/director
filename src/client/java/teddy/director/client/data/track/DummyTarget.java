@@ -91,6 +91,17 @@ public class DummyTarget extends AbstractTarget {
         controlledDummy = obj.has("controlled_dummy") ? UUID.fromString(obj.get("controlled_dummy").getAsString()) : null;
     }
 
+    @Override
+    public boolean isValid() {
+        return controlledDummy != null;
+    }
+
+    @Override
+    public String getInvalidReason() {
+        if (isValid()) return super.getInvalidReason();
+        else return "No controlled dummy selected";
+    }
+
     private void updatePosition(long ms, Vec3PropertyTrack track) {
         if (controlledDummy == null) return;
 
