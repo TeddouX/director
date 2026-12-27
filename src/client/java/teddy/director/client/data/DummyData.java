@@ -15,7 +15,7 @@ public class DummyData extends Named {
     // The displayed entity
     public String displayEntityID;
     public Vec3 pos;
-    public boolean isSlim;
+    public boolean isSlim = true;
     public UUID skinUUID;
     public boolean hasWalkAnim;
 

@@ -391,7 +391,7 @@ public class DirectorClient implements ClientModInitializer {
 	public static int createAndAddTimeline(String name) {
 		if (currentScene == null) return -1;
 
-		TimelineData timeline = new TimelineData(name);
+		TimelineData timeline = new TimelineData(name, currentScene);
 		currentScene.timelines.add(timeline);
 
 		Director.LOGGER.info("Created timeline {}", name);

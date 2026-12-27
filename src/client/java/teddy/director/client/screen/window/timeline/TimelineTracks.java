@@ -288,7 +288,7 @@ public class TimelineTracks {
         float kfX = TimelineWindow.msToX(kf.ms);
         float windowEndX = ImGui.getContentRegionMaxX();
 
-        if (track.keyframeHasDuration()) {
+        if (track.keyframesHaveDuration()) {
             long kfDuration = track.getKeyframeDurationMs(kf);
             if (kfDuration > 0) {
                 float endX = TimelineWindow.msToX(kf.ms + kfDuration);
@@ -299,8 +299,8 @@ public class TimelineTracks {
                     dl.addLine(
                             kfX, trackMiddle,
                             endX, trackMiddle,
-                            2,
-                            ImGuiColors.withAlpha(color)
+                            ImGuiColors.withAlpha(color),
+                            2
                     );
                 }
             }

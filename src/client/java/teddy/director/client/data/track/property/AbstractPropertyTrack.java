@@ -6,12 +6,12 @@ import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
 import org.jspecify.annotations.Nullable;
+import teddy.director.client.data.SceneData;
 import teddy.director.client.data.track.AbstractTarget;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 
 import java.io.*;
 import java.util.*;
-import java.util.function.Function;
 import java.util.function.Supplier;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
@@ -20,25 +20,28 @@ public abstract class AbstractPropertyTrack<T> {
     protected static final long MS_PER_TICK = 1000/20;
 
     private final ImBoolean keyframeWindowOpen = new ImBoolean(false);
-    protected final AbstractTarget parentContainer;
+    protected final AbstractTarget parentTarget;
     private final TrackType type;
     private final TreeMap<Long, Keyframe> keyframes = new TreeMap<>();
-    private final UpdateFunction<T> updateFunction;
-    private final Function<Keyframe, Boolean> additionalDraw;
-    private Supplier<T> defaultValSupplier;
+    private final UpdateFunc<T> updateFunc;
+    private final AdditionalDrawFunc<T> additionalDrawFunc;
+
     public boolean used = false;
 
-    protected AbstractPropertyTrack(
+    private Supplier<T> defaultValSupplier;
+    private boolean shouldSnapToTicks = false;
+
+    public AbstractPropertyTrack(
             TrackType type,
-            AbstractTarget parentContainer,
-            UpdateFunction<T> updateFunction,
-            Function<Keyframe, Boolean> additionalDraw,
+            AbstractTarget parentTarget,
+            UpdateFunc<T> updateFunc,
+            AdditionalDrawFunc<T> additionalDrawFunc,
             Supplier<T> defaultValSupplier
     ) {
         this.type = type;
-        this.parentContainer = parentContainer;
-        this.updateFunction = updateFunction;
-        this.additionalDraw = additionalDraw;
+        this.parentTarget = parentTarget;
+        this.updateFunc = updateFunc;
+        this.additionalDrawFunc = additionalDrawFunc;
         this.defaultValSupplier = defaultValSupplier;
     }
 
@@ -88,6 +91,11 @@ public abstract class AbstractPropertyTrack<T> {
         return this;
     }
 
+    public AbstractPropertyTrack<T> shouldSnapToTicks(boolean b) {
+        shouldSnapToTicks = b;
+        return this;
+    }
+
     protected abstract void saveKeyframe(Keyframe kf, DataOutputStream out) throws IOException;
 
     protected abstract Keyframe loadKeyframe(long kfMs, DataInputStream in) throws IOException;
@@ -96,7 +104,7 @@ public abstract class AbstractPropertyTrack<T> {
         return new Keyframe(ms, defaultValSupplier.get());
     }
 
-    public boolean keyframeHasDuration() {
+    public boolean keyframesHaveDuration() {
         return false;
     }
 
@@ -120,25 +128,29 @@ public abstract class AbstractPropertyTrack<T> {
     public void drawKeyframeWindow(long kfMs) {
         if (!keyframeWindowOpen.get()) return;
 
+        Keyframe kf = getKeyframes().get(kfMs);
+        if (kf == null) {
+            return;
+        }
+
         ImGui.begin("Edit Keyframe", keyframeWindowOpen, ImGuiWindowFlags.NoFocusOnAppearing);
 
         ImGui.separatorText("Edit Keyframe");
 
         long[] pKfMs = new long[]{ kfMs };
         boolean dirty = false;
-        if (ImGui.dragScalar("Millisecond", pKfMs, 20, 0, Integer.MAX_VALUE)) {
+        if (ImGui.dragScalar("Millisecond", pKfMs, shouldSnapToTicks ? 1000f/20 : 20f, 0, Integer.MAX_VALUE)) {
             kfMs = moveKeyframe(kfMs, pKfMs[0]);
             dirty = true;
         }
 
-        Keyframe kf = getKeyframes().get(kfMs);
         String name = getType().getName();
         ImGui.separatorText("Edit %s".formatted(name));
 
         drawKeyframeEditData(kf);
 
         ImGui.separator();
-        dirty |= additionalDraw.apply(kf);
+        dirty |= additionalDrawFunc.draw(kf, this);
 
         if (dirty) callUpdateFunction(kfMs);
 
@@ -149,7 +161,7 @@ public abstract class AbstractPropertyTrack<T> {
         Keyframe kf = getKeyframes().get(fromMs);
         if (kf == null) return -1;
 
-        if (shouldSnapToTicks()) {
+        if (shouldSnapToTicks) {
             long remainder = Math.floorMod(toMs, MS_PER_TICK);
             toMs = remainder > MS_PER_TICK / 2
                     ? toMs - remainder + MS_PER_TICK
@@ -160,7 +172,7 @@ public abstract class AbstractPropertyTrack<T> {
 
         getKeyframes().remove(fromMs);
         if (getKeyframes().containsKey(toMs)) {
-            long off = shouldSnapToTicks() ? MS_PER_TICK : 1;
+            long off = shouldSnapToTicks ? MS_PER_TICK : 1;
             toMs = toMs > fromMs
                     ? toMs + off  // Moving from left to right
                     : toMs - off; // Moving from right to left
@@ -185,20 +197,24 @@ public abstract class AbstractPropertyTrack<T> {
         );
     }
 
+    public final @Nullable Keyframe getKeyframeBeforeOrAt(long ms) {
+        Map.Entry<Long, Keyframe> lower = getKeyframes().floorEntry(ms);
+        if (lower == null) return null;
+        return lower.getValue();
+    }
+
     public long getLastKeyframeMs() {
         if (keyframes.isEmpty()) return 0;
-        else return keyframes.lastKey();
+
+        Keyframe lastKf = keyframes.lastEntry().getValue();
+        return keyframesHaveDuration() ? lastKf.ms + getKeyframeDurationMs(lastKf) : lastKf.ms;
     }
 
     protected abstract void drawKeyframeEditData(Keyframe kf);
 
     public void callUpdateFunction(long ms) {
-        if (updateFunction == null) return;
-        updateFunction.update(ms, this);
-    }
-
-    public boolean shouldSnapToTicks() {
-        return false;
+        if (updateFunc == null) return;
+        updateFunc.update(ms, this);
     }
 
     public TreeMap<Long, Keyframe> getKeyframes() {
@@ -213,6 +229,14 @@ public abstract class AbstractPropertyTrack<T> {
         return type;
     }
 
+    public AbstractTarget parentTarget() {
+        return parentTarget;
+    }
+
+    public SceneData parentScene() {
+        return parentTarget().parentScene();
+    }
+
     public class Keyframe {
         public long ms;
         public T value;
@@ -223,6 +247,10 @@ public abstract class AbstractPropertyTrack<T> {
         public Keyframe(long ms, T value) {
             this.ms = ms;
             this.value = value;
+        }
+
+        public int getTick() {
+            return (int)(ms * 1000 / 20);
         }
     }
 
@@ -245,7 +273,12 @@ public abstract class AbstractPropertyTrack<T> {
     }
 
     @FunctionalInterface
-    public interface UpdateFunction<T> {
+    public interface UpdateFunc<T> {
         void update(long ms, AbstractPropertyTrack<T> track);
+    }
+
+    @FunctionalInterface
+    public interface AdditionalDrawFunc<T> {
+        boolean draw(AbstractPropertyTrack<T>.Keyframe kf, AbstractPropertyTrack<T> track);
     }
 }

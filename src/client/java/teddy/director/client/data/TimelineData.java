@@ -26,14 +26,15 @@ public class TimelineData extends Named {
     public UUID uuid;
     public List<AbstractTarget> targets = new ArrayList<>();
 
-    public TimelineData() {
+    private TimelineData() {
         super("");
     }
 
-    public TimelineData(String name) {
+    public TimelineData(String name, SceneData parentScene) {
         super(name);
 
         this.uuid = UUID.randomUUID();
+        this.parentScene = parentScene;
     }
 
     public void save(Path sceneFolderPath, Gson gson) throws IOException {
@@ -108,11 +109,7 @@ public class TimelineData extends Named {
         return getSaveFolderPath(sceneFolderPath, uuid).resolve(SAVE_FILE_NAME);
     }
 
-    public void setParentScene(SceneData scene) {
-        parentScene = scene;
-    }
-
-    public SceneData getParentScene() {
+    public SceneData parentScene() {
         return parentScene;
     }
 

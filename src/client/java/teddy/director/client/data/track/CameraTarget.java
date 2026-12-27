@@ -33,7 +33,7 @@ public class CameraTarget extends AbstractTarget {
                 new Vec3PropertyTrack(
                         TrackType.POSITION, this,
                         (ms, track) -> updatePosition(ms, (Vec3PropertyTrack) track),
-                        kf -> {
+                        (kf, _) -> {
                             boolean dirty = false;
                             if (ImGui.button("Copy freecam position")) {
                                 kf.value = Freecam.pos;
@@ -46,7 +46,7 @@ public class CameraTarget extends AbstractTarget {
                 new Rotation2DPropertyTrack(
                         TrackType.ROTATION, this,
                         (ms, track) -> updateRotation(ms, (Rotation2DPropertyTrack) track),
-                        kf -> {
+                        (kf, _) -> {
                             boolean dirty = false;
                             if (ImGui.button("Copy freecam rotation")) {
                                 kf.value.yaw = Freecam.yaw;

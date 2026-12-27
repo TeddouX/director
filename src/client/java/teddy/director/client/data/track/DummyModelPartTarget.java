@@ -56,7 +56,7 @@ public class DummyModelPartTarget extends AbstractTarget {
         return List.of(
                 new Vec3PropertyTrack(TrackType.POSITION, this,
                         (ms, track) -> updateModelPart(ms, (Vec3PropertyTrack) track),
-                        kf -> {
+                        (kf, _) -> {
                             boolean dirty = false;
                             if (ImGui.button("Reset")) {
                                 kf.value = defaultModelPartPos;
@@ -71,7 +71,7 @@ public class DummyModelPartTarget extends AbstractTarget {
 
                 new Vec3PropertyTrack(TrackType.ROTATION, this,
                         (ms, track) -> updateModelPart(ms, (Vec3PropertyTrack) track),
-                        kf -> {
+                        (kf, _) -> {
                             boolean dirty = false;
                             if (ImGui.button("Reset")) {
                                 kf.value = defaultModelPartRot;
@@ -109,7 +109,7 @@ public class DummyModelPartTarget extends AbstractTarget {
 
         if (!controlledDummies.isEmpty()) {
             // All dummies should be of the same type, so we can just take the first one
-            DummyData dummy = getParentScene().dummies.get(controlledDummies.getFirst());
+            DummyData dummy = parentScene().dummies.get(controlledDummies.getFirst());
             if (dummy != null)
                 loadDummyFields(dummy);
         }
@@ -118,11 +118,7 @@ public class DummyModelPartTarget extends AbstractTarget {
     }
 
     @Override
-    public void drawEditWindow() {
-        if (!editWindowOpen.get()) return;
-
-        ImGui.begin("Edit \"%s\"###%s".formatted(name, getUUID().toString()), editWindowOpen);
-
+    public void drawEditWindowContents() {
         ImGui.separatorText("Controlled Dummies");
 
         if (!controlledDummies.isEmpty())
@@ -131,7 +127,7 @@ public class DummyModelPartTarget extends AbstractTarget {
         float btnSize = ImGui.getFrameHeight();
         float padding = ImGui.getStyle().getWindowPaddingX();
 
-        Map<UUID, DummyData> allDummies = getParentScene().dummies;
+        Map<UUID, DummyData> allDummies = parentScene().dummies;
 
         ImGui.setNextItemWidth(-1);
         if (ImGui.beginCombo("##combo", "Add controlled dummy...")) {
@@ -226,8 +222,6 @@ public class DummyModelPartTarget extends AbstractTarget {
                 ImGui.endCombo();
             }
         }
-
-        ImGui.end();
     }
 
     private void updateModelPart(long ms, Vec3PropertyTrack track) {

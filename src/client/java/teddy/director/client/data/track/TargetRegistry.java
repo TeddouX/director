@@ -60,6 +60,7 @@ public class TargetRegistry {
     static {
         register(CameraTarget.ID, CameraTarget::new);
         register(DummyModelPartTarget.ID, DummyModelPartTarget::new);
+        register(DummyTarget.ID, DummyTarget::new);
 
         registrationFinished();
     }

@@ -3,6 +3,7 @@ package teddy.director.client.data.track;
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
+import imgui.ImGui;
 import imgui.type.ImBoolean;
 import teddy.director.client.data.SceneData;
 import teddy.director.client.data.TimelineData;
@@ -35,7 +36,16 @@ public abstract class AbstractTarget extends Named {
         editWindowOpen.set(true);
     }
 
-    public void drawEditWindow() {}
+    public void drawEditWindow() {
+        if (!hasEditWindow()) return;
+        if (!editWindowOpen.get()) return;
+
+        ImGui.begin("Edit \"%s\"###%s".formatted(name, getUUID().toString()), editWindowOpen);
+        drawEditWindowContents();
+        ImGui.end();
+    }
+
+    protected void drawEditWindowContents() {}
 
     public boolean hasEditWindow() {
         return false;
@@ -94,6 +104,10 @@ public abstract class AbstractTarget extends Named {
             track.callUpdateFunction(ms);
     }
 
+    protected static int msToTick(long ms) {
+        return (int) (((float) ms / 1000) * 20);
+    }
+
     public UUID getUUID() {
         return uuid;
     }
@@ -102,11 +116,11 @@ public abstract class AbstractTarget extends Named {
         return propertyTracks;
     }
 
-    public TimelineData getParentTimeline() {
+    public TimelineData parentTimeline() {
         return parentTimeline;
     }
 
-    public SceneData getParentScene() {
-        return getParentTimeline().getParentScene();
+    public SceneData parentScene() {
+        return parentTimeline().parentScene();
     }
 }
