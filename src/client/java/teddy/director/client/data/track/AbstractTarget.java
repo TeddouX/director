@@ -4,6 +4,7 @@ import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import imgui.type.ImBoolean;
+import teddy.director.client.data.SceneData;
 import teddy.director.client.data.TimelineData;
 import teddy.director.client.data.track.property.AbstractPropertyTrack;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
@@ -16,7 +17,7 @@ import java.util.UUID;
 public abstract class AbstractTarget extends Named {
     protected final ImBoolean editWindowOpen = new ImBoolean(false);
     private UUID uuid = UUID.randomUUID();
-    protected TimelineData parentTimeline;
+    private final TimelineData parentTimeline;
     private final List<AbstractPropertyTrack<?>> propertyTracks;
 
     public AbstractTarget(TimelineData parentTimeline) {
@@ -99,5 +100,13 @@ public abstract class AbstractTarget extends Named {
 
     public List<AbstractPropertyTrack<?>> getTracks() {
         return propertyTracks;
+    }
+
+    public TimelineData getParentTimeline() {
+        return parentTimeline;
+    }
+
+    public SceneData getParentScene() {
+        return getParentTimeline().getParentScene();
     }
 }

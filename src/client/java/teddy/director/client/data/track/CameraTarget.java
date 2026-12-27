@@ -34,8 +34,6 @@ public class CameraTarget extends AbstractTarget {
                         TrackType.POSITION, this,
                         (ms, track) -> updatePosition(ms, (Vec3PropertyTrack) track),
                         kf -> {
-                            ImGui.separator();
-
                             boolean dirty = false;
                             if (ImGui.button("Copy freecam position")) {
                                 kf.value = Freecam.pos;
@@ -43,14 +41,12 @@ public class CameraTarget extends AbstractTarget {
                             }
                             dirty |= drawTranslationGizmo(kf);
                             return dirty;
-                        }).setDragSpeed(0.1f),
+                        }).dragSpeed(0.1f),
 
                 new Rotation2DPropertyTrack(
                         TrackType.ROTATION, this,
                         (ms, track) -> updateRotation(ms, (Rotation2DPropertyTrack) track),
                         kf -> {
-                            ImGui.separator();
-
                             boolean dirty = false;
                             if (ImGui.button("Copy freecam rotation")) {
                                 kf.value.yaw = Freecam.yaw;

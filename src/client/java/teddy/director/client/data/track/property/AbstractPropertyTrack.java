@@ -125,6 +125,8 @@ public abstract class AbstractPropertyTrack<T> {
         ImGui.separatorText("Edit %s".formatted(name));
 
         drawKeyframeEditData(kf);
+
+        ImGui.separator();
         dirty |= additionalDraw.apply(kf);
 
         if (dirty) callUpdateFunction(kfMs);
