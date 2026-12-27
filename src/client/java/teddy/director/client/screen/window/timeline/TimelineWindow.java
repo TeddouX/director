@@ -71,7 +71,7 @@ public class TimelineWindow {
 
             handleTimelineScrollAndZoom();
 
-            tracks.draw(dl, origin, size);
+            tracks.draw(dl);
             playhead.draw(dl, origin, size);
 
             drawCreateTargetModal();

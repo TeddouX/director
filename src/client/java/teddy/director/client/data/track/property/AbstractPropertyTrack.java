@@ -3,11 +3,15 @@ package teddy.director.client.data.track.property;
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
 import imgui.ImGui;
+import imgui.flag.ImGuiWindowFlags;
+import imgui.type.ImBoolean;
 import teddy.director.client.data.track.AbstractTarget;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 
 import java.io.*;
+import java.util.ArrayList;
 import java.util.Base64;
+import java.util.List;
 import java.util.TreeMap;
 import java.util.function.Consumer;
 import java.util.zip.GZIPInputStream;
@@ -16,6 +20,7 @@ import java.util.zip.GZIPOutputStream;
 public abstract class AbstractPropertyTrack<T> {
     protected static final long MS_PER_TICK = 1000/20;
 
+    private final ImBoolean keyframeWindowOpen = new ImBoolean(false);
     protected final AbstractTarget parentContainer;
     private final TrackType type;
     private final TreeMap<Long, Keyframe> keyframes = new TreeMap<>();
@@ -82,19 +87,37 @@ public abstract class AbstractPropertyTrack<T> {
 
     protected abstract Keyframe createKeyframe(long ms);
 
+    public boolean keyframeHasDuration() {
+        return false;
+    }
+
+    public long getKeyframeDurationMs(AbstractPropertyTrack<?>.Keyframe kf) {
+        return -1;
+    }
+
     public void createAndAddKeyframe(long ms) {
         Keyframe kf = createKeyframe(ms);
         keyframes.put(kf.ms, kf);
     }
 
+    public void deleteKeyframe(AbstractPropertyTrack<?>.Keyframe kf) {
+        keyframes.remove(kf.ms);
+    }
+
+    public void openKeyframeWindow() {
+        keyframeWindowOpen.set(true);
+    }
+
     public void drawKeyframeWindow(long kfMs) {
-        ImGui.begin("Edit Keyframe");
+        if (!keyframeWindowOpen.get()) return;
+
+        ImGui.begin("Edit Keyframe", keyframeWindowOpen, ImGuiWindowFlags.NoFocusOnAppearing);
 
         long[] ptr = new long[]{ kfMs };
         ImGui.dragScalar("Millisecond", ptr, 20, 0, Integer.MAX_VALUE);
 
         if (ptr[0] != kfMs)
-            moveKeyframe(kfMs, ptr[0]);
+            kfMs = moveKeyframe(kfMs, ptr[0]);
 
         Keyframe kf = getKeyframes().get(kfMs);
 
@@ -153,6 +176,10 @@ public abstract class AbstractPropertyTrack<T> {
         return keyframes;
     }
 
+    public List<Keyframe> getAllKeyframes() {
+        return new ArrayList<>(keyframes.values());
+    }
+
     public TrackType getType() {
         return type;
     }
@@ -161,6 +188,7 @@ public abstract class AbstractPropertyTrack<T> {
         public long ms;
         public T value;
 
+        @SuppressWarnings("unused") // It is used by GSON
         public Keyframe() {}
 
         public Keyframe(long ms, T value) {
