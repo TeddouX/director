@@ -61,6 +61,7 @@ public class TargetRegistry {
         register(CameraTarget.ID, CameraTarget::new);
         register(DummyModelPartTarget.ID, DummyModelPartTarget::new);
         register(DummyTarget.ID, DummyTarget::new);
+        register(BlockStateTarget.ID, BlockStateTarget::new);
 
         registrationFinished();
     }

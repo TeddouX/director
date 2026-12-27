@@ -1,11 +1,13 @@
 package teddy.director.client.data.track.property;
 
 import imgui.ImColor;
+import teddy.director.client.utils.imgui.ImGuiColors;
 
 public enum TrackType {
     POSITION("Position", ImColor.rgb(255, 0, 0)),
     ROTATION("Rotation", ImColor.rgb(0, 0, 255)),
-    FOLLOW_TRACK("Follow Track", ImColor.rgb(255, 238, 0));
+    FOLLOW_TRACK("Follow Track", ImColor.rgb(255, 238, 0)),
+    SET_BLOCK_STATE("Block State", ImGuiColors.BLOCK_SELECTED);
 
     final String name;
     final int color;
