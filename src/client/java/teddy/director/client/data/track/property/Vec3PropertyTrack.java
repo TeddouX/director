@@ -41,11 +41,11 @@ public class Vec3PropertyTrack extends AbstractPropertyTrack<Vec3> {
     }
 
     @Override
-    protected Keyframe loadKeyframe(long kfMs, DataInputStream in) throws IOException {
+    protected Vec3 loadValue(DataInputStream in) throws IOException {
         double x = in.readFloat();
         double y = in.readFloat();
         double z = in.readFloat();
-        return new Keyframe(kfMs, new Vec3(x, y, z));
+        return new Vec3(x, y, z);
     }
 
     @Override

@@ -3,7 +3,7 @@ package teddy.director.client.data.track.property;
 import imgui.ImGui;
 import org.jspecify.annotations.Nullable;
 import teddy.director.client.data.track.AbstractTarget;
-import teddy.director.client.utils.Rotation2D;
+import teddy.director.client.rendering.Rotation2D;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -41,15 +41,16 @@ public class Rotation2DPropertyTrack extends AbstractPropertyTrack<Rotation2D> {
 
     @Override
     protected boolean drawKeyframeEditData(Keyframe kf) {
+        float sign = negateY ? -1f : 1f;
         float[] pYaw = new float[]{ kf.value.getYawDeg() };
-        float[] pPitch = new float[]{ kf.value.getPitchDeg() };
+        float[] pPitch = new float[]{ sign * kf.value.getPitchDeg() };
 
         boolean changed = ImGui.dragFloat("Yaw", pYaw, 0.2f, -180f, 180f);
         changed |= ImGui.dragFloat("Pitch", pPitch, 0.1f, -90f, 90f);
 
         if (changed) {
             kf.value.setYawDeg(pYaw[0]);
-            kf.value.setPitchDeg(negateY ? -pPitch[0] : pPitch[0]);
+            kf.value.setPitchDeg(sign * pPitch[0]);
         }
 
         return changed;

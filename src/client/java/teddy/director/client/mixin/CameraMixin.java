@@ -15,13 +15,13 @@ import teddy.director.client.DirectorClient;
 import teddy.director.client.rendering.Director$Camera;
 import teddy.director.client.rendering.RenderState;
 import teddy.director.client.screen.Freecam;
-import teddy.director.client.utils.Rotation2D;
+import teddy.director.client.rendering.Rotation2D;
 
 @Mixin(Camera.class)
 public abstract class CameraMixin implements Director$Camera {
     @Unique private boolean director$overrideTransform = false;
     @Unique private Vec3 director$pos = Vec3.ZERO;
-    @Unique private Rotation2D director$rot = Rotation2D.ZERO;
+    @Unique private Rotation2D director$rot = Rotation2D.zero();
 
     @Shadow protected abstract void setPosition(Vec3 position);
     @Shadow protected abstract void setRotation(final float yRot, final float xRot);

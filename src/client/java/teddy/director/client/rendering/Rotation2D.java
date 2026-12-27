@@ -1,10 +1,8 @@
-package teddy.director.client.utils;
+package teddy.director.client.rendering;
 
 import net.minecraft.util.Mth;
 
 public class Rotation2D {
-    public static final Rotation2D ZERO = fromRad(0, 0);
-
     private float yawRad = 0f;
     private float pitchRad = 0f;
 
@@ -23,10 +21,14 @@ public class Rotation2D {
         return new Rotation2D(yaw, pitch);
     }
 
+    public static Rotation2D zero() {
+        return fromRad(0, 0);
+    }
+
     public static Rotation2D lerpDeg(double t, Rotation2D a, Rotation2D b) {
         return Rotation2D.fromDeg(
-                (float) Mth.rotLerp(t, a.getYawDeg(), b.getYawDeg()),
-                (float) Mth.rotLerp(t, b.getYawDeg(), b.getPitchDeg())
+                (float) Mth.lerp(t, a.getYawDeg(), b.getYawDeg()),
+                (float) Mth.lerp(t, a.getPitchDeg(), b.getPitchDeg())
         );
     }
 

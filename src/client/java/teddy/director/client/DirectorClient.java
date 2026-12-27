@@ -321,8 +321,8 @@ public class DirectorClient implements ClientModInitializer {
 	public static int createAndAddScene(String name) {
 		SceneData sceneData = new SceneData(name);
 		sceneData.camera.origPos = Freecam.pos;
-		sceneData.camera.origYaw = Freecam.yawDeg;
-		sceneData.camera.origPitch = Freecam.pitchDeg;
+		sceneData.camera.origYaw = Freecam.rot.getYawDeg();
+		sceneData.camera.origPitch = Freecam.rot.getPitchDeg();
 
 		currentMovie.scenes.add(sceneData);
 

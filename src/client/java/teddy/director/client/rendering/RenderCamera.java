@@ -11,7 +11,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Vector4f;
 import teddy.director.client.data.CameraData;
-import teddy.director.client.utils.Rotation2D;
 
 import java.util.Optional;
 import java.util.OptionalDouble;
@@ -25,7 +24,7 @@ public class RenderCamera {
 
     public Vector4f fogColor = new Vector4f();
     public Vec3 pos = Vec3.ZERO;
-    public Rotation2D rot;
+    public Rotation2D rot = Rotation2D.zero();
     public float fov = 70f;
     public float aspect = 1920f/1080f;
 

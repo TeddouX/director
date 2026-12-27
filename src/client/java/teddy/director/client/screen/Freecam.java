@@ -10,7 +10,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
 import teddy.director.client.rendering.Director$Camera;
-import teddy.director.client.utils.Rotation2D;
+import teddy.director.client.rendering.Rotation2D;
 
 public class Freecam {
     private static final double ORIG_SPEED = 15;
@@ -18,7 +18,7 @@ public class Freecam {
 
     public static boolean active = false;
     public static Vec3 pos = Vec3.ZERO, prevPos = Vec3.ZERO;
-    public static Rotation2D rot;
+    public static Rotation2D rot = Rotation2D.zero();
     public static Matrix4f projMat;
     public static Matrix4f viewMat;
 
@@ -34,7 +34,7 @@ public class Freecam {
             return;
 
         prevPos = pos = player.getEyePosition();
-        rot = Rotation2D.fromDeg(player.getXRot(), player.getYRot());
+        rot = Rotation2D.fromDeg(player.getYRot(), player.getXRot());
 
         recalculateVectors();
     }
@@ -88,8 +88,8 @@ public class Freecam {
         double sensitivityMod = ss * ss * ss;
         double sens = sensitivityMod * 8.0;
 
-        rot.setYawDeg((float) (newYaw * sens));
-        rot.setPitchClampedDeg((float) (newPitch * sens));
+        rot.setYawDeg(rot.getYawDeg() + (float) (newYaw * sens));
+        rot.setPitchClampedDeg(rot.getPitchDeg() + (float) (newPitch * sens));
 
         recalculateVectors();
     }

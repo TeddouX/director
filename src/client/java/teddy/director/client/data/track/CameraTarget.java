@@ -10,7 +10,7 @@ import teddy.director.client.data.track.property.TrackType;
 import teddy.director.client.data.track.property.Vec3PropertyTrack;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.screen.Freecam;
-import teddy.director.client.utils.Rotation2D;
+import teddy.director.client.rendering.Rotation2D;
 import teddy.director.client.utils.imgui.ImGuiRendering;
 
 import java.util.List;
