@@ -24,7 +24,7 @@ public abstract class AbstractPropertyTrack<T> {
     private final TrackType type;
     private final TreeMap<Long, Keyframe> keyframes = new TreeMap<>();
     private final UpdateFunc<T> updateFunc;
-    private final AdditionalDrawFunc<T> additionalDrawFunc;
+    protected AdditionalDrawFunc<T> additionalDrawFunc;
 
     public boolean used = false;
 
@@ -250,7 +250,7 @@ public abstract class AbstractPropertyTrack<T> {
         }
 
         public int getTick() {
-            return (int)(ms * 1000 / 20);
+            return (int)((float) ms / 1000 * 20);
         }
     }
 

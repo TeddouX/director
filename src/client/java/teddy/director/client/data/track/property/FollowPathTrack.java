@@ -1,23 +1,27 @@
 package teddy.director.client.data.track.property;
 
+import imgui.ImGui;
 import org.jspecify.annotations.Nullable;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.data.PlayerPathData;
 import teddy.director.client.data.track.AbstractTarget;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
 import java.io.IOException;
+import java.util.List;
 import java.util.UUID;
 
 public class FollowPathTrack extends AbstractPropertyTrack<FollowPathTrack.Value> {
     public FollowPathTrack(
             TrackType type,
             AbstractTarget parentContainer,
-            UpdateFunc<Value> updateFunction,
-            AdditionalDrawFunc<Value> additionalDraw
+            UpdateFunc<Value> updateFunction
     ) {
-        super(type, parentContainer, updateFunction, additionalDraw, null);
+        super(type, parentContainer, updateFunction, null, null);
+
         defaultValSupplier(() -> new Value(this));
+        additionalDrawFunc = (kf, _) -> drawPathKeyframeData(kf);
     }
 
     @Override
@@ -65,6 +69,49 @@ public class FollowPathTrack extends AbstractPropertyTrack<FollowPathTrack.Value
         PlayerPathData pathData = ((Value)kf.value).getPath();
         if (pathData == null) return 0;
         return pathData.lengthTicks() * 1000L/20;
+    }
+
+    private boolean drawPathKeyframeData(FollowPathTrack.Keyframe kf) {
+        List<PlayerPathData> paths = DirectorClient.currentScene.getOrderedPaths();
+        ImGui.bulletText("Select Track");
+
+        PlayerPathData oldPath = kf.value.getPath();
+        boolean dirty = false;
+
+        if (ImGui.beginCombo("Path", oldPath == null ? "Select a path..." : oldPath.name)) {
+            for (PlayerPathData path : paths) {
+                if (ImGui.selectable(path.name, path.uuid == kf.value.pathUUID)) {
+                    if (oldPath != null) {
+                        if (path.blockChangesData != null)
+                            DirectorClient.getBsPlaybackController().undoAllChanges(path.blockChangesData);
+                    }
+
+                    kf.value.pathUUID = path.uuid;
+                    dirty = true;
+                }
+            }
+            ImGui.endCombo();
+        }
+
+        if (kf.value.pathUUID != null) {
+            PlayerPathData path = kf.value.getPath();
+            if (path == null) return dirty;
+
+            ImGui.bulletText("Track Playback");
+            if (path.blockChangesData != null) {
+                if (ImGui.checkbox("Enable block changes playback", kf.value.playbackBlockChanges)) {
+                    kf.value.playbackBlockChanges = !kf.value.playbackBlockChanges;
+                    dirty = true;
+                }
+
+                if (ImGui.checkbox("Do block break effects", kf.value.doBlockBreakEffects)) {
+                    kf.value.doBlockBreakEffects = !kf.value.doBlockBreakEffects;
+                    dirty = true;
+                }
+            }
+        }
+
+        return dirty;
     }
 
     public static class Value {

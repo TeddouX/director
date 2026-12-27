@@ -58,9 +58,7 @@ public class DummyTarget extends AbstractTarget {
                                 return Vec3.ZERO;
                         }),
 
-                new FollowPathTrack(TrackType.FOLLOW_TRACK, this,
-                        (ms, path) -> updatePath(ms, (FollowPathTrack) path),
-                        (kf, _) -> drawPathKeyframeData(kf))
+                new FollowPathTrack(TrackType.FOLLOW_TRACK, this, (ms, path) -> updatePath(ms, (FollowPathTrack) path))
                         .shouldSnapToTicks(true)
         );
     }
@@ -134,7 +132,7 @@ public class DummyTarget extends AbstractTarget {
 
         int numTicks = pathData.ticks.size();
         int idx = Math.min(tick - kf.getTick(), numTicks - 1);
-        if (idx >= 0) {
+            if (idx >= 0) {
             int nextIdx = Math.min(idx + 1, numTicks - 1);
 
             PlayerPathData.Tick pathTick1 = pathData.ticks.get(idx);
@@ -185,50 +183,6 @@ public class DummyTarget extends AbstractTarget {
                     lastAppliedBlockChangeTick = tick;
             }
         }
-    }
-
-    private boolean drawPathKeyframeData(FollowPathTrack.Keyframe kf) {
-        List<PlayerPathData> paths = DirectorClient.currentScene.getOrderedPaths();
-        ImGui.bulletText("Select Track");
-
-        PlayerPathData oldPath = kf.value.getPath();
-        boolean dirty = false;
-
-        if (ImGui.beginCombo("Path", oldPath == null ? "Select a path..." : oldPath.name)) {
-            for (PlayerPathData path : paths) {
-                if (ImGui.selectable(path.name, path.uuid == kf.value.pathUUID)) {
-                    if (oldPath != null) {
-                        if (path.blockChangesData != null)
-                            DirectorClient.getBsPlaybackController().undoAllChanges(path.blockChangesData);
-                        lastAppliedBlockChangeTick = -1;
-                    }
-
-                    kf.value.pathUUID = path.uuid;
-                    dirty = true;
-                }
-            }
-            ImGui.endCombo();
-        }
-
-        if (kf.value.pathUUID != null) {
-            PlayerPathData path = kf.value.getPath();
-            if (path == null) return dirty;
-
-            ImGui.bulletText("Track Playback");
-            if (path.blockChangesData != null) {
-                if (ImGui.checkbox("Enable block changes playback", kf.value.playbackBlockChanges)) {
-                    kf.value.playbackBlockChanges = !kf.value.playbackBlockChanges;
-                    dirty = true;
-                }
-
-                if (ImGui.checkbox("Do block break effects", kf.value.doBlockBreakEffects)) {
-                    kf.value.doBlockBreakEffects = !kf.value.doBlockBreakEffects;
-                    dirty = true;
-                }
-            }
-        }
-
-        return dirty;
     }
 
     private @Nullable DummyEntity getDummyEntity() {
