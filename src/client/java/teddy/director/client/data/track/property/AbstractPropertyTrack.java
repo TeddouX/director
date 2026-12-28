@@ -2,13 +2,17 @@ package teddy.director.client.data.track.property;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import imgui.ImDrawList;
 import imgui.ImGui;
+import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
 import org.jspecify.annotations.Nullable;
+import teddy.director.client.data.Easing;
 import teddy.director.client.data.SceneData;
 import teddy.director.client.data.track.AbstractTarget;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
+import teddy.director.client.utils.imgui.FilteredCombo;
 
 import java.io.*;
 import java.util.*;
@@ -18,10 +22,11 @@ import java.util.zip.GZIPOutputStream;
 
 public abstract class AbstractPropertyTrack<T> {
     // Incremented each time an abstract property track changes something in its format
-    public static final int VERSION = 0;
+    public static final int VERSION = 1;
 
     protected static final long MS_PER_TICK = 1000/20;
 
+    private static final FilteredCombo easingSelectCombo = new FilteredCombo("Easing", "Select an easing...");
     private final ImBoolean keyframeWindowOpen = new ImBoolean(false);
     protected final AbstractTarget parentTarget;
     private final TrackType type;
@@ -61,6 +66,16 @@ public abstract class AbstractPropertyTrack<T> {
         try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(bytes)))) {
             for (Keyframe kf : keyframes.values()) {
                 out.writeLong(kf.ms);
+                out.writeByte(kf.easing.ordinal());
+
+                if (kf.easing.isParameterized1()) {
+                    out.writeFloat(kf.easingParam1);
+                }
+                else if (kf.easing.isParameterized2()) {
+                    out.writeFloat(kf.easingParam1);
+                    out.writeFloat(kf.easingParam2);
+                }
+
                 saveKeyframe(kf, out);
             }
         }
@@ -85,7 +100,24 @@ public abstract class AbstractPropertyTrack<T> {
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(new ByteArrayInputStream(b64))))) {
             for (int i = 0; i < numKeyframes; i++) {
                 long kfMs = in.readLong();
-                keyframes.put(kfMs, new Keyframe(kfMs, loadValue(in, version)));
+
+                Easing easing = Easing.values()[in.readByte()];
+                float easingParam1 = Easing.getDefaultParam1Value(easing);
+                float easingParam2 = Easing.getDefaultParam2Value(easing);
+
+                if (easing.isParameterized1()) {
+                    easingParam1 = in.readFloat();
+                }
+                else if (easing.isParameterized2()) {
+                    easingParam1 = in.readFloat();
+                    easingParam2 = in.readFloat();
+                }
+
+                Keyframe kf = new Keyframe(kfMs, easing, loadValue(in, version));
+                kf.easingParam1 = easingParam1;
+                kf.easingParam2 = easingParam2;
+
+                keyframes.put(kfMs, kf);
             }
         }
     }
@@ -105,7 +137,7 @@ public abstract class AbstractPropertyTrack<T> {
     protected abstract T loadValue(DataInputStream in, int inVersion) throws IOException;
 
     protected Keyframe createKeyframe(long ms) {
-        return new Keyframe(ms, defaultValSupplier.get());
+        return new Keyframe(ms, Easing.DEFAULT, defaultValSupplier.get());
     }
 
     public boolean keyframesHaveDuration() {
@@ -114,6 +146,10 @@ public abstract class AbstractPropertyTrack<T> {
 
     public long getKeyframeDurationMs(AbstractPropertyTrack<?>.Keyframe kf) {
         return -1;
+    }
+
+    public boolean keyframesHaveEasing() {
+        return false;
     }
 
     public void createAndAddKeyframe(long ms) {
@@ -125,8 +161,9 @@ public abstract class AbstractPropertyTrack<T> {
         keyframes.remove(kf.ms);
     }
 
-    public void openKeyframeWindow() {
+    public void openKeyframeWindow(AbstractPropertyTrack<?>.Keyframe kf) {
         keyframeWindowOpen.set(true);
+        easingSelectCombo.setSelectedItemIdx(kf.easing.ordinal());
     }
 
     public void drawKeyframeWindow(long kfMs) {
@@ -146,6 +183,109 @@ public abstract class AbstractPropertyTrack<T> {
         if (ImGui.dragScalar("Millisecond", pKfMs, shouldSnapToTicks ? 1000f/20 : 20f, 0, Integer.MAX_VALUE)) {
             kfMs = moveKeyframe(kfMs, pKfMs[0]);
             dirty = true;
+        }
+
+        if (keyframesHaveEasing()) {
+            ImGui.separatorText("Easing");
+            Easing[] easings = Easing.values();
+            int selected = easingSelectCombo.draw(easings.length, i -> easings[i].getName());
+            if (selected >= 0) {
+                kf.easing = easings[selected];
+                kf.easingParam1 = Easing.getDefaultParam1Value(kf.easing);
+                kf.easingParam2 = Easing.getDefaultParam2Value(kf.easing);
+            }
+
+            if (kf.easing.isParameterized() && ImGui.treeNode("Parameters")) {
+                if (ImGui.button("Reset###1")) kf.easingParam1 = Easing.getDefaultParam1Value(kf.easing);
+                ImGui.sameLine();
+
+                float[] pParam1 = new float[]{ kf.easingParam1 };
+                ImGui.dragFloat(Easing.getParam1Name(kf.easing), pParam1, 0.001f);
+                kf.easingParam1 = pParam1[0];
+
+                if (kf.easing.isParameterized2()) {
+                    if (ImGui.button("Reset###2")) kf.easingParam2 = Easing.getDefaultParam2Value(kf.easing);
+                    ImGui.sameLine();
+
+                    float[] pParam2 = new float[]{ kf.easingParam2 };
+                    ImGui.dragFloat(Easing.getParam2Name(kf.easing), pParam2, 0.001f);
+                    kf.easingParam2 = pParam2[0];
+                }
+
+                ImGui.treePop();
+            }
+
+            if (ImGui.treeNode("Easing function preview")) {
+                final int precision = 100;
+                float[] values = new float[precision];
+
+                final float plotHeight = 100f;
+                float maxY = 1f;
+                float minY = 0f;
+
+                Easing.EasingFunc1 func1 = kf.easing.getFunc1();
+                Easing.EasingFunc2 func2 = kf.easing.getFunc2();
+
+                for (int i = 0; i < values.length; i++) {
+                    float v = 0f;
+                    if (func1 != null)
+                        v = (float) func1.apply((float) i / precision, kf.easingParam1);
+                    else if (func2 != null)
+                        v = (float) func2.apply((float) i / precision, kf.easingParam1, kf.easingParam2);
+
+                    maxY = Math.max(v, maxY);
+                    minY = Math.min(v, minY);
+
+                    values[i] = v;
+                }
+
+                ImDrawList dl = ImGui.getWindowDrawList();
+                float x = ImGui.getCursorScreenPosX();
+                float y = ImGui.getCursorScreenPosY();
+                float width = ImGui.calcItemWidth();
+
+                // Background
+                dl.addRectFilled(x, y, x + width, y + plotHeight, ImGui.getColorU32(ImGuiCol.FrameBg), ImGui.getStyle().getFrameRounding());
+
+                float padY = ImGui.getStyle().getFramePaddingY();
+                float plotTop = y + padY;
+                float plotBottom = y + plotHeight - padY;
+
+                boolean drawTopLineInfo = false;
+                boolean drawBottomLineInfo = false;
+
+                // y = 0 line
+                if (minY < 0f) {
+                    float t = (0f - minY) / (maxY - minY);
+                    float zeroY = plotBottom - t * (plotBottom - plotTop);
+
+                    dl.addLine(x, zeroY, x + width, zeroY, ImGui.getColorU32(ImGuiCol.TextDisabled));
+
+                    drawBottomLineInfo = true;
+                }
+
+                // y = 1 line
+                if (maxY > 1f) {
+                    float t = (1f - minY) / (maxY - minY);
+                    float oneY = plotBottom - t * (plotBottom - plotTop);
+
+                    dl.addLine(x, oneY, x + width, oneY, ImGui.getColorU32(ImGuiCol.TextDisabled));
+
+                    drawTopLineInfo = true;
+                }
+
+                ImGui.pushStyleColor(ImGuiCol.PlotLines, 0xFFFFFFFF);
+                ImGui.pushStyleColor(ImGuiCol.FrameBg, 0);
+                ImGui.plotLines("###plot_easing_func", values, values.length, 0, "", minY, maxY, 0, plotHeight);
+                ImGui.popStyleColor();
+                ImGui.popStyleColor();
+
+                if (drawTopLineInfo && drawBottomLineInfo)  ImGui.textDisabled("The top line is y = 1 and the bottom one is y = 0");
+                else if (drawTopLineInfo)                   ImGui.textDisabled("The line is y = 1");
+                else if (drawBottomLineInfo)                ImGui.textDisabled("The line is y = 0");
+
+                ImGui.treePop();
+            }
         }
 
         String name = getType().getName();
@@ -245,13 +385,19 @@ public abstract class AbstractPropertyTrack<T> {
 
     public class Keyframe {
         public long ms;
+
+        public Easing easing;
+        public float easingParam1;
+        public float easingParam2;
+
         public T value;
 
         @SuppressWarnings("unused") // It is used by GSON
         public Keyframe() {}
 
-        public Keyframe(long ms, T value) {
+        public Keyframe(long ms, Easing easing, T value) {
             this.ms = ms;
+            this.easing = easing;
             this.value = value;
         }
 

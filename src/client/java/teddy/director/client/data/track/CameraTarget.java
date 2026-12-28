@@ -10,7 +10,6 @@ import teddy.director.client.data.track.property.TrackType;
 import teddy.director.client.data.track.property.Vec3PropertyTrack;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.screen.Freecam;
-import teddy.director.client.rendering.Rotation2D;
 import teddy.director.client.utils.imgui.ImGuiRendering;
 
 import java.util.List;
@@ -49,7 +48,7 @@ public class CameraTarget extends AbstractTarget {
                         (kf, _) -> {
                             boolean dirty = false;
                             if (ImGui.button("Copy freecam rotation")) {
-                                kf.value = Freecam.rot;
+                                kf.value.set(Freecam.rot);
                                 dirty = true;
                             }
                             dirty |= drawRotationGizmo(kf);
@@ -65,8 +64,12 @@ public class CameraTarget extends AbstractTarget {
         var beforeKf = keyframes.getBefore();
         var afterKf = keyframes.getAfter();
 
-        double t = getLerpCoeff(ms, beforeKf, afterKf);
-        DirectorClient.renderState.renderCamera.pos = beforeKf.value.lerp(afterKf.value, t);
+        double t = getEaseCoeff(ms, beforeKf, afterKf);
+
+        DirectorClient.renderState.renderCamera.pos = beforeKf.easing.apply(t,
+                beforeKf.easingParam1, beforeKf.easingParam2,
+                beforeKf.value, afterKf.value
+        );
     }
 
     private void updateRotation(long ms, Rotation2DPropertyTrack rotTrack) {
@@ -76,8 +79,11 @@ public class CameraTarget extends AbstractTarget {
         var beforeKf = keyframes.getBefore();
         var afterKf = keyframes.getAfter();
 
-        double t = getLerpCoeff(ms, beforeKf, afterKf);
-        DirectorClient.renderState.renderCamera.rot = Rotation2D.lerpDeg(t, beforeKf.value, afterKf.value);
+        double t = getEaseCoeff(ms, beforeKf, afterKf);
+        DirectorClient.renderState.renderCamera.rot = beforeKf.easing.apply(t,
+                beforeKf.easingParam1, beforeKf.easingParam2,
+                beforeKf.value, afterKf.value
+        );
     }
 
     private boolean drawTranslationGizmo(Vec3PropertyTrack.Keyframe kf) {
@@ -115,7 +121,7 @@ public class CameraTarget extends AbstractTarget {
         if (newModel == null)
             return false;
 
-        kf.value = ImGuiRendering.get2DRotation(newModel);
+        kf.value.set(ImGuiRendering.get2DRotation(newModel));
 
         refreshScene(kf.ms);
 

@@ -55,4 +55,9 @@ public class Rotation2DPropertyTrack extends AbstractPropertyTrack<Rotation2D> {
 
         return changed;
     }
+
+    @Override
+    public boolean keyframesHaveEasing() {
+        return true;
+    }
 }

@@ -32,6 +32,11 @@ public class Rotation2D {
         );
     }
 
+    public void set(Rotation2D other) {
+        yawRad = other.yawRad;
+        pitchRad = other.pitchRad;
+    }
+
     public void setYawClampedRad(float v) {
         yawRad = Mth.clamp(v, -Mth.PI, Mth.PI);
     }
@@ -78,5 +83,13 @@ public class Rotation2D {
 
     public float getPitchDeg() {
         return pitchRad * Mth.RAD_TO_DEG;
+    }
+
+    @Override
+    public String toString() {
+        return "Rotation2D(yaw = %.3f rad (%.3f°); pitch = %.3f rad (%.3f°))".formatted(
+                getYawRad(), getYawDeg(),
+                getPitchRad(), getPitchDeg()
+        );
     }
 }

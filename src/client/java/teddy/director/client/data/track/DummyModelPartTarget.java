@@ -249,14 +249,8 @@ public class DummyModelPartTarget extends AbstractTarget {
         var before = keyframes.getBefore();
         var after = keyframes.getAfter();
 
-        Vec3 lerpedVal;
-        if (before == after) {
-            lerpedVal = after.value;
-        }
-        else {
-            double t = getLerpCoeff(ms, before, after);
-            lerpedVal = before.value.lerp(after.value, t);
-        }
+        double t = getEaseCoeff(ms, before, after);
+        Vec3 lerpedVal = before.easing.apply(t, before.easingParam1, before.easingParam2, before.value, after.value);
 
         for (UUID controlledDummyUUID : controlledDummies) {
             DummyEntity dummyEntity = DirectorClient.getScenePlaybackController().getDummyEntity(controlledDummyUUID);
