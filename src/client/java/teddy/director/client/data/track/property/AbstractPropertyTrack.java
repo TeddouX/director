@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 import teddy.director.client.data.SceneData;
 import teddy.director.client.data.track.AbstractTarget;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
+import teddy.director.client.utils.imgui.FilteredCombo;
 
 import java.io.*;
 import java.util.*;
@@ -18,10 +19,11 @@ import java.util.zip.GZIPOutputStream;
 
 public abstract class AbstractPropertyTrack<T> {
     // Incremented each time an abstract property track changes something in its format
-    public static final int VERSION = 0;
+    public static final int VERSION = 1;
 
     protected static final long MS_PER_TICK = 1000/20;
 
+    private static final FilteredCombo easingSelectCombo = new FilteredCombo("Easing", "Select an easing...");
     private final ImBoolean keyframeWindowOpen = new ImBoolean(false);
     protected final AbstractTarget parentTarget;
     private final TrackType type;
@@ -61,6 +63,7 @@ public abstract class AbstractPropertyTrack<T> {
         try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(bytes)))) {
             for (Keyframe kf : keyframes.values()) {
                 out.writeLong(kf.ms);
+                out.writeByte(kf.easing.ordinal());
                 saveKeyframe(kf, out);
             }
         }
@@ -85,7 +88,11 @@ public abstract class AbstractPropertyTrack<T> {
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(new ByteArrayInputStream(b64))))) {
             for (int i = 0; i < numKeyframes; i++) {
                 long kfMs = in.readLong();
-                keyframes.put(kfMs, new Keyframe(kfMs, loadValue(in, version)));
+
+                Easing easing = Easing.DEFAULT;
+                if (version >= 1) easing = Easing.values()[in.readByte()];
+
+                keyframes.put(kfMs, new Keyframe(kfMs, easing, loadValue(in, version)));
             }
         }
     }
@@ -105,7 +112,7 @@ public abstract class AbstractPropertyTrack<T> {
     protected abstract T loadValue(DataInputStream in, int inVersion) throws IOException;
 
     protected Keyframe createKeyframe(long ms) {
-        return new Keyframe(ms, defaultValSupplier.get());
+        return new Keyframe(ms, Easing.DEFAULT, defaultValSupplier.get());
     }
 
     public boolean keyframesHaveDuration() {
@@ -114,6 +121,10 @@ public abstract class AbstractPropertyTrack<T> {
 
     public long getKeyframeDurationMs(AbstractPropertyTrack<?>.Keyframe kf) {
         return -1;
+    }
+
+    public boolean keyframesHaveEasing() {
+        return false;
     }
 
     public void createAndAddKeyframe(long ms) {
@@ -125,8 +136,9 @@ public abstract class AbstractPropertyTrack<T> {
         keyframes.remove(kf.ms);
     }
 
-    public void openKeyframeWindow() {
+    public void openKeyframeWindow(AbstractPropertyTrack<?>.Keyframe kf) {
         keyframeWindowOpen.set(true);
+        easingSelectCombo.setSelectedItemIdx(kf.easing.ordinal());
     }
 
     public void drawKeyframeWindow(long kfMs) {
@@ -146,6 +158,13 @@ public abstract class AbstractPropertyTrack<T> {
         if (ImGui.dragScalar("Millisecond", pKfMs, shouldSnapToTicks ? 1000f/20 : 20f, 0, Integer.MAX_VALUE)) {
             kfMs = moveKeyframe(kfMs, pKfMs[0]);
             dirty = true;
+        }
+
+        if (keyframesHaveEasing()) {
+            Easing[] easings = Easing.values();
+            int selected = easingSelectCombo.draw(easings.length, i -> easings[i].getName());
+            if (selected >= 0)
+                kf.easing = easings[selected];
         }
 
         String name = getType().getName();
@@ -245,13 +264,15 @@ public abstract class AbstractPropertyTrack<T> {
 
     public class Keyframe {
         public long ms;
+        public Easing easing;
         public T value;
 
         @SuppressWarnings("unused") // It is used by GSON
         public Keyframe() {}
 
-        public Keyframe(long ms, T value) {
+        public Keyframe(long ms, Easing easing, T value) {
             this.ms = ms;
+            this.easing = easing;
             this.value = value;
         }
 

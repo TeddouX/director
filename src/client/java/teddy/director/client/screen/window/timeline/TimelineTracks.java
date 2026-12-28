@@ -400,7 +400,7 @@ public class TimelineTracks {
             isMovingKf = false;
 
             ImGui.openPopup("kf_rclick_menu");
-            track.openKeyframeWindow();
+            track.openKeyframeWindow(kf);
 
             return KF_MOVE_CAUGHT_RIGHT_CLICK;
         }
@@ -413,7 +413,7 @@ public class TimelineTracks {
             TimelineWindow.playhead.setMs(kf.ms);
             DirectorClient.getScenePlaybackController().updateAtMs(kf.ms);
 
-            track.openKeyframeWindow();
+            track.openKeyframeWindow(kf);
         }
 
         if (selectedKeyframe == kf) {

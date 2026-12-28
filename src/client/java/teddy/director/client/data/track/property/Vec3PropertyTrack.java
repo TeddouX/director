@@ -62,4 +62,9 @@ public class Vec3PropertyTrack extends AbstractPropertyTrack<Vec3> {
 
         return false;
     }
+
+    @Override
+    public boolean keyframesHaveEasing() {
+        return true;
+    }
 }

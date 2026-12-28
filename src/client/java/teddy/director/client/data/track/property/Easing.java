@@ -62,6 +62,8 @@ public enum Easing {
     public static final double ELASTIC_PERIOD_DEFAULT = 0.3;
     public static final double ELASTIC_PERIOD_INOUT_DEFAULT = 0.5;
 
+    public static final Easing DEFAULT = Easing.LINEAR;
+
     final String name;
     final @Nullable EasingFunc2 func2;
     final @Nullable EasingFunc3 func3;
