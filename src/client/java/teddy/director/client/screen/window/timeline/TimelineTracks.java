@@ -31,7 +31,7 @@ public class TimelineTracks {
 
     private AbstractPropertyTrack<?> rightClickTrack = null;
     private AbstractPropertyTrack<?>.Keyframe selectedKeyframe = null;
-    private boolean isMovingKf = false;
+    public boolean isMovingKf = false;
 
     public float startPosX = ImGui.getStyle().getWindowPaddingX();
     public float endPosY = 0f;
@@ -387,9 +387,8 @@ public class TimelineTracks {
             }
 
             if (isMovingKf) {
-                float windowEndX = ImGui.getContentRegionMaxX();
-                float clampedMousePos = Math.min(TimelineWindow.mousePos.x, windowEndX);
-                return Math.max(0, TimelineWindow.xToMs(clampedMousePos));
+                float mouseX = TimelineWindow.mousePos.x;
+                return TimelineWindow.xToMsClampedToVisible(mouseX, TimelineWindow.getWindowOrigin(), TimelineWindow.getWindowSize());
             }
         }
 

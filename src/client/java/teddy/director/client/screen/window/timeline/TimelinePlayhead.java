@@ -40,6 +40,9 @@ public class TimelinePlayhead {
     }
 
     private void handleMove(ImVec2 windowOrigin, ImVec2 windowSize) {
+        long oPlayheadMs = playheadMs;
+        playheadMs = TimelineWindow.clampMsToVisible(playheadMs, windowOrigin, windowSize);
+
         if (isMovingPlayhead && ImGui.isMouseReleased(ImGuiMouseButton.Left)) {
             isMovingPlayhead = false;
             ImGui.setMouseCursor(ImGuiMouseCursor.Arrow);
@@ -50,7 +53,7 @@ public class TimelinePlayhead {
                 windowSize.x + windowOrigin.x, DRAGGABLE_AREA_HEIGHT + windowOrigin.y
         );
 
-        boolean canDrag = /*!TimelineWindow.tracks.isMovingKf &&*/ !DirectorScreen.uiBusyLastFrame;
+        boolean canDrag = !TimelineWindow.tracks.isMovingKf && !DirectorScreen.uiBusyLastFrame;
 
         ScenePlaybackController playbackController = DirectorClient.getScenePlaybackController();
         if (playbackController.playbackRunning()) {
@@ -63,10 +66,9 @@ public class TimelinePlayhead {
                 isMovingPlayhead = true;
 
                 float mouseX = TimelineWindow.mousePos.x;
-                if (mouseX >= TimelineWindow.tracks.startPosX && mouseX <= windowSize.x + windowOrigin.x) {
-                    playheadMs = TimelineWindow.xToMs(mouseX);
+                playheadMs = TimelineWindow.xToMsClampedToVisible(mouseX, windowOrigin, windowSize);
+                if (oPlayheadMs != playheadMs)
                     playbackController.updateAtMs(playheadMs);
-                }
             }
         }
     }

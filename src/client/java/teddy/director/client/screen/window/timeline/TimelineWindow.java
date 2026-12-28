@@ -35,6 +35,9 @@ public class TimelineWindow {
 
     public static ImVec2 mousePos = new ImVec2();
 
+    private static ImVec2 windowOrigin = new ImVec2();
+    private static ImVec2 windowSize = new ImVec2();
+
     public static void draw() {
         int windowFlags = 0;
 
@@ -66,6 +69,9 @@ public class TimelineWindow {
             ImDrawList dl = ImGui.getWindowDrawList();
             ImVec2 origin = ImGui.getCursorScreenPos();
             ImVec2 size = ImGui.getContentRegionAvail();
+
+            windowOrigin = origin;
+            windowSize = size;
 
             mousePos = io.getMousePos();
 
@@ -208,6 +214,30 @@ public class TimelineWindow {
 
     public static long xToMs(float screenX) {
         return (long) Math.floor((screenX - tracks.startPosX) / tickSeparation()) + scrollMs;
+    }
+
+    public static long getLastVisibleMs(float windowX, float windowWidth) {
+        return xToMs(windowX + windowWidth);
+    }
+
+    public static long clampMsToVisible(long ms, ImVec2 windowOrigin, ImVec2 windowSize) {
+        return Math.clamp(
+                ms,
+                TimelineWindow.scrollMs,
+                TimelineWindow.getLastVisibleMs(windowOrigin.x, windowSize.x)
+        );
+    }
+
+    public static long xToMsClampedToVisible(float screenX, ImVec2 windowOrigin, ImVec2 windowSize) {
+        return clampMsToVisible(xToMs(screenX), windowOrigin, windowSize);
+    }
+
+    public static ImVec2 getWindowOrigin() {
+        return windowOrigin;
+    }
+
+    public static ImVec2 getWindowSize() {
+        return windowSize;
     }
 
     static {
