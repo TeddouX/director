@@ -2,7 +2,9 @@ package teddy.director.client.data.track.property;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import imgui.ImDrawList;
 import imgui.ImGui;
+import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
 import org.jspecify.annotations.Nullable;
@@ -212,6 +214,78 @@ public abstract class AbstractPropertyTrack<T> {
                     kf.easingParam2 = pParam2[0];
                 }
             }
+
+            ImGui.separator();
+            ImGui.text("Easing function preview:");
+
+            final int precision = 100;
+            float[] values = new float[precision];
+
+            final float plotHeight = 80f;
+            float maxY = 1f;
+            float minY = 0f;
+
+            Easing.EasingFunc1 func1 = kf.easing.getFunc1();
+            Easing.EasingFunc2 func2 = kf.easing.getFunc2();
+
+            for (int i = 0; i < values.length; i++) {
+                float v = 0f;
+                if (func1 != null)
+                    v = (float) func1.apply((float) i / precision, kf.easingParam1);
+                else if (func2 != null)
+                    v = (float) func2.apply((float) i / precision, kf.easingParam1, kf.easingParam2);
+
+                maxY = Math.max(v, maxY);
+                minY = Math.min(v, minY);
+
+                values[i] = v;
+            }
+
+            ImDrawList dl = ImGui.getWindowDrawList();
+            float x = ImGui.getCursorScreenPosX();
+            float y = ImGui.getCursorScreenPosY();
+            float width = ImGui.calcItemWidth();
+            float height = 80f;
+
+            // Background
+            dl.addRectFilled(x, y, x + width, y + height, ImGui.getColorU32(ImGuiCol.FrameBg), ImGui.getStyle().getFrameRounding());
+
+            float padY = ImGui.getStyle().getFramePaddingY();
+            float plotTop = y + padY;
+            float plotBottom = y + height - padY;
+
+            boolean drawTopLineInfo = false;
+            boolean drawBottomLineInfo = false;
+
+            // y = 0 line
+            if (minY < 0f) {
+                float t = (0f - minY) / (maxY - minY);
+                float zeroY = plotBottom - t * (plotBottom - plotTop);
+
+                dl.addLine(x, zeroY, x + width, zeroY, ImGui.getColorU32(ImGuiCol.TextDisabled));
+
+                drawBottomLineInfo = true;
+            }
+
+            // y = 1 line
+            if (maxY > 1f) {
+                float t = (1f - minY) / (maxY - minY);
+                float oneY = plotBottom - t * (plotBottom - plotTop);
+
+                dl.addLine(x, oneY, x + width, oneY, ImGui.getColorU32(ImGuiCol.TextDisabled));
+
+                drawTopLineInfo = true;
+            }
+
+            ImGui.pushStyleColor(ImGuiCol.PlotLines, 0xFFFFFFFF);
+            ImGui.pushStyleColor(ImGuiCol.FrameBg, 0);
+            ImGui.plotLines("###plot_easing_func", values, values.length, 0, "", minY, maxY, 0, plotHeight);
+            ImGui.popStyleColor();
+            ImGui.popStyleColor();
+
+            if (drawTopLineInfo && drawBottomLineInfo)  ImGui.textDisabled("The top line is y = 1 and the bottom one is y = 0");
+            else if (drawTopLineInfo)                   ImGui.textDisabled("The line is y = 1");
+            else if (drawBottomLineInfo)                ImGui.textDisabled("The line is y = 0");
         }
 
         String name = getType().getName();

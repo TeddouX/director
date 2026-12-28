@@ -65,12 +65,12 @@ public enum Easing {
     public static final Easing DEFAULT = Easing.LINEAR;
 
     final String name;
-    final @Nullable EasingFunc2 func1;
-    final @Nullable EasingFunc3 func2;
+    final Easing.@Nullable EasingFunc1 func1;
+    final Easing.@Nullable EasingFunc2 func2;
     final boolean parameterized1;
     final boolean parameterized2;
 
-    Easing(String name, @Nullable EasingFunc2 func, boolean parameterized) {
+    Easing(String name, Easing.@Nullable EasingFunc1 func, boolean parameterized) {
         this.name = name;
         this.func1 = func;
         this.func2 = null;
@@ -78,7 +78,7 @@ public enum Easing {
         this.parameterized2 = false;
     }
 
-    Easing(String name, @Nullable EasingFunc3 func, boolean parameterized) {
+    Easing(String name, Easing.@Nullable EasingFunc2 func, boolean parameterized) {
         this.name = name;
         this.func1 = null;
         this.func2 = func;
@@ -86,12 +86,12 @@ public enum Easing {
         this.parameterized2 = parameterized;
     }
 
-    public static double apply(Easing easing, double t, float param1, float param2, double a, double b) {
+    public double apply(double t, float param1, float param2, double a, double b) {
         double eased = 0;
-        if (easing.getFunc1() != null)
-            eased = easing.getFunc1().apply(t, param1);
-        else if (easing.getFunc2() != null)
-            eased = easing.getFunc2().apply(t, param1, param2);
+        if (getFunc1() != null)
+            eased = getFunc1().apply(t, param1);
+        else if (getFunc2() != null)
+            eased = getFunc2().apply(t, param1, param2);
 
         return a + (b - a) * eased;
     }
@@ -120,11 +120,11 @@ public enum Easing {
         return name;
     }
 
-    public @Nullable EasingFunc2 getFunc1() {
+    public Easing.@Nullable EasingFunc1 getFunc1() {
         return func1;
     }
 
-    public @Nullable EasingFunc3 getFunc2() {
+    public Easing.@Nullable EasingFunc2 getFunc2() {
         return func2;
     }
 
@@ -183,37 +183,37 @@ public enum Easing {
         return 1 - bounceOut(1 - t);
     }
 
-    static double easeIn(EasingFunc2 f, double t, float k) {
+    static double easeIn(EasingFunc1 f, double t, float k) {
         return f.apply(t, k);
     }
 
-    static double easeOut(EasingFunc2 f, double t, float k) {
+    static double easeOut(EasingFunc1 f, double t, float k) {
         return 1 - f.apply(1 - t, k);
     }
 
-    static double easeInOut(EasingFunc2 f, double t, float k) {
+    static double easeInOut(EasingFunc1 f, double t, float k) {
         return t < 0.5 ? f.apply(2 * t, k) / 2 : 1 - f.apply(2 - 2 * t, k) / 2;
     }
 
-    static double easeIn(EasingFunc3 f, double t, float k1, float k2) {
+    static double easeIn(EasingFunc2 f, double t, float k1, float k2) {
         return f.apply(t, k1, k2);
     }
 
-    static double easeOut(EasingFunc3 f, double t, float k1, float k2) {
+    static double easeOut(EasingFunc2 f, double t, float k1, float k2) {
         return 1 - f.apply(1 - t, k1, k2);
     }
 
-    static double easeInOut(EasingFunc3 f, double t, float k1, float k2) {
+    static double easeInOut(EasingFunc2 f, double t, float k1, float k2) {
         return t < 0.5 ? f.apply(2 * t, k1, k2) / 2 : 1 - f.apply(2 - 2 * t, k1, k2) / 2;
     }
 
     @FunctionalInterface
-    public interface EasingFunc2 {
+    public interface EasingFunc1 {
         double apply(double t, float p1);
     }
 
     @FunctionalInterface
-    public interface EasingFunc3 {
+    public interface EasingFunc2 {
         double apply(double t, float p1, float p2);
     }
 }
