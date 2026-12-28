@@ -136,6 +136,10 @@ public enum Easing {
         return parameterized2;
     }
 
+    public boolean isParameterized() {
+        return isParameterized1() || isParameterized2();
+    }
+
     static double power(double t, double n) {
         return Math.pow(t, n);
     }

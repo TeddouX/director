@@ -195,17 +195,7 @@ public abstract class AbstractPropertyTrack<T> {
 
             ImGui.separator();
 
-            if (kf.easing.isParameterized1()) {
-
-                if (ImGui.button("Reset")) kf.easingParam1 = Easing.getDefaultParam1Value(kf.easing);
-                ImGui.sameLine();
-
-                float[] pParam1 = new float[]{ kf.easingParam1 };
-                ImGui.dragFloat("Param 1", pParam1, 0.001f);
-                kf.easingParam1 = pParam1[0];
-
-            }
-            else if (kf.easing.isParameterized2()) {
+            if (kf.easing.isParameterized()) {
                 if (ImGui.button("Reset###1")) kf.easingParam1 = Easing.getDefaultParam1Value(kf.easing);
                 ImGui.sameLine();
 
@@ -213,12 +203,14 @@ public abstract class AbstractPropertyTrack<T> {
                 ImGui.dragFloat("Param 1", pParam1, 0.001f);
                 kf.easingParam1 = pParam1[0];
 
-                if (ImGui.button("Reset###2")) kf.easingParam2 = Easing.getDefaultParam2Value(kf.easing);
-                ImGui.sameLine();
+                if (kf.easing.isParameterized2()) {
+                    if (ImGui.button("Reset###2")) kf.easingParam2 = Easing.getDefaultParam2Value(kf.easing);
+                    ImGui.sameLine();
 
-                float[] pParam2 = new float[]{ kf.easingParam2 };
-                ImGui.dragFloat("Param 2", pParam2, 0.001f);
-                kf.easingParam2 = pParam2[0];
+                    float[] pParam2 = new float[]{ kf.easingParam2 };
+                    ImGui.dragFloat("Param 2", pParam2, 0.001f);
+                    kf.easingParam2 = pParam2[0];
+                }
             }
         }
 
