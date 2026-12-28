@@ -90,6 +90,8 @@ public class TimelineTracks {
             ImGui.tableSetupColumn("Name");
             ImGui.tableSetupColumn("Track");
 
+            int moveFrom = -1;
+            int moveTo = -1;
             for (int i = 0; i < trackContainers.size(); i++) {
                 AbstractTarget target = trackContainers.get(i);
 
@@ -117,6 +119,21 @@ public class TimelineTracks {
 
                 centerCursorInCell();
                 boolean open = ImGui.treeNodeEx(target.name + "###" + target.getUUID(), ImGuiTreeNodeFlags.SpanAvailWidth);
+
+                if (ImGui.beginDragDropSource()) {
+                    ImGui.setDragDropPayload("TRACK_ROW", Integer.valueOf(i));
+                    ImGui.text("Move " + target.name);
+                    ImGui.endDragDropSource();
+                }
+
+                if (ImGui.beginDragDropTarget()) {
+                    Integer from = ImGui.acceptDragDropPayload("TRACK_ROW", Integer.class);
+                    if (from != null) {
+                        moveFrom = from;
+                        moveTo = i;
+                    }
+                    ImGui.endDragDropTarget();
+                }
 
                 if (ImGui.beginPopupContextItem()) {
                     if (target.hasEditWindow() && ImGui.menuItem("Edit"))
@@ -174,6 +191,9 @@ public class TimelineTracks {
                     ImGui.treePop();
                 }
             }
+
+            if (moveFrom > -1)
+                trackContainers.add(moveTo, trackContainers.remove(moveFrom));
 
             ImGui.endTable();
         }
