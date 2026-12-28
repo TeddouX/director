@@ -308,8 +308,8 @@ public class TimelineTracks {
 
                 if (startVisible || endVisible) {
                     dl.addLine(
-                            kfX, trackMiddle,
-                            endX, trackMiddle,
+                            Math.max(startPosX, kfX), trackMiddle,
+                            Math.min(windowEndX, endX), trackMiddle,
                             ImGuiColors.withAlpha(color),
                             2
                     );
