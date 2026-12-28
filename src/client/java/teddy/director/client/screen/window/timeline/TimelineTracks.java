@@ -168,7 +168,7 @@ public class TimelineTracks {
 
                         ImGui.tableNextRow(0, TRACK_HEIGHT);
 
-                        drawTrack(track, dl);
+                        drawTrack(target, track, dl);
                     }
 
                     ImGui.treePop();
@@ -227,7 +227,7 @@ public class TimelineTracks {
         }
     }
 
-    private void drawTrack(AbstractPropertyTrack<?> track, ImDrawList dl) {
+    private void drawTrack(AbstractTarget target, AbstractPropertyTrack<?> track, ImDrawList dl) {
         float top = ImGui.getCursorScreenPosY();
         float mouseX = ImGui.getMousePosX();
         float mouseY = ImGui.getMousePosY();

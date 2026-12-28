@@ -27,6 +27,7 @@ public class DummyTarget extends AbstractTarget {
 
     public @Nullable UUID controlledDummy = null;
     private int lastAppliedBlockChangeTick = -1;
+    private Vec3 offsetPos = Vec3.ZERO;
 
     public DummyTarget(TimelineData parentTimeline) {
         super(parentTimeline);
@@ -40,6 +41,9 @@ public class DummyTarget extends AbstractTarget {
     @Override
     protected List<AbstractPropertyTrack<?>> initProperties() {
         return List.of(
+                new FollowPathTrack(TrackType.FOLLOW_TRACK, this, (ms, path) -> updatePath(ms, (FollowPathTrack) path))
+                        .shouldSnapToTicks(true),
+
                 new Vec3PropertyTrack(TrackType.POSITION, this,
                         (ms, track) -> updatePosition(ms, (Vec3PropertyTrack) track),
                         (kf, _) -> {
@@ -54,12 +58,12 @@ public class DummyTarget extends AbstractTarget {
                                 if (dummyEntity == null) return Vec3.ZERO;
                                 else return dummyEntity.position();
                             }
-                            else
+                            else {
                                 return Vec3.ZERO;
+                            }
                         }),
 
-                new FollowPathTrack(TrackType.FOLLOW_TRACK, this, (ms, path) -> updatePath(ms, (FollowPathTrack) path))
-                        .shouldSnapToTicks(true)
+                new Vec3PropertyTrack(TrackType.POS_OFFSET, this, (ms, track) -> updatePosOffset(ms, (Vec3PropertyTrack) track), null)
         );
     }
 
@@ -103,31 +107,11 @@ public class DummyTarget extends AbstractTarget {
     }
 
     private void updatePosition(long ms, Vec3PropertyTrack track) {
-        if (controlledDummy == null) return;
+        updatePosition(ms, track, false);
+    }
 
-        var keyframes = track.getKeyframesAround(ms);
-        if (keyframes == null) return;
-
-        var before = keyframes.getBefore();
-        var after = keyframes.getAfter();
-
-        Vec3 lerpedPos;
-        if (before == after) {
-            lerpedPos = after.value;
-        }
-        else {
-            double t = getLerpCoeff(ms, before, after);
-            lerpedPos = before.value.lerp(after.value, t);
-        }
-
-        DummyEntity dummyEntity = DirectorClient.getScenePlaybackController().getDummyEntity(controlledDummy);
-        if (dummyEntity == null) {
-            controlledDummy = null;
-        }
-        else {
-            dummyEntity.setOldPosAndRot();
-            dummyEntity.setPos(lerpedPos);
-        }
+    private void updatePosOffset(long ms, Vec3PropertyTrack track) {
+        updatePosition(ms, track, true);
     }
 
     private void updatePath(long ms, FollowPathTrack track) {
@@ -168,7 +152,8 @@ public class DummyTarget extends AbstractTarget {
             float head = (float) Mth.rotLerp(t, pathTick1.yHeadRot(), pathTick2.yHeadRot());
 
             dummyEntity.setOldPosAndRot();
-            dummyEntity.setPos(lerpedPos);
+
+            dummyEntity.setPos(lerpedPos.add(offsetPos));
             dummyEntity.setXRot(xRot);
             dummyEntity.yBodyRot = body;
             dummyEntity.yHeadRot = head;
@@ -194,6 +179,38 @@ public class DummyTarget extends AbstractTarget {
                 if (changed)
                     lastAppliedBlockChangeTick = relativeTick;
             }
+        }
+    }
+
+    private void updatePosition(long ms, Vec3PropertyTrack track, boolean isOffset) {
+        if (controlledDummy == null) return;
+
+        var keyframes = track.getKeyframesAround(ms);
+        if (keyframes == null) return;
+
+        var before = keyframes.getBefore();
+        var after = keyframes.getAfter();
+
+        Vec3 lerpedPos;
+        if (before == after) {
+            lerpedPos = after.value;
+        }
+        else {
+            double t = getLerpCoeff(ms, before, after);
+            lerpedPos = before.value.lerp(after.value, t);
+        }
+
+        DummyEntity dummyEntity = DirectorClient.getScenePlaybackController().getDummyEntity(controlledDummy);
+        if (dummyEntity == null) {
+            controlledDummy = null;
+        }
+        else {
+            dummyEntity.setOldPosAndRot();
+
+            if (isOffset)
+                offsetPos = lerpedPos;
+            else
+                dummyEntity.setPos(lerpedPos.add(offsetPos));
         }
     }
 

@@ -108,7 +108,7 @@ public abstract class AbstractTarget extends Named {
 
     protected void refreshScene(long ms) {
         TimelineWindow.playhead.setMs(ms);
-        for (AbstractPropertyTrack<?> track : propertyTracks)
+        for (AbstractPropertyTrack<?> track : propertyTracks.reversed())
             track.callUpdateFunction(ms);
     }
 
