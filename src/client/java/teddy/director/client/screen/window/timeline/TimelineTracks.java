@@ -1,13 +1,13 @@
 package teddy.director.client.screen.window.timeline;
 
+import imgui.ImColor;
 import imgui.ImDrawList;
 import imgui.ImGui;
 import imgui.ImVec2;
-import imgui.flag.ImGuiKey;
-import imgui.flag.ImGuiMouseButton;
+import imgui.flag.*;
 import teddy.director.client.DirectorClient;
-import teddy.director.client.data.track.AbstractKeyframe;
-import teddy.director.client.data.track.AbstractTrack;
+import teddy.director.client.data.track.AbstractTarget;
+import teddy.director.client.data.track.property.AbstractPropertyTrack;
 import teddy.director.client.screen.DirectorScreen;
 import teddy.director.client.utils.imgui.ConfirmModal;
 import teddy.director.client.utils.imgui.ImGuiColors;
@@ -16,305 +16,205 @@ import teddy.director.client.utils.imgui.NameInputModal;
 import java.util.List;
 
 public class TimelineTracks {
+    private static final long KF_MOVE_CAUGHT_RIGHT_CLICK = -2;
     private static final float TRACK_HEIGHT = 26;
-    private static final float TRACK_NAME_PADDING = 5;
     private static final float KEYFRAME_HALF_WIDTH = 6;
     private static final float KEYFRAME_HALF_HEIGHT = 6;
-    private static final float SCROLL_SENS = 1;
 
     private static final float MS_LINE_HEIGHT = 6;
     private static final float SECOND_LINE_HEIGHT = 10;
 
-    private String deleteTrackTitle = "";
-    private final ConfirmModal deleteTrackModal = new ConfirmModal("Delete Track");
-    private final NameInputModal renameTrackModal = new NameInputModal("Rename Track");
+    private final NameInputModal targetRenameModal = new NameInputModal("Rename target");
+    private final ConfirmModal targetDeleteModal = new ConfirmModal("Delete target");
+    private String targetDeleteModalTitle = "BLA";
+    private int modalTargetIdx = -1;
 
-    public float startPosX = 0f;
-    public float endPosY = 0f;
-    public int trackRightClickMenuIdx = -1;
-    public int trackNameRightClickMenuIdx = -1;
-    private AbstractKeyframe selectedKeyframe = null;
+    private AbstractPropertyTrack<?> rightClickTrack = null;
+    private AbstractPropertyTrack<?>.Keyframe selectedKeyframe = null;
     public boolean isMovingKf = false;
-    // Vertical scrolling
-    private float timelineVerticalScroll = 0f;
 
-    public TimelineTracks() {}
+    public float startPosX = ImGui.getStyle().getWindowPaddingX();
+    public float endPosY = 0f;
+
+    public void draw(ImDrawList dl) {
+        drawRuler(dl);
+        drawTracks(dl);
+
+        targetRenameModal.draw(newName -> {
+            if (modalTargetIdx < 0) return;
+
+            DirectorClient.renameTrackContainer(modalTargetIdx, newName);
+            modalTargetIdx = -1;
+        });
+
+        targetDeleteModal.draw(targetDeleteModalTitle, confirmed -> {
+            if (!confirmed) return;
+
+            DirectorClient.deleteTrackContainer(modalTargetIdx);
+            modalTargetIdx = -1;
+        });
+    }
 
     public void reset() {
-        trackRightClickMenuIdx = -1;
-        trackNameRightClickMenuIdx = -1;
+        modalTargetIdx = -1;
+
+        rightClickTrack = null;
         selectedKeyframe = null;
+        isMovingKf = false;
+
+        startPosX = ImGui.getStyle().getWindowPaddingX();
+        endPosY = 0f;
     }
 
-    public void draw(ImDrawList dl, ImVec2 windowOrigin, ImVec2 windowSize) {
-        drawTracks(dl, windowOrigin, windowSize);
-        drawMillis(dl, windowOrigin, windowSize);
-        drawTrackPopups();
-        drawKeyframePopup();
-        handleVerticalScrolling();
+    private void drawTracks(ImDrawList dl) {
+        ImGui.setCursorPosY(ImGui.getCursorPosY() + TimelinePlayhead.DRAGGABLE_AREA_HEIGHT);
 
-        if (selectedKeyframe != null)
-            selectedKeyframe.drawImGuiWindow();
-
-        if (trackNameRightClickMenuIdx >= 0)  {
-            AbstractTrack<?> rightClickMenuTrack = DirectorClient.getTrack(trackNameRightClickMenuIdx);
-            rightClickMenuTrack.drawEditWindow();
+        List<AbstractTarget> trackContainers = DirectorClient.currentTimeline.targets;
+        if (trackContainers.isEmpty()) {
+            ImGui.setCursorPosY(ImGui.getCursorPosY() + 10);
+            ImGui.text("Start by creating a new a track");
+            return;
         }
-    }
 
-    private void drawTracks(ImDrawList dl, ImVec2 windowOrigin, ImVec2 windowSize) {
-        // Drawing the tracks
-        startPosX = windowOrigin.x;
+        for (AbstractTarget target : trackContainers)
+            target.drawEditWindow();
 
-        List<AbstractTrack<?>> timelineTracks = DirectorClient.currentTimeline.tracks;
-        for (AbstractTrack<?> track : timelineTracks) {
-            ImVec2 nameSize = ImGui.calcTextSize(track.name);
-            startPosX = Math.max(windowOrigin.x + nameSize.x, startPosX);
-        }
-        startPosX += TRACK_NAME_PADDING * 2;
+        int flags = ImGuiTableFlags.Borders
+                | ImGuiTableFlags.Resizable
+                | ImGuiTableFlags.NoPadOuterX
+                | ImGuiTableFlags.NoPadInnerX;
 
-        float trackY = windowOrigin.y + TimelinePlayhead.DRAGGABLE_AREA_HEIGHT;
+        boolean openRenameModal = false;
+        boolean openDeleteModal = false;
+        if (ImGui.beginTable("timeline_table", 2, flags)) {
+            ImGui.tableSetupColumn("Name");
+            ImGui.tableSetupColumn("Track");
 
-        // Horizontal line at the top
-        dl.addLine(
-                windowOrigin.x, trackY,
-                windowOrigin.x + windowSize.x, trackY,
-                ImGuiColors.withAlpha(ImGuiColors.TRACKS_GRAY)
-        );
+            int moveFrom = -1;
+            int moveTo = -1;
+            for (int i = 0; i < trackContainers.size(); i++) {
+                AbstractTarget target = trackContainers.get(i);
 
-        int startIdx = Math.round(timelineVerticalScroll);
-        for (int trackIdx = startIdx; trackIdx < timelineTracks.size(); trackIdx++) {
-            AbstractTrack<?> track = timelineTracks.get(trackIdx);
-            long oldMs = -1;
-            long newMs = -1;
+                ImGui.tableNextRow(0, TRACK_HEIGHT);
+                ImGui.tableSetColumnIndex(0);
 
-            boolean caughtRightClick = false;
-            for (AbstractKeyframe kf : track.getKeyframes().values()) {
-                boolean visible = drawKeyframe(kf, trackY, track.getKeyframeColor(), dl, windowOrigin, windowSize);
+                int color = target.isValid() ? ImGuiColors.DARK_GRAY : ImGuiColors.DARK_GRAY_REDDISH;
+                ImGui.tableSetBgColor(ImGuiTableBgTarget.RowBg0, ImGuiColors.withAlpha(color));
 
-                if (visible) {
-                    long kfMs = handleKeyframeSelectAndDrag(kf, trackY, trackIdx, dl, windowOrigin, windowSize);
-                    if (kfMs >= 0) {
-                        newMs = kfMs;
-                        oldMs = kf.ms;
+                if (!target.isValid()) {
+                    float placeY = TRACK_HEIGHT - ImGui.getStyle().getCellPaddingY();
+                    ImGui.invisibleButton(
+                            "###%s_error_hover".formatted(target.getUUID().toString()),
+                            0, placeY,
+                            ImGuiButtonFlags.AllowOverlap
+                    );
 
+                    if (ImGui.isItemHovered())
+                        ImGui.setTooltip(target.getInvalidReason());
+                }
+
+                ImGui.tableSetColumnIndex(1);
+                startPosX = ImGui.getCursorScreenPosX();
+                ImGui.tableSetColumnIndex(0);
+
+                centerCursorInCell();
+                boolean open = ImGui.treeNodeEx(target.name + "###" + target.getUUID(), ImGuiTreeNodeFlags.SpanAvailWidth);
+
+                if (ImGui.beginDragDropSource()) {
+                    ImGui.setDragDropPayload("TRACK_ROW", Integer.valueOf(i));
+                    ImGui.text("Move " + target.name);
+                    ImGui.endDragDropSource();
+                }
+
+                if (ImGui.beginDragDropTarget()) {
+                    Integer from = ImGui.acceptDragDropPayload("TRACK_ROW", Integer.class);
+                    if (from != null) {
+                        moveFrom = from;
+                        moveTo = i;
                     }
-                    else if (kfMs == -2) {
-                        caughtRightClick = true;
+                    ImGui.endDragDropTarget();
+                }
+
+                if (ImGui.beginPopupContextItem()) {
+                    if (target.hasEditWindow() && ImGui.menuItem("Edit"))
+                        target.openEditWindow();
+
+                    if (ImGui.beginMenu("Add tracked property...")) {
+                        boolean drawAny = false;
+                        for (AbstractPropertyTrack<?> track : target.getTracks()) {
+                            if (track.used) continue;
+                            drawAny = true;
+
+                            if (ImGui.menuItem(track.getType().getName())) {
+                                track.used = true;
+                            }
+                        }
+
+                        if (!drawAny)
+                            ImGui.textDisabled("Already added all properties");
+
+                        ImGui.endMenu();
                     }
+
+                    ImGui.separator();
+
+                    if (ImGui.menuItem("Rename")) {
+                        openRenameModal = true;
+
+                        targetRenameModal.setDefaultName(target.name);
+                        targetRenameModal.open();
+
+                        modalTargetIdx = i;
+                    }
+
+                    if (ImGui.menuItem("Delete")) {
+                        openDeleteModal = true;
+
+                        targetDeleteModalTitle = "Are you sure you want to delete target \"%s\" ?".formatted(target.name);
+                        targetDeleteModal.open();
+
+                        modalTargetIdx = i;
+                    }
+
+                    ImGui.endPopup();
+                }
+
+                if (open) {
+                    for (AbstractPropertyTrack<?> track : target.getTracks()) {
+                        if (!track.used) continue;
+
+                        ImGui.tableNextRow(0, TRACK_HEIGHT);
+
+                        drawTrack(track, dl);
+                    }
+
+                    ImGui.treePop();
                 }
             }
 
-            if (newMs >= 0) {
-                track.moveKeyframe(oldMs, newMs);
-                TimelineWindow.playhead.setMs(newMs);
-            }
+            if (moveFrom > -1)
+                trackContainers.add(moveTo, trackContainers.remove(moveFrom));
 
-            drawTrack(track, trackY, dl, windowOrigin, windowSize);
-
-            trackY += TRACK_HEIGHT;
-
-            if (!caughtRightClick)
-                handleTrackRightClickMenu(trackIdx, trackY, windowOrigin, windowSize);
-
-            if (trackY > windowOrigin.y + windowSize.y)
-                break;
+            ImGui.endTable();
         }
 
-        endPosY = trackY;
+        endPosY = ImGui.getCursorScreenPosY() - ImGui.getStyle().getItemSpacingY();
 
-        // Track vertical closing lines
-        dl.addLine(
-                startPosX, windowOrigin.y + TimelinePlayhead.DRAGGABLE_AREA_HEIGHT,
-                startPosX, endPosY,
-                ImGuiColors.withAlpha(ImGuiColors.TRACKS_GRAY)
-        );
+        if (openRenameModal) targetRenameModal.open();
+        if (openDeleteModal) targetDeleteModal.open();
     }
 
-    private void drawTrack(AbstractTrack<?> track, float trackY, ImDrawList dl, ImVec2 windowOrigin, ImVec2 windowSize) {
-        ImVec2 nameSize = ImGui.calcTextSize(track.name);
-
-        // Place the text in the middle
-        float textPlaceY = trackY + (TRACK_HEIGHT / 2f) - (nameSize.y / 2f);
-
-        int textColor = ImGuiColors.WHITE;
-        if (track.isInvalid()) {
-            textColor = ImGuiColors.ERROR_TEXT;
-
-            boolean hovering = ImGui.isMouseHoveringRect(
-                    windowOrigin.x, trackY,
-                    startPosX, trackY + TRACK_HEIGHT
-            );
-
-            if (hovering) {
-                ImGui.beginTooltip();
-                ImGui.text(track.getInvalidReason());
-                ImGui.endTooltip();
-            }
-        }
-
-        // Name text
-        dl.addText(
-                windowOrigin.x + TRACK_NAME_PADDING, textPlaceY,
-                ImGuiColors.withAlpha(textColor),
-                track.name
-        );
-
-        trackY += TRACK_HEIGHT;
-        // Bottom line
-        dl.addLine(
-                windowOrigin.x, trackY,
-                windowOrigin.x + windowSize.x, trackY,
-                ImGuiColors.withAlpha(ImGuiColors.TRACKS_GRAY)
-        );
-    }
-
-    private void handleTrackRightClickMenu(int idx, float trackY, ImVec2 windowOrigin, ImVec2 windowSize) {
-        boolean mouseIsInTrack = TimelineWindow.mouseIsInRect(
-                startPosX, trackY - TRACK_HEIGHT,
-                windowSize.x, trackY
-        );
-
-        boolean mouseIsInTrackName = TimelineWindow.mouseIsInRect(
-                windowOrigin.x, trackY - TRACK_HEIGHT,
-                startPosX, trackY
-        );
-
-        if (ImGui.isMouseClicked(ImGuiMouseButton.Right)) {
-            if (mouseIsInTrack) {
-                ImGui.openPopup("track_right_click_menu");
-                trackRightClickMenuIdx = idx;
-            }
-            else if (mouseIsInTrackName) {
-                ImGui.openPopup("track_name_right_click_menu");
-                trackNameRightClickMenuIdx = idx;
-            }
-        }
-    }
-
-    private boolean drawKeyframe(
-            AbstractKeyframe kf,
-            float trackY,
-            int color,
-            ImDrawList dl,
-            ImVec2 windowOrigin, ImVec2 windowSize
-    ) {
-        float kfX = TimelineWindow.msToX(kf.ms);
-        float trackMiddle = trackY + TRACK_HEIGHT / 2;
-
-        long duration = kf.getDurationMs();
-        if (duration > 0) {
-            float endX = TimelineWindow.msToX(kf.getEndMs());
-
-            dl.addLine(
-                    Math.max(kfX, startPosX), trackMiddle,
-                    Math.min(endX, windowOrigin.x + windowSize.x), trackMiddle,
-                    ImGuiColors.withAlpha(color),
-                    2
-            );
-        }
-
-        if (kfX < startPosX || kfX > windowOrigin.x + windowSize.x)
-            return false;
-
-        // The keyframe is at the beginning of the track
-        if (kfX == startPosX) {
-            dl.addTriangleFilled(
-                    kfX, trackMiddle - KEYFRAME_HALF_HEIGHT, // top
-                    kfX + KEYFRAME_HALF_WIDTH, trackMiddle,  // right
-                    kfX, trackMiddle + KEYFRAME_HALF_HEIGHT, // bottom
-                    ImGuiColors.withAlpha(color)
-            );
-
-            return true;
-        }
-
-        dl.addQuadFilled(
-                kfX, trackMiddle - KEYFRAME_HALF_HEIGHT,   // top
-                kfX + KEYFRAME_HALF_WIDTH, trackMiddle,    // right
-                kfX, trackMiddle + KEYFRAME_HALF_HEIGHT,   // bottom
-                kfX - KEYFRAME_HALF_WIDTH, trackMiddle,    // left
-                ImGuiColors.withAlpha(color)
-        );
-
-        return true;
-    }
-
-    private long handleKeyframeSelectAndDrag(
-            AbstractKeyframe kf,
-            float trackY,
-            int trackIdx,
-            ImDrawList dl,
-            ImVec2 windowOrigin, ImVec2 windowSize
-    ) {
-        float kfX = TimelineWindow.msToX(kf.ms);
-        boolean isMouseOverKf = TimelineWindow.mouseIsInRect(
-                kfX - KEYFRAME_HALF_HEIGHT, trackY,
-                kfX + KEYFRAME_HALF_HEIGHT, trackY + TRACK_HEIGHT
-        );
-
-        if (isMouseOverKf && ImGui.isMouseClicked(ImGuiMouseButton.Right)) {
-            selectedKeyframe = kf;
-            isMovingKf = false;
-
-            trackRightClickMenuIdx = trackIdx;
-            ImGui.openPopup("kf_right_click_menu");
-
-            return -2;
-        }
-
-        if (isMovingKf && !ImGui.isMouseDown(ImGuiMouseButton.Left))
-            isMovingKf = false;
-
-        boolean canDrag = !TimelineWindow.playhead.isMovingPlayhead && !DirectorScreen.uiBusyLastFrame;
-        if (isMouseOverKf && ImGui.isMouseDown(ImGuiMouseButton.Left) && !isMovingKf && canDrag) {
-            selectedKeyframe = kf;
-            isMovingKf = true;
-        }
-
-        if (selectedKeyframe == kf) {
-            float trackMiddle = trackY + TRACK_HEIGHT / 2;
-
-            if (kfX == startPosX) {
-                dl.addTriangle(
-                        kfX, trackMiddle - KEYFRAME_HALF_HEIGHT, // top
-                        kfX + KEYFRAME_HALF_WIDTH, trackMiddle,  // right
-                        kfX, trackMiddle + KEYFRAME_HALF_HEIGHT, // bottom
-                        ImGuiColors.withAlpha(ImGuiColors.BB_SELECTED),
-                        1f
-                );
-            }
-            else {
-                dl.addQuad(
-                        kfX, trackMiddle - KEYFRAME_HALF_HEIGHT,   // top
-                        kfX + KEYFRAME_HALF_WIDTH, trackMiddle,    // right
-                        kfX, trackMiddle + KEYFRAME_HALF_HEIGHT,   // bottom
-                        kfX - KEYFRAME_HALF_WIDTH, trackMiddle,    // left
-                        ImGuiColors.withAlpha(ImGuiColors.BB_SELECTED),
-                        1f
-                );
-            }
-
-            if (isMovingKf) {
-                float clampedMousePos = Math.clamp(TimelineWindow.mousePos.x, startPosX, windowOrigin.x + windowSize.x);
-                return TimelineWindow.xToMs(clampedMousePos);
-            }
-        }
-
-        return -1;
-    }
-
-    private void drawMillis(ImDrawList dl, ImVec2 windowOrigin, ImVec2 windowSize) {
+    private void drawRuler(ImDrawList dl) {
         long numLines = TimelineWindow.scrollMs;
         float separation = TimelineWindow.tickSeparation();
+        float windowPosY = ImGui.getCursorScreenPosY();
 
         for (int i = 0; ; i++) {
-            float drawX = TimelineWindow.tracks.startPosX + i * separation;
-            if (drawX >= windowOrigin.x + windowSize.x)
+            float drawX = startPosX + i * separation;
+            if (drawX >= ImGui.getContentRegionMaxX())
                 break;
 
-            if (numLines % 100 != 0)
-            {
+            if (numLines % 100 != 0) {
                 numLines++;
                 continue;
             }
@@ -327,7 +227,7 @@ public class TimelineTracks {
                 ImVec2 textDims = ImGui.calcTextSize(secondsString);
 
                 dl.addText(
-                        drawX - (textDims.x / 2), windowOrigin.y + lineHeight - textDims.y - 5,
+                        drawX - (textDims.x / 2), windowPosY + lineHeight - textDims.y - 5,
                         ImGuiColors.withAlpha(ImGuiColors.TRACKS_GRAY),
                         secondsString
                 );
@@ -336,7 +236,7 @@ public class TimelineTracks {
                 lineHeight = MS_LINE_HEIGHT;
             }
 
-            float drawYBase = windowOrigin.y + TimelinePlayhead.DRAGGABLE_AREA_HEIGHT;
+            float drawYBase = windowPosY + TimelinePlayhead.DRAGGABLE_AREA_HEIGHT;
             dl.addLine(
                     drawX, drawYBase,
                     drawX, drawYBase - lineHeight,
@@ -347,84 +247,196 @@ public class TimelineTracks {
         }
     }
 
-    private void createKeyframe(long ms) {
-        AbstractTrack<?> track = DirectorClient.getTrack(trackRightClickMenuIdx);
-        AbstractKeyframe kf = track.createKeyframe(ms);
-        openKeyframeWindow(kf);
-    }
+    private void drawTrack(AbstractPropertyTrack<?> track, ImDrawList dl) {
+        float top = ImGui.getCursorScreenPosY();
+        float mouseX = ImGui.getMousePosX();
+        float mouseY = ImGui.getMousePosY();
 
-    private void openKeyframeWindow(AbstractKeyframe kf) {
-        selectedKeyframe = kf;
-        selectedKeyframe.openImGuiWindow();
-    }
+        ImGui.tableSetColumnIndex(0);
 
-    private void drawTrackPopups() {
-        if (ImGui.beginPopup("track_right_click_menu")) {
-            if (ImGui.selectable("Add keyframe"))
-                createKeyframe(TimelineWindow.xToMs(ImGui.getWindowPos().x));
-            else if (ImGui.selectable("Add keyframe at playhead"))
-                createKeyframe(TimelineWindow.playhead.getMs());
+        centerCursorInCell();
+        ImGui.text(track.getType().getName());
 
-            ImGui.endPopup();
+        boolean isOverTrackName = TimelineWindow.mouseIsInRect(
+                TimelineWindow.getWindowOrigin().x, top,
+                startPosX, top + TRACK_HEIGHT
+        );
+
+        if (isOverTrackName && ImGui.isMouseReleased(ImGuiMouseButton.Right)) {
+            rightClickTrack = track;
+            ImGui.openPopup("track_name_rclick_menu");
         }
 
-        boolean openDeleteTrackModal = false;
-        boolean openRenameTrackModal = false;
-        if (ImGui.beginPopup("track_name_right_click_menu")) {
-            if (ImGui.selectable("Edit")) {
-                AbstractTrack<?> track = DirectorClient.getTrack(trackNameRightClickMenuIdx);
-                track.openEditWindow();
-            }
-
-            ImGui.separator();
-
-            if (ImGui.selectable("Rename"))
-                openRenameTrackModal = true;
-            else if (ImGui.selectable("Delete")) {
-                deleteTrackTitle =
-                        "Are you sure you want to delete track \"%s\" ?"
-                                .formatted(DirectorClient.getTrackName(trackNameRightClickMenuIdx));
-
-                openDeleteTrackModal = true;
+        if (rightClickTrack == track && ImGui.beginPopup("track_name_rclick_menu")) {
+            if (ImGui.menuItem("Remove tracked property")) {
+                rightClickTrack.used = false;
+                rightClickTrack = null;
             }
 
             ImGui.endPopup();
         }
 
-        if (openRenameTrackModal) renameTrackModal.open();
-        if (openDeleteTrackModal) deleteTrackModal.open();
+        ImGui.tableSetColumnIndex(1);
 
-        deleteTrackModal.draw(deleteTrackTitle, confirmed -> {
-            if (!confirmed)
-                return;
+        boolean caughtRClick = false;
+        for (AbstractPropertyTrack<?>.Keyframe kf : track.getAllKeyframes()) {
+            boolean visible = drawTrackKeyframe(kf, track, dl);
 
-            DirectorClient.deleteTrack(trackNameRightClickMenuIdx);
-            deleteTrackTitle = null;
-            trackNameRightClickMenuIdx = -1;
-        });
+            if (selectedKeyframe == kf)
+                track.drawKeyframeWindow(selectedKeyframe.ms);
 
-        renameTrackModal.draw(name -> DirectorClient.renameTrack(trackNameRightClickMenuIdx, name));
-    }
-
-    private void drawKeyframePopup() {
-        if (ImGui.beginPopup("kf_right_click_menu")) {
-            if (ImGui.selectable("Delete")) {
-                DirectorClient.getTrack(trackRightClickMenuIdx).deleteKeyframe(selectedKeyframe);
-                trackRightClickMenuIdx = -1;
-                selectedKeyframe = null;
+            if (visible) {
+                long movedMs = handleKeyframeSelectAndDrag(kf, track);
+                if (movedMs >= 0)
+                    track.moveKeyframe(kf.ms, movedMs);
+                else if (movedMs == KF_MOVE_CAUGHT_RIGHT_CLICK)
+                    caughtRClick = true;
             }
+        }
 
-            ImGui.endPopup();
+        // Clip track start
+        int windowBgColor = ImColor.rgb(ImGui.getStyle().getColor(ImGuiCol.WindowBg));
+        dl.addRectFilled(
+                startPosX - KEYFRAME_HALF_WIDTH - 3, top + 1,
+                startPosX - 1, top + TRACK_HEIGHT - 1,
+                ImGuiColors.withAlpha(windowBgColor)
+        );
+
+        // Clip track end
+        float endX = ImGui.getWindowContentRegionMaxX();
+        dl.addRectFilled(
+                endX, top,
+                endX + ImGui.getStyle().getWindowPaddingX(), top + TRACK_HEIGHT,
+                ImGuiColors.withAlpha(windowBgColor)
+        );
+
+        boolean trackHovered = ImGui.isWindowHovered() && mouseX >= startPosX && mouseY >= top && mouseY < top + TRACK_HEIGHT;
+        if (!caughtRClick && trackHovered && ImGui.isMouseReleased(ImGuiMouseButton.Right)) {
+            rightClickTrack = track;
+            ImGui.openPopup("track_rclick_menu");
+        }
+
+        if (rightClickTrack == track) {
+            if (ImGui.beginPopup("track_rclick_menu")) {
+                if (ImGui.menuItem("Add keyframe")) {
+                    rightClickTrack.createAndAddKeyframe(TimelineWindow.xToMs(ImGui.getMousePosX()));
+                    rightClickTrack = null;
+                }
+
+                if (ImGui.menuItem("Add keyframe at playhead")) {
+                    rightClickTrack.createAndAddKeyframe(TimelineWindow.playhead.getMs());
+                    rightClickTrack = null;
+                }
+
+                ImGui.endPopup();
+            }
         }
     }
 
-    private void handleVerticalScrolling() {
-        float rawScroll = ImGui.getIO().getMouseWheel();
-        if (ImGui.isKeyDown(ImGuiKey.LeftShift))
-            timelineVerticalScroll -= rawScroll * SCROLL_SENS;
+    private boolean drawTrackKeyframe(AbstractPropertyTrack<?>.Keyframe kf, AbstractPropertyTrack<?> track, ImDrawList dl) {
+        float trackMiddle = ImGui.getCursorScreenPosY() + TRACK_HEIGHT / 2 - ImGui.getStyle().getCellPaddingY() / 2;
+        int color = track.getType().getColor();
+        float kfX = TimelineWindow.msToX(kf.ms);
+        float windowEndX = ImGui.getContentRegionMaxX();
 
-        int numTracks = DirectorClient.currentTimeline.tracks.size();
-        if (numTracks > 0)
-            timelineVerticalScroll = Math.clamp(timelineVerticalScroll, 0, numTracks - 1);
+        if (track.keyframesHaveDuration()) {
+            long kfDuration = track.getKeyframeDurationMs(kf);
+            if (kfDuration > 0) {
+                float endX = TimelineWindow.msToX(kf.ms + kfDuration);
+                boolean startVisible = kfX >= startPosX && kfX <= windowEndX;
+                boolean endVisible = endX >= startPosX && endX <= windowEndX;
+
+                if (startVisible || endVisible) {
+                    dl.addLine(
+                            Math.max(startPosX, kfX), trackMiddle,
+                            Math.min(windowEndX, endX), trackMiddle,
+                            ImGuiColors.withAlpha(color),
+                            2
+                    );
+                }
+            }
+        }
+
+        if (kfX < startPosX || kfX > windowEndX)
+            return false;
+
+        boolean selected = kf == selectedKeyframe;
+
+        dl.addQuadFilled(
+                kfX, trackMiddle - KEYFRAME_HALF_HEIGHT,   // top
+                kfX + KEYFRAME_HALF_WIDTH, trackMiddle,    // right
+                kfX, trackMiddle + KEYFRAME_HALF_HEIGHT,   // bottom
+                kfX - KEYFRAME_HALF_WIDTH, trackMiddle,    // left
+                ImGuiColors.withAlpha(color)
+        );
+
+        if (selected) {
+            dl.addQuad(
+                    kfX, trackMiddle - KEYFRAME_HALF_HEIGHT,   // top
+                    kfX + KEYFRAME_HALF_WIDTH, trackMiddle,    // right
+                    kfX, trackMiddle + KEYFRAME_HALF_HEIGHT,   // bottom
+                    kfX - KEYFRAME_HALF_WIDTH, trackMiddle,    // left
+                    ImGuiColors.withAlpha(ImGuiColors.KEYFRAME_SELECTED)
+            );
+        }
+
+        return true;
+    }
+
+    private long handleKeyframeSelectAndDrag(AbstractPropertyTrack<?>.Keyframe kf, AbstractPropertyTrack<?> track) {
+        float trackY = ImGui.getCursorScreenPosY() - ImGui.getStyle().getCellPaddingY() / 2;
+        float kfX = TimelineWindow.msToX(kf.ms);
+        boolean isMouseOverKf = TimelineWindow.mouseIsInRect(
+                kfX - KEYFRAME_HALF_HEIGHT, trackY,
+                kfX + KEYFRAME_HALF_HEIGHT, trackY + TRACK_HEIGHT
+        );
+
+        if (isMovingKf && !ImGui.isMouseDown(ImGuiMouseButton.Left))
+            isMovingKf = false;
+
+        if (isMouseOverKf && ImGui.isMouseReleased(ImGuiMouseButton.Right)) {
+            selectedKeyframe = kf;
+
+            isMovingKf = false;
+
+            ImGui.openPopup("kf_rclick_menu");
+            track.openKeyframeWindow();
+
+            return KF_MOVE_CAUGHT_RIGHT_CLICK;
+        }
+
+        boolean canDrag = !TimelineWindow.playhead.isMovingPlayhead && !DirectorScreen.uiBusyLastFrame;
+        if (isMouseOverKf && ImGui.isMouseDown(ImGuiMouseButton.Left) && !isMovingKf && canDrag) {
+            selectedKeyframe = kf;
+            isMovingKf = true;
+
+            TimelineWindow.playhead.setMs(kf.ms);
+            DirectorClient.getScenePlaybackController().updateAtMs(kf.ms);
+
+            track.openKeyframeWindow();
+        }
+
+        if (selectedKeyframe == kf) {
+            if (ImGui.beginPopup("kf_rclick_menu")) {
+                if (ImGui.menuItem("Delete")) {
+                    track.deleteKeyframe(selectedKeyframe);
+                    selectedKeyframe = null;
+                }
+
+                ImGui.endPopup();
+            }
+
+            if (isMovingKf) {
+                float mouseX = TimelineWindow.mousePos.x;
+                return TimelineWindow.xToMsClampedToVisible(mouseX, TimelineWindow.getWindowOrigin(), TimelineWindow.getWindowSize());
+            }
+        }
+
+        return -1;
+    }
+
+    private void centerCursorInCell() {
+        float offsetY = (TRACK_HEIGHT - ImGui.getTextLineHeight()) / 2f - ImGui.getStyle().getCellPaddingY();
+        ImGui.setCursorPosY(ImGui.getCursorPosY() + Math.max(0, offsetY));
     }
 }

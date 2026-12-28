@@ -27,7 +27,6 @@ public class TimelinePlayhead {
 
     public void setMs(long ms) {
         playheadMs = ms;
-        DirectorClient.getScenePlaybackController().updateMilli(ms);
     }
 
     public void reset() {
@@ -41,6 +40,9 @@ public class TimelinePlayhead {
     }
 
     private void handleMove(ImVec2 windowOrigin, ImVec2 windowSize) {
+        long oPlayheadMs = playheadMs;
+        playheadMs = TimelineWindow.clampMsToVisible(playheadMs, windowOrigin, windowSize);
+
         if (isMovingPlayhead && ImGui.isMouseReleased(ImGuiMouseButton.Left)) {
             isMovingPlayhead = false;
             ImGui.setMouseCursor(ImGuiMouseCursor.Arrow);
@@ -64,10 +66,9 @@ public class TimelinePlayhead {
                 isMovingPlayhead = true;
 
                 float mouseX = TimelineWindow.mousePos.x;
-                if (mouseX >= TimelineWindow.tracks.startPosX && mouseX <= windowSize.x + windowOrigin.x) {
-                    playheadMs = TimelineWindow.xToMs(mouseX);
-                    playbackController.updateMilli(playheadMs);
-                }
+                playheadMs = TimelineWindow.xToMsClampedToVisible(mouseX, windowOrigin, windowSize);
+                if (oPlayheadMs != playheadMs)
+                    playbackController.updateAtMs(playheadMs);
             }
         }
     }
@@ -77,12 +78,14 @@ public class TimelinePlayhead {
         if (playheadX < TimelineWindow.tracks.startPosX || playheadX > windowOrigin.x + windowSize.x)
             return;
 
-        dl.addLine(
-                playheadX, windowOrigin.y,
-                playheadX, TimelineWindow.tracks.endPosY,
-                ImGuiColors.withAlpha(PLAYHEAD_COLOR),
-                PLAYHEAD_WIDTH
-        );
+        if (!DirectorClient.currentTimeline.targets.isEmpty()) {
+            dl.addLine(
+                    playheadX, windowOrigin.y,
+                    playheadX, TimelineWindow.tracks.endPosY,
+                    ImGuiColors.withAlpha(PLAYHEAD_COLOR),
+                    PLAYHEAD_WIDTH
+            );
+        }
 
         dl.addTriangleFilled(
                 playheadX - 6, windowOrigin.y,

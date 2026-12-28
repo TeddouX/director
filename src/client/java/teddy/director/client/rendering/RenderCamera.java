@@ -24,7 +24,7 @@ public class RenderCamera {
 
     public Vector4f fogColor = new Vector4f();
     public Vec3 pos = Vec3.ZERO;
-    public float yaw, pitch;
+    public Rotation2D rot = Rotation2D.zero();
     public float fov = 70f;
     public float aspect = 1920f/1080f;
 
@@ -38,7 +38,7 @@ public class RenderCamera {
 
     public void updateMcCam(Minecraft mc) {
         Director$Camera mcCam = (Director$Camera) mc.gameRenderer.mainCamera();
-        mcCam.director$setRotation(yaw, pitch);
+        mcCam.director$setRotation(rot);
         mcCam.director$setPosition(pos);
         mcCam.director$overrideTransform();
     }

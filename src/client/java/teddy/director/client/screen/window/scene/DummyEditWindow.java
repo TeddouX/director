@@ -24,7 +24,7 @@ public class DummyEditWindow {
 
     private final ImBoolean dummyEditWindowOpen = new ImBoolean(false);
     private final ImString dummyRenameImString = new ImString();
-    private final ImBoolean isDummySlimPlayerImBool = new ImBoolean(false);
+    private final ImBoolean isDummySlimPlayerImBool = new ImBoolean(true);
     private final ImBoolean hasWalkAnimImBool = new ImBoolean(false);
 
     private boolean dummyEditWindowWasOpened = false;

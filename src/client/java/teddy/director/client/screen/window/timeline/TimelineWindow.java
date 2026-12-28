@@ -9,7 +9,7 @@ import imgui.flag.ImGuiKey;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImString;
 import teddy.director.client.DirectorClient;
-import teddy.director.client.data.track.TrackRegistry;
+import teddy.director.client.data.track.TargetRegistry;
 import teddy.director.client.rendering.controller.ScenePlaybackController;
 import teddy.director.client.screen.window.ShortcutsHelper;
 import teddy.director.client.utils.imgui.ImGuiColors;
@@ -20,11 +20,11 @@ public class TimelineWindow {
     public static TimelinePlayhead playhead = new TimelinePlayhead();
     public static TimelineTracks tracks = new TimelineTracks();
 
-    private static final String CREATE_TRACK_MODAL_NAME = "Create Track";
-    private static final ImString createTrackNameInput = new ImString();
-    private static int currentSelectedTrackTypeIdx = -1;
-    private static boolean hasEmptyCreateTrackNameInput = false;
-    private static boolean hasNotSelectedTrackType = false;
+    private static final String CREATE_TARGET_MODAL_NAME = "Create target";
+    private static final ImString createTargetNameInput = new ImString();
+    private static int currentSelectedTargetTypeIdx = -1;
+    private static boolean hasEmptyCreateTargetNameInput = false;
+    private static boolean hasNotSelectedTargetType = false;
 
     private static final float MS_BASE_PIXEL_SEPARATION_SIZE = 4;
     private static final float SCROLL_MS_SENS = 100f;
@@ -34,6 +34,9 @@ public class TimelineWindow {
     public static float zoomValue = 34;
 
     public static ImVec2 mousePos = new ImVec2();
+
+    private static ImVec2 windowOrigin = new ImVec2();
+    private static ImVec2 windowSize = new ImVec2();
 
     public static void draw() {
         int windowFlags = 0;
@@ -67,14 +70,17 @@ public class TimelineWindow {
             ImVec2 origin = ImGui.getCursorScreenPos();
             ImVec2 size = ImGui.getContentRegionAvail();
 
+            windowOrigin = origin;
+            windowSize = size;
+
             mousePos = io.getMousePos();
 
             handleTimelineScrollAndZoom();
 
-            tracks.draw(dl, origin, size);
+            tracks.draw(dl);
             playhead.draw(dl, origin, size);
 
-            drawCreateTrackModal();
+            drawCreateTargetModal();
         }
 
         ImGui.end();
@@ -89,7 +95,7 @@ public class TimelineWindow {
     }
 
     private static void drawMenuBar() {
-        boolean openCreateTrackPopup = false;
+        boolean openCreateTargetPopup = false;
         if (ImGui.beginMenuBar()) {
             if (ImGui.beginMenu("Playback")) {
                 ScenePlaybackController controller = DirectorClient.getScenePlaybackController();
@@ -105,14 +111,14 @@ public class TimelineWindow {
                 ImGui.endMenu();
             }
 
-            if (ImGui.menuItem("New Track"))
-                openCreateTrackPopup = true;
+            if (ImGui.menuItem("Add Target"))
+                openCreateTargetPopup = true;
 
             ImGui.endMenuBar();
         }
 
-        if (openCreateTrackPopup)
-            ImGui.openPopup(CREATE_TRACK_MODAL_NAME);
+        if (openCreateTargetPopup)
+            ImGui.openPopup(CREATE_TARGET_MODAL_NAME);
     }
 
     private static void handleTimelineScrollAndZoom() {
@@ -125,54 +131,54 @@ public class TimelineWindow {
             zoomValue -= rawScroll;
             zoomValue = Math.max(0.1f, zoomValue);
         }
-        else if (!ImGui.isKeyDown(ImGuiKey.LeftShift)) {
+        else if (ImGui.isKeyDown(ImGuiKey.LeftShift)) {
             int rawScroll = (int) (mouseWheel * SCROLL_MS_SENS);
             scrollMs -= rawScroll;
             scrollMs = Math.max(0, scrollMs);
         }
     }
 
-    private static void drawCreateTrackModal() {
+    private static void drawCreateTargetModal() {
         ImVec2 center = ImGui.getMainViewport().getCenter();
         ImGui.setNextWindowPos(center, ImGuiCond.Appearing, new ImVec2(0.5f, 0.5f));
 
-        if (ImGui.beginPopupModal(CREATE_TRACK_MODAL_NAME, null, ImGuiWindowFlags.AlwaysAutoResize)) {
+        if (ImGui.beginPopupModal(CREATE_TARGET_MODAL_NAME, null, ImGuiWindowFlags.AlwaysAutoResize)) {
             if (ImGui.isWindowAppearing())
                 ImGui.setKeyboardFocusHere();
-            ImGui.inputText("Name", createTrackNameInput);
+            ImGui.inputText("Name", createTargetNameInput);
 
-            if (hasEmptyCreateTrackNameInput)
-                ImGui.textColored(ImGuiColors.ERROR_TEXT, "Please input a track name");
+            if (hasEmptyCreateTargetNameInput)
+                ImGui.textColored(ImGuiColors.ERROR_TEXT, "Please input a target name");
 
-            List<String> trackTypes = TrackRegistry.getAllTrackTypeIDs();
-            String preview = currentSelectedTrackTypeIdx >= 0 ? trackTypes.get(currentSelectedTrackTypeIdx) : "Select a track type...";
+            List<String> targetTypes = TargetRegistry.getAllTargetTypeIDs();
+            String preview = currentSelectedTargetTypeIdx >= 0 ? targetTypes.get(currentSelectedTargetTypeIdx) : "Select a target type...";
 
-            if (ImGui.beginCombo("##timeline_combo", preview)) {
-                for (int i = 0; i < trackTypes.size(); i++) {
-                    String trackTypeId = trackTypes.get(i);
-                    boolean selected = i == currentSelectedTrackTypeIdx;
-                    if (ImGui.selectable(trackTypeId + "###" + i, selected))
-                        currentSelectedTrackTypeIdx = i;
+            if (ImGui.beginCombo("##target_type_combo", preview)) {
+                for (int i = 0; i < targetTypes.size(); i++) {
+                    String targetTypeId = targetTypes.get(i);
+                    boolean selected = i == currentSelectedTargetTypeIdx;
+                    if (ImGui.selectable(targetTypeId + "###" + i, selected))
+                        currentSelectedTargetTypeIdx = i;
                 }
                 ImGui.endCombo();
             }
 
-            if (hasNotSelectedTrackType)
-                ImGui.textColored(ImGuiColors.ERROR_TEXT, "Please select a track type");
+            if (hasNotSelectedTargetType)
+                ImGui.textColored(ImGuiColors.ERROR_TEXT, "Please select a target type");
 
             ImGui.separator();
 
             if (ImGui.button("Create")) {
-                hasEmptyCreateTrackNameInput = createTrackNameInput.isEmpty();
-                hasNotSelectedTrackType = currentSelectedTrackTypeIdx == -1;
+                hasEmptyCreateTargetNameInput = createTargetNameInput.isEmpty();
+                hasNotSelectedTargetType = currentSelectedTargetTypeIdx == -1;
 
-                if (!hasEmptyCreateTrackNameInput && !hasNotSelectedTrackType) {
-                    DirectorClient.createAndAddTrack(
-                            createTrackNameInput.get(),
-                            TrackRegistry.getAllTrackTypeIDs().get(currentSelectedTrackTypeIdx)
+                if (!hasEmptyCreateTargetNameInput && !hasNotSelectedTargetType) {
+                    DirectorClient.createAndAddTarget(
+                            createTargetNameInput.get(),
+                            TargetRegistry.getAllTargetTypeIDs().get(currentSelectedTargetTypeIdx)
                     );
 
-                    resetCreateTrackModalData();
+                    resetCreateTargetModalData();
                     ImGui.closeCurrentPopup();
                 }
             }
@@ -180,7 +186,7 @@ public class TimelineWindow {
             ImGui.sameLine();
 
             if (ImGui.button("Cancel")) {
-                resetCreateTrackModalData();
+                resetCreateTargetModalData();
                 ImGui.closeCurrentPopup();
             }
 
@@ -188,9 +194,9 @@ public class TimelineWindow {
         }
     }
 
-    private static void resetCreateTrackModalData() {
-        currentSelectedTrackTypeIdx = -1;
-        createTrackNameInput.clear();
+    private static void resetCreateTargetModalData() {
+        currentSelectedTargetTypeIdx = -1;
+        createTargetNameInput.clear();
     }
 
     public static boolean mouseIsInRect(float rectULx, float rectULy, float rectDRx, float rectDRy) {
@@ -208,6 +214,30 @@ public class TimelineWindow {
 
     public static long xToMs(float screenX) {
         return (long) Math.floor((screenX - tracks.startPosX) / tickSeparation()) + scrollMs;
+    }
+
+    public static long getLastVisibleMs(float windowX, float windowWidth) {
+        return xToMs(windowX + windowWidth);
+    }
+
+    public static long clampMsToVisible(long ms, ImVec2 windowOrigin, ImVec2 windowSize) {
+        return Math.clamp(
+                ms,
+                TimelineWindow.scrollMs,
+                TimelineWindow.getLastVisibleMs(windowOrigin.x, windowSize.x)
+        );
+    }
+
+    public static long xToMsClampedToVisible(float screenX, ImVec2 windowOrigin, ImVec2 windowSize) {
+        return clampMsToVisible(xToMs(screenX), windowOrigin, windowSize);
+    }
+
+    public static ImVec2 getWindowOrigin() {
+        return windowOrigin;
+    }
+
+    public static ImVec2 getWindowSize() {
+        return windowSize;
     }
 
     static {

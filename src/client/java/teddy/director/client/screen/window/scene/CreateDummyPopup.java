@@ -43,7 +43,7 @@ public class CreateDummyPopup {
             ImGui.inputText("Name", dummyNameImString);
 
             if (hasEmptyNameErr)
-                ImGui.textColored(ImGuiColors.ERROR_TEXT, "Please input a track name");
+                ImGui.textColored(ImGuiColors.ERROR_TEXT, "Please input a dummy name");
 
             int selectedEntityId = drawEntityTypeCombo();
             if (selectedEntityId >= 0)

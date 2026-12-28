@@ -26,8 +26,8 @@ import net.minecraft.world.entity.EntityType;
 import org.jspecify.annotations.Nullable;
 import teddy.director.Director;
 import teddy.director.client.data.*;
-import teddy.director.client.data.track.AbstractTrack;
-import teddy.director.client.data.track.TrackRegistry;
+import teddy.director.client.data.track.AbstractTarget;
+import teddy.director.client.data.track.TargetRegistry;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.rendering.DummyEntityRenderer;
 import teddy.director.client.recording.SceneRecorder;
@@ -321,8 +321,8 @@ public class DirectorClient implements ClientModInitializer {
 	public static int createAndAddScene(String name) {
 		SceneData sceneData = new SceneData(name);
 		sceneData.camera.origPos = Freecam.pos;
-		sceneData.camera.origYaw = Freecam.yaw;
-		sceneData.camera.origPitch = Freecam.pitch;
+		sceneData.camera.origYaw = Freecam.rot.getYawDeg();
+		sceneData.camera.origPitch = Freecam.rot.getPitchDeg();
 
 		currentMovie.scenes.add(sceneData);
 
@@ -391,7 +391,7 @@ public class DirectorClient implements ClientModInitializer {
 	public static int createAndAddTimeline(String name) {
 		if (currentScene == null) return -1;
 
-		TimelineData timeline = new TimelineData(name);
+		TimelineData timeline = new TimelineData(name, currentScene);
 		currentScene.timelines.add(timeline);
 
 		Director.LOGGER.info("Created timeline {}", name);
@@ -401,30 +401,32 @@ public class DirectorClient implements ClientModInitializer {
 
 	// --- TRACKS ---
 
-	public static AbstractTrack<?> getTrack(int idx) {
-		return currentTimeline.tracks.get(idx);
+	public static AbstractTarget getTrackContainer(int idx) {
+		return currentTimeline.targets.get(idx);
 	}
 
-	public static String getTrackName(int idx) {
-		return currentTimeline == null ? "ERROR: No timeline loaded" : currentTimeline.tracks.get(idx).name;
+	public static String getTrackContainerName(int idx) {
+		return currentTimeline == null ? "ERROR: No timeline loaded" : currentTimeline.targets.get(idx).name;
 	}
 
-	public static void deleteTrack(int idx) {
-		if (currentTimeline != null) delete(currentTimeline.tracks, idx, "track");
+	public static void deleteTrackContainer(int idx) {
+		if (currentTimeline != null)
+			delete(currentTimeline.targets, idx, "track container");
 	}
 
-	public static void renameTrack(int idx, String newName) {
-		if (currentTimeline != null) rename(currentTimeline.tracks, idx, newName, "track");
+	public static void renameTrackContainer(int idx, String newName) {
+		if (currentTimeline != null)
+			rename(currentTimeline.targets, idx, newName, "track container");
 	}
 
-	public static void createAndAddTrack(String name, String type) {
+	public static void createAndAddTarget(String name, String type) {
 		if (currentTimeline == null) return;
 
 		try {
-			AbstractTrack<?> track = TrackRegistry.getTrackFactory(type).create(currentTimeline);
-			track.name = name;
+			AbstractTarget trackContainer = TargetRegistry.getTrackFactory(type).create(currentTimeline);
+			trackContainer.name = name;
 
-			currentTimeline.tracks.add(track);
+			currentTimeline.targets.add(trackContainer);
 		}
 		catch (IOException e) {
             Director.LOGGER.info("Failed to create track: ", e);

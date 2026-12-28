@@ -18,6 +18,7 @@ import org.joml.Matrix4f;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 import teddy.director.client.data.DummyData;
+import teddy.director.client.rendering.Rotation2D;
 
 import java.util.Map;
 import java.util.UUID;
@@ -49,25 +50,22 @@ public class ImGuiRendering {
 
     public static void drawFrustum(
             Vec3 pos,
-            float yaw, float pitch,
+            float yawRad, float pitchRad,
             float fovDeg,
             float aspect,
             float near, float far,
             int color
     ) {
-        float yawRads = (float) Math.toRadians(yaw);
-        float pitchRads = (float) Math.toRadians(pitch);
-
         Vec3 look = new Vec3(
-                -Mth.sin(yawRads) * Mth.cos(pitchRads),
-                -Mth.sin(pitchRads),
-                Mth.cos(yawRads) * Mth.cos(pitchRads)
+                -Mth.sin(yawRad) * Mth.cos(pitchRad),
+                -Mth.sin(pitchRad),
+                Mth.cos(yawRad) * Mth.cos(pitchRad)
         );
 
         Vec3 up = new Vec3(
-                -Mth.sin(yawRads) * Mth.sin(pitchRads),
-                Mth.cos(pitchRads),
-                Mth.cos(yawRads) * Mth.sin(pitchRads)
+                -Mth.sin(yawRad) * Mth.sin(pitchRad),
+                Mth.cos(pitchRad),
+                Mth.cos(yawRad) * Mth.sin(pitchRad)
         );
 
         Vec3 right = look.cross(up);
@@ -221,11 +219,11 @@ public class ImGuiRendering {
         return new Vec3(t).add(camPos);
     }
 
-    public static Rotation getYawAndPitch(Matrix4f model) {
+    public static Rotation2D get2DRotation(Matrix4f model) {
         Vector3f f = model.getColumn(2, new Vector3f()).negate().normalize();
-        float yaw = (float) Math.toDegrees(Mth.atan2(-f.x, f.z));
-        float pitch = (float) Math.toDegrees(Math.asin(Math.clamp(-f.y, -1, 1)));
-        return new Rotation(yaw, pitch);
+        float yaw = (float) Mth.atan2(-f.x, f.z);
+        float pitch = (float) Math.asin(Math.clamp(-f.y, -1, 1));
+        return Rotation2D.fromRad(yaw, pitch);
     }
 
     public static @Nullable UUID drawDummySelectCombo(Map<UUID, DummyData> allDummies, @Nullable UUID selectedDummy) {
@@ -252,6 +250,4 @@ public class ImGuiRendering {
 
         return selected;
     }
-
-    public record Rotation(float yaw, float pitch) {}
 }

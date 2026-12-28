@@ -6,17 +6,21 @@ import java.awt.*;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class ImGuiColors {
-    public static final int ERROR_TEXT = ImColor.rgba(245, 13, 13, 255);
-    public static final int WHITE = ImColor.rgba(255, 255, 255, 255);
-    public static final int TRACKS_GRAY = ImColor.rgba(50, 50, 50, 255);
-    public static final int BB_SELECTED = ImColor.rgba(0, 106, 255, 255);
-    public static final int BB_HOVERED = ImColor.rgba(88, 157, 252, 255);
-    public static final int BLOCK_SELECTED = ImColor.rgba(245, 255, 61, 255);
-    public static final int GIZMO_X = ImColor.rgba(255, 0, 0, 255);
-    public static final int GIZMO_Y = ImColor.rgba(0, 255, 0, 255);
-    public static final int GIZMO_Z = ImColor.rgba(0, 0, 255, 255);
-    public static final int WARN_TEXT = ImColor.rgba(255, 165, 0, 255);
+    public static final int ERROR_TEXT = ImColor.rgb(245, 13, 13);
+    public static final int WHITE = ImColor.rgb(255, 255, 255);
+    public static final int BLACK = ImColor.rgb(0, 0, 0);
+    public static final int TRACKS_GRAY = ImColor.rgb(50, 50, 50);
+    public static final int BB_SELECTED = ImColor.rgb(60, 106, 255);
+    public static final int BB_HOVERED = ImColor.rgb(88, 157, 252);
+    public static final int KEYFRAME_SELECTED = ImColor.rgb(0, 106, 255);
+    public static final int BLOCK_SELECTED = ImColor.rgb(245, 255, 61);
+    public static final int GIZMO_X = ImColor.rgb(255, 0, 0);
+    public static final int GIZMO_Y = ImColor.rgb(0, 255, 0);
+    public static final int GIZMO_Z = ImColor.rgb(0, 0, 255);
+    public static final int WARN_TEXT = ImColor.rgb(255, 165, 0);
     public static final int GRAY_BG_COLOR = ImColor.rgba(51, 51, 51, 155);
+    public static final int DARK_GRAY = ImColor.rgb(25, 25, 25);
+    public static final int DARK_GRAY_REDDISH = ImColor.rgb(25, 14, 14);
 
     private static int windowsAlpha = 255;
 
