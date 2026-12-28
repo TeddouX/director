@@ -9,7 +9,6 @@ import teddy.director.client.data.track.property.Rotation2DPropertyTrack;
 import teddy.director.client.data.track.property.TrackType;
 import teddy.director.client.data.track.property.Vec3PropertyTrack;
 import teddy.director.client.rendering.RenderCamera;
-import teddy.director.client.rendering.Rotation2D;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.utils.imgui.ImGuiRendering;
 
@@ -67,11 +66,10 @@ public class CameraTarget extends AbstractTarget {
 
         double t = getEaseCoeff(ms, beforeKf, afterKf);
 
-        // Easing.apply(beforeKf.easing, t, 0, 0, beforeKf.value.x, beforeKf.value.x);
-        // Easing.apply(beforeKf.easing, t, 0, 0, beforeKf.value.y, beforeKf.value.y);
-        // Easing.apply(beforeKf.easing, t, 0, 0, beforeKf.value.z, beforeKf.value.z);
-
-        DirectorClient.renderState.renderCamera.pos = beforeKf.value.lerp(afterKf.value, t);
+        DirectorClient.renderState.renderCamera.pos = beforeKf.easing.apply(t,
+                beforeKf.easingParam1, beforeKf.easingParam2,
+                beforeKf.value, afterKf.value
+        );
     }
 
     private void updateRotation(long ms, Rotation2DPropertyTrack rotTrack) {
@@ -82,7 +80,10 @@ public class CameraTarget extends AbstractTarget {
         var afterKf = keyframes.getAfter();
 
         double t = getEaseCoeff(ms, beforeKf, afterKf);
-        DirectorClient.renderState.renderCamera.rot = Rotation2D.lerpDeg(t, beforeKf.value, afterKf.value);
+        DirectorClient.renderState.renderCamera.rot = beforeKf.easing.apply(t,
+                beforeKf.easingParam1, beforeKf.easingParam2,
+                beforeKf.value, afterKf.value
+        );
     }
 
     private boolean drawTranslationGizmo(Vec3PropertyTrack.Keyframe kf) {
