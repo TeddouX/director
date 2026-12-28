@@ -229,12 +229,32 @@ public class TimelineTracks {
 
     private void drawTrack(AbstractPropertyTrack<?> track, ImDrawList dl) {
         float top = ImGui.getCursorScreenPosY();
+        float mouseX = ImGui.getMousePosX();
         float mouseY = ImGui.getMousePosY();
 
         ImGui.tableSetColumnIndex(0);
 
         centerCursorInCell();
         ImGui.text(track.getType().getName());
+
+        boolean isOverTrackName = TimelineWindow.mouseIsInRect(
+                TimelineWindow.getWindowOrigin().x, top,
+                startPosX, top + TRACK_HEIGHT
+        );
+
+        if (isOverTrackName && ImGui.isMouseReleased(ImGuiMouseButton.Right)) {
+            rightClickTrack = track;
+            ImGui.openPopup("track_name_rclick_menu");
+        }
+
+        if (rightClickTrack == track && ImGui.beginPopup("track_name_rclick_menu")) {
+            if (ImGui.menuItem("Remove tracked property")) {
+                rightClickTrack.used = false;
+                rightClickTrack = null;
+            }
+
+            ImGui.endPopup();
+        }
 
         ImGui.tableSetColumnIndex(1);
 
@@ -270,7 +290,7 @@ public class TimelineTracks {
                 ImGuiColors.withAlpha(windowBgColor)
         );
 
-        boolean trackHovered = ImGui.isWindowHovered() && mouseY >= top && mouseY < top + TRACK_HEIGHT;
+        boolean trackHovered = ImGui.isWindowHovered() && mouseX >= startPosX && mouseY >= top && mouseY < top + TRACK_HEIGHT;
         if (!caughtRClick && trackHovered && ImGui.isMouseReleased(ImGuiMouseButton.Right)) {
             rightClickTrack = track;
             ImGui.openPopup("track_rclick_menu");
