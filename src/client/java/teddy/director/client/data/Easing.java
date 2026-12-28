@@ -116,6 +116,25 @@ public enum Easing {
         };
     }
 
+    public static String getParam1Name(Easing easing) {
+        return switch (easing) {
+            case EASE_IN_POW, EASE_OUT_POW, EASE_IN_OUT_POW -> "Exponent";
+            case EASE_IN_EXPO, EASE_OUT_EXPO, EASE_IN_OUT_EXPO -> "Steepness";
+            case EASE_IN_BACK, EASE_OUT_BACK, EASE_IN_OUT_BACK -> "Overshoot";
+            case EASE_IN_ELASTIC, EASE_OUT_ELASTIC, EASE_IN_OUT_ELASTIC -> "Amplitude";
+
+            default -> "";
+        };
+    }
+
+    public static String getParam2Name(Easing easing) {
+        return switch (easing) {
+            case EASE_IN_ELASTIC, EASE_OUT_ELASTIC, EASE_IN_OUT_ELASTIC -> "Period";
+
+            default -> "";
+        };
+    }
+
     public String getName() {
         return name;
     }

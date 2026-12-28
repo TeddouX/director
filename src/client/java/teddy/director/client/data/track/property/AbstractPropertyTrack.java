@@ -195,14 +195,12 @@ public abstract class AbstractPropertyTrack<T> {
                 kf.easingParam2 = Easing.getDefaultParam2Value(kf.easing);
             }
 
-            ImGui.separator();
-
-            if (kf.easing.isParameterized()) {
+            if (kf.easing.isParameterized() && ImGui.treeNode("Parameters")) {
                 if (ImGui.button("Reset###1")) kf.easingParam1 = Easing.getDefaultParam1Value(kf.easing);
                 ImGui.sameLine();
 
                 float[] pParam1 = new float[]{ kf.easingParam1 };
-                ImGui.dragFloat("Param 1", pParam1, 0.001f);
+                ImGui.dragFloat(Easing.getParam1Name(kf.easing), pParam1, 0.001f);
                 kf.easingParam1 = pParam1[0];
 
                 if (kf.easing.isParameterized2()) {
@@ -210,82 +208,84 @@ public abstract class AbstractPropertyTrack<T> {
                     ImGui.sameLine();
 
                     float[] pParam2 = new float[]{ kf.easingParam2 };
-                    ImGui.dragFloat("Param 2", pParam2, 0.001f);
+                    ImGui.dragFloat(Easing.getParam2Name(kf.easing), pParam2, 0.001f);
                     kf.easingParam2 = pParam2[0];
                 }
+
+                ImGui.treePop();
             }
 
-            ImGui.separator();
-            ImGui.text("Easing function preview:");
+            if (ImGui.treeNode("Easing function preview")) {
+                final int precision = 100;
+                float[] values = new float[precision];
 
-            final int precision = 100;
-            float[] values = new float[precision];
+                final float plotHeight = 100f;
+                float maxY = 1f;
+                float minY = 0f;
 
-            final float plotHeight = 80f;
-            float maxY = 1f;
-            float minY = 0f;
+                Easing.EasingFunc1 func1 = kf.easing.getFunc1();
+                Easing.EasingFunc2 func2 = kf.easing.getFunc2();
 
-            Easing.EasingFunc1 func1 = kf.easing.getFunc1();
-            Easing.EasingFunc2 func2 = kf.easing.getFunc2();
+                for (int i = 0; i < values.length; i++) {
+                    float v = 0f;
+                    if (func1 != null)
+                        v = (float) func1.apply((float) i / precision, kf.easingParam1);
+                    else if (func2 != null)
+                        v = (float) func2.apply((float) i / precision, kf.easingParam1, kf.easingParam2);
 
-            for (int i = 0; i < values.length; i++) {
-                float v = 0f;
-                if (func1 != null)
-                    v = (float) func1.apply((float) i / precision, kf.easingParam1);
-                else if (func2 != null)
-                    v = (float) func2.apply((float) i / precision, kf.easingParam1, kf.easingParam2);
+                    maxY = Math.max(v, maxY);
+                    minY = Math.min(v, minY);
 
-                maxY = Math.max(v, maxY);
-                minY = Math.min(v, minY);
+                    values[i] = v;
+                }
 
-                values[i] = v;
+                ImDrawList dl = ImGui.getWindowDrawList();
+                float x = ImGui.getCursorScreenPosX();
+                float y = ImGui.getCursorScreenPosY();
+                float width = ImGui.calcItemWidth();
+
+                // Background
+                dl.addRectFilled(x, y, x + width, y + plotHeight, ImGui.getColorU32(ImGuiCol.FrameBg), ImGui.getStyle().getFrameRounding());
+
+                float padY = ImGui.getStyle().getFramePaddingY();
+                float plotTop = y + padY;
+                float plotBottom = y + plotHeight - padY;
+
+                boolean drawTopLineInfo = false;
+                boolean drawBottomLineInfo = false;
+
+                // y = 0 line
+                if (minY < 0f) {
+                    float t = (0f - minY) / (maxY - minY);
+                    float zeroY = plotBottom - t * (plotBottom - plotTop);
+
+                    dl.addLine(x, zeroY, x + width, zeroY, ImGui.getColorU32(ImGuiCol.TextDisabled));
+
+                    drawBottomLineInfo = true;
+                }
+
+                // y = 1 line
+                if (maxY > 1f) {
+                    float t = (1f - minY) / (maxY - minY);
+                    float oneY = plotBottom - t * (plotBottom - plotTop);
+
+                    dl.addLine(x, oneY, x + width, oneY, ImGui.getColorU32(ImGuiCol.TextDisabled));
+
+                    drawTopLineInfo = true;
+                }
+
+                ImGui.pushStyleColor(ImGuiCol.PlotLines, 0xFFFFFFFF);
+                ImGui.pushStyleColor(ImGuiCol.FrameBg, 0);
+                ImGui.plotLines("###plot_easing_func", values, values.length, 0, "", minY, maxY, 0, plotHeight);
+                ImGui.popStyleColor();
+                ImGui.popStyleColor();
+
+                if (drawTopLineInfo && drawBottomLineInfo)  ImGui.textDisabled("The top line is y = 1 and the bottom one is y = 0");
+                else if (drawTopLineInfo)                   ImGui.textDisabled("The line is y = 1");
+                else if (drawBottomLineInfo)                ImGui.textDisabled("The line is y = 0");
+
+                ImGui.treePop();
             }
-
-            ImDrawList dl = ImGui.getWindowDrawList();
-            float x = ImGui.getCursorScreenPosX();
-            float y = ImGui.getCursorScreenPosY();
-            float width = ImGui.calcItemWidth();
-            float height = 80f;
-
-            // Background
-            dl.addRectFilled(x, y, x + width, y + height, ImGui.getColorU32(ImGuiCol.FrameBg), ImGui.getStyle().getFrameRounding());
-
-            float padY = ImGui.getStyle().getFramePaddingY();
-            float plotTop = y + padY;
-            float plotBottom = y + height - padY;
-
-            boolean drawTopLineInfo = false;
-            boolean drawBottomLineInfo = false;
-
-            // y = 0 line
-            if (minY < 0f) {
-                float t = (0f - minY) / (maxY - minY);
-                float zeroY = plotBottom - t * (plotBottom - plotTop);
-
-                dl.addLine(x, zeroY, x + width, zeroY, ImGui.getColorU32(ImGuiCol.TextDisabled));
-
-                drawBottomLineInfo = true;
-            }
-
-            // y = 1 line
-            if (maxY > 1f) {
-                float t = (1f - minY) / (maxY - minY);
-                float oneY = plotBottom - t * (plotBottom - plotTop);
-
-                dl.addLine(x, oneY, x + width, oneY, ImGui.getColorU32(ImGuiCol.TextDisabled));
-
-                drawTopLineInfo = true;
-            }
-
-            ImGui.pushStyleColor(ImGuiCol.PlotLines, 0xFFFFFFFF);
-            ImGui.pushStyleColor(ImGuiCol.FrameBg, 0);
-            ImGui.plotLines("###plot_easing_func", values, values.length, 0, "", minY, maxY, 0, plotHeight);
-            ImGui.popStyleColor();
-            ImGui.popStyleColor();
-
-            if (drawTopLineInfo && drawBottomLineInfo)  ImGui.textDisabled("The top line is y = 1 and the bottom one is y = 0");
-            else if (drawTopLineInfo)                   ImGui.textDisabled("The line is y = 1");
-            else if (drawBottomLineInfo)                ImGui.textDisabled("The line is y = 0");
         }
 
         String name = getType().getName();
