@@ -33,7 +33,7 @@ public class Rotation2DPropertyTrack extends AbstractPropertyTrack<Rotation2D> {
     }
 
     @Override
-    protected Rotation2D loadValue(DataInputStream in) throws IOException {
+    protected Rotation2D loadValue(DataInputStream in, int inVersion) throws IOException {
         float yaw = in.readFloat();
         float pitch = in.readFloat();
         return Rotation2D.fromRad(yaw, pitch);

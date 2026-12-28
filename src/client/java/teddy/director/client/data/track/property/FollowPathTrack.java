@@ -39,7 +39,7 @@ public class FollowPathTrack extends AbstractPropertyTrack<FollowPathTrack.Value
     }
 
     @Override
-    protected Value loadValue(DataInputStream in) throws IOException {
+    protected Value loadValue(DataInputStream in, int inVersion) throws IOException {
         boolean hasPath = in.readBoolean();
         UUID uuid = null;
         if (hasPath) {

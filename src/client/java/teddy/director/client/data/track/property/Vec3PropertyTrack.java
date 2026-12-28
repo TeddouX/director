@@ -41,7 +41,7 @@ public class Vec3PropertyTrack extends AbstractPropertyTrack<Vec3> {
     }
 
     @Override
-    protected Vec3 loadValue(DataInputStream in) throws IOException {
+    protected Vec3 loadValue(DataInputStream in, int inVersion) throws IOException {
         double x = in.readFloat();
         double y = in.readFloat();
         double z = in.readFloat();

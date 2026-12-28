@@ -39,7 +39,7 @@ public class SetBlockStateTrack extends AbstractPropertyTrack<SetBlockStateTrack
     }
 
     @Override
-    protected Value loadValue(DataInputStream in) throws IOException {
+    protected Value loadValue(DataInputStream in, int inVersion) throws IOException {
         BlockState blockState = NbtUtils.readBlockState(BuiltInRegistries.BLOCK, NbtIo.read(in));
         BlockPos blockPos = BlockPos.of(in.readLong());
         return new Value(blockState, blockPos);

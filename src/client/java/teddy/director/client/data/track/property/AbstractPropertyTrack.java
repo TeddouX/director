@@ -17,6 +17,9 @@ import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 
 public abstract class AbstractPropertyTrack<T> {
+    // Incremented each time an abstract property track changes something in its format
+    public static final int VERSION = 0;
+
     protected static final long MS_PER_TICK = 1000/20;
 
     private final ImBoolean keyframeWindowOpen = new ImBoolean(false);
@@ -47,6 +50,7 @@ public abstract class AbstractPropertyTrack<T> {
 
     public JsonObject save(Gson gson) throws IOException {
         JsonObject obj = new JsonObject();
+        obj.addProperty("version", VERSION);
         obj.addProperty("used", used);
         obj.addProperty("num_keyframes", keyframes.size());
 
@@ -69,6 +73,7 @@ public abstract class AbstractPropertyTrack<T> {
     public void load(JsonObject obj, Gson gson) throws IOException {
         keyframes.clear();
 
+        int version = obj.has("version") ? obj.get("version").getAsInt() : VERSION;
         used = obj.has("used") ? obj.get("used").getAsBoolean() : false;
 
         int numKeyframes = obj.has("num_keyframes") ? obj.get("num_keyframes").getAsInt() : 0;
@@ -80,7 +85,7 @@ public abstract class AbstractPropertyTrack<T> {
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(new ByteArrayInputStream(b64))))) {
             for (int i = 0; i < numKeyframes; i++) {
                 long kfMs = in.readLong();
-                keyframes.put(kfMs, new Keyframe(kfMs, loadValue(in)));
+                keyframes.put(kfMs, new Keyframe(kfMs, loadValue(in, version)));
             }
         }
     }
@@ -97,7 +102,7 @@ public abstract class AbstractPropertyTrack<T> {
 
     protected abstract void saveKeyframe(Keyframe kf, DataOutputStream out) throws IOException;
 
-    protected abstract T loadValue(DataInputStream in) throws IOException;
+    protected abstract T loadValue(DataInputStream in, int inVersion) throws IOException;
 
     protected Keyframe createKeyframe(long ms) {
         return new Keyframe(ms, defaultValSupplier.get());
