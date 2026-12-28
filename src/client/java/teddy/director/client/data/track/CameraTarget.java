@@ -9,8 +9,8 @@ import teddy.director.client.data.track.property.Rotation2DPropertyTrack;
 import teddy.director.client.data.track.property.TrackType;
 import teddy.director.client.data.track.property.Vec3PropertyTrack;
 import teddy.director.client.rendering.RenderCamera;
-import teddy.director.client.screen.Freecam;
 import teddy.director.client.rendering.Rotation2D;
+import teddy.director.client.screen.Freecam;
 import teddy.director.client.utils.imgui.ImGuiRendering;
 
 import java.util.List;
@@ -49,7 +49,7 @@ public class CameraTarget extends AbstractTarget {
                         (kf, _) -> {
                             boolean dirty = false;
                             if (ImGui.button("Copy freecam rotation")) {
-                                kf.value = Freecam.rot;
+                                kf.value.set(Freecam.rot);
                                 dirty = true;
                             }
                             dirty |= drawRotationGizmo(kf);
@@ -65,7 +65,12 @@ public class CameraTarget extends AbstractTarget {
         var beforeKf = keyframes.getBefore();
         var afterKf = keyframes.getAfter();
 
-        double t = getLerpCoeff(ms, beforeKf, afterKf);
+        double t = getEaseCoeff(ms, beforeKf, afterKf);
+
+        // Easing.apply(beforeKf.easing, t, 0, 0, beforeKf.value.x, beforeKf.value.x);
+        // Easing.apply(beforeKf.easing, t, 0, 0, beforeKf.value.y, beforeKf.value.y);
+        // Easing.apply(beforeKf.easing, t, 0, 0, beforeKf.value.z, beforeKf.value.z);
+
         DirectorClient.renderState.renderCamera.pos = beforeKf.value.lerp(afterKf.value, t);
     }
 
@@ -76,7 +81,7 @@ public class CameraTarget extends AbstractTarget {
         var beforeKf = keyframes.getBefore();
         var afterKf = keyframes.getAfter();
 
-        double t = getLerpCoeff(ms, beforeKf, afterKf);
+        double t = getEaseCoeff(ms, beforeKf, afterKf);
         DirectorClient.renderState.renderCamera.rot = Rotation2D.lerpDeg(t, beforeKf.value, afterKf.value);
     }
 
@@ -115,7 +120,7 @@ public class CameraTarget extends AbstractTarget {
         if (newModel == null)
             return false;
 
-        kf.value = ImGuiRendering.get2DRotation(newModel);
+        kf.value.set(ImGuiRendering.get2DRotation(newModel));
 
         refreshScene(kf.ms);
 
