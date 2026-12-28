@@ -98,11 +98,10 @@ public abstract class AbstractTarget extends Named {
         return last;
     }
 
-    protected double getLerpCoeff(long currMs, AbstractPropertyTrack<?>.Keyframe before, AbstractPropertyTrack<?>.Keyframe after) {
-        long dBefAf = after.ms - before.ms;
-        long dBefCurr = currMs - before.ms;
+    protected double getEaseCoeff(long currMs, AbstractPropertyTrack<?>.Keyframe before, AbstractPropertyTrack<?>.Keyframe after) {
+        if (before == after) return 1;
 
-        double x = dBefAf == 0 ? 1 : (double) dBefCurr / dBefAf;
+        double x = (double) (currMs - before.ms) / (after.ms - before.ms);
         return Math.clamp(x, 0, 1);
     }
 

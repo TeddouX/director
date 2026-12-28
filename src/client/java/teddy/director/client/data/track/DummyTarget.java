@@ -196,7 +196,7 @@ public class DummyTarget extends AbstractTarget {
             lerpedPos = after.value;
         }
         else {
-            double t = getLerpCoeff(ms, before, after);
+            double t = getEaseCoeff(ms, before, after);
             lerpedPos = before.value.lerp(after.value, t);
         }
 

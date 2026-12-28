@@ -6,6 +6,7 @@ import imgui.ImGui;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
 import org.jspecify.annotations.Nullable;
+import teddy.director.client.data.Easing;
 import teddy.director.client.data.SceneData;
 import teddy.director.client.data.track.AbstractTarget;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
@@ -64,6 +65,15 @@ public abstract class AbstractPropertyTrack<T> {
             for (Keyframe kf : keyframes.values()) {
                 out.writeLong(kf.ms);
                 out.writeByte(kf.easing.ordinal());
+
+                if (kf.easing.isParameterized1()) {
+                    out.writeFloat(kf.easingParam1);
+                }
+                else if (kf.easing.isParameterized2()) {
+                    out.writeFloat(kf.easingParam1);
+                    out.writeFloat(kf.easingParam2);
+                }
+
                 saveKeyframe(kf, out);
             }
         }
@@ -89,10 +99,23 @@ public abstract class AbstractPropertyTrack<T> {
             for (int i = 0; i < numKeyframes; i++) {
                 long kfMs = in.readLong();
 
-                Easing easing = Easing.DEFAULT;
-                if (version >= 1) easing = Easing.values()[in.readByte()];
+                Easing easing = Easing.values()[in.readByte()];
+                float easingParam1 = Easing.getDefaultParam1Value(easing);
+                float easingParam2 = Easing.getDefaultParam2Value(easing);
 
-                keyframes.put(kfMs, new Keyframe(kfMs, easing, loadValue(in, version)));
+                if (easing.isParameterized1()) {
+                    easingParam1 = in.readFloat();
+                }
+                else if (easing.isParameterized2()) {
+                    easingParam1 = in.readFloat();
+                    easingParam2 = in.readFloat();
+                }
+
+                Keyframe kf = new Keyframe(kfMs, easing, loadValue(in, version));
+                kf.easingParam1 = easingParam1;
+                kf.easingParam2 = easingParam2;
+
+                keyframes.put(kfMs, kf);
             }
         }
     }
@@ -161,10 +184,42 @@ public abstract class AbstractPropertyTrack<T> {
         }
 
         if (keyframesHaveEasing()) {
+            ImGui.separatorText("Easing");
             Easing[] easings = Easing.values();
             int selected = easingSelectCombo.draw(easings.length, i -> easings[i].getName());
-            if (selected >= 0)
+            if (selected >= 0) {
                 kf.easing = easings[selected];
+                kf.easingParam1 = Easing.getDefaultParam1Value(kf.easing);
+                kf.easingParam2 = Easing.getDefaultParam2Value(kf.easing);
+            }
+
+            ImGui.separator();
+
+            if (kf.easing.isParameterized1()) {
+
+                if (ImGui.button("Reset")) kf.easingParam1 = Easing.getDefaultParam1Value(kf.easing);
+                ImGui.sameLine();
+
+                float[] pParam1 = new float[]{ kf.easingParam1 };
+                ImGui.dragFloat("Param 1", pParam1, 0.001f);
+                kf.easingParam1 = pParam1[0];
+
+            }
+            else if (kf.easing.isParameterized2()) {
+                if (ImGui.button("Reset###1")) kf.easingParam1 = Easing.getDefaultParam1Value(kf.easing);
+                ImGui.sameLine();
+
+                float[] pParam1 = new float[]{ kf.easingParam1 };
+                ImGui.dragFloat("Param 1", pParam1, 0.001f);
+                kf.easingParam1 = pParam1[0];
+
+                if (ImGui.button("Reset###2")) kf.easingParam2 = Easing.getDefaultParam2Value(kf.easing);
+                ImGui.sameLine();
+
+                float[] pParam2 = new float[]{ kf.easingParam2 };
+                ImGui.dragFloat("Param 2", pParam2, 0.001f);
+                kf.easingParam2 = pParam2[0];
+            }
         }
 
         String name = getType().getName();
@@ -264,7 +319,11 @@ public abstract class AbstractPropertyTrack<T> {
 
     public class Keyframe {
         public long ms;
+
         public Easing easing;
+        public float easingParam1;
+        public float easingParam2;
+
         public T value;
 
         @SuppressWarnings("unused") // It is used by GSON

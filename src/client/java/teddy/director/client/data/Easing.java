@@ -1,4 +1,4 @@
-package teddy.director.client.data.track.property;
+package teddy.director.client.data;
 
 import org.jspecify.annotations.Nullable;
 
@@ -43,7 +43,7 @@ public enum Easing {
     // BACK
     EASE_IN_BACK("Ease In Back",                (t, k) -> easeIn(Easing::back, t, k),                   true),
     EASE_OUT_BACK("Ease Out Back",              (t, k) -> easeOut(Easing::back, t, k),                  true),
-    EASE_IN_OUT_BACK("Ease In Out Back",        (t, k) -> easeInOut(Easing::back, t, k * 1.525),        true),
+    EASE_IN_OUT_BACK("Ease In Out Back",        (t, k) -> easeInOut(Easing::back, t, k * 1.525f),        true),
 
     // ELASTIC
     EASE_IN_ELASTIC("Ease In Elastic",          (t, k1, k2) -> easeIn(Easing::elastic, t, k1, k2),      true),
@@ -55,55 +55,85 @@ public enum Easing {
     EASE_OUT_BOUNCE("Ease Out Bounce",          (t, _) -> easeOut(Easing::bounce, t, -1),               false),
     EASE_IN_OUT_BOUNCE("Ease In Out Bounce",    (t, _) -> easeInOut(Easing::bounce, t, -1),             false);
 
-    public static final double POW_EXPONENT_DEFAULT = 4;
-    public static final double EXPO_STEEPNESS_DEFAULT = 10;
-    public static final double BACK_OVERSHOOT_DEFAULT = 1.70158;
-    public static final double ELASTIC_AMPLITUDE_DEFAULT = 1.70158;
-    public static final double ELASTIC_PERIOD_DEFAULT = 0.3;
-    public static final double ELASTIC_PERIOD_INOUT_DEFAULT = 0.5;
+    public static final float POW_EXPONENT_DEFAULT = 4;
+    public static final float EXPO_STEEPNESS_DEFAULT = 10;
+    public static final float BACK_OVERSHOOT_DEFAULT = 1.70158f;
+    public static final float ELASTIC_AMPLITUDE_DEFAULT = 1.70158f;
+    public static final float ELASTIC_PERIOD_DEFAULT = 0.3f;
+    public static final float ELASTIC_PERIOD_INOUT_DEFAULT = 0.5f;
 
     public static final Easing DEFAULT = Easing.LINEAR;
 
     final String name;
-    final @Nullable EasingFunc2 func2;
-    final @Nullable EasingFunc3 func3;
+    final @Nullable EasingFunc2 func1;
+    final @Nullable EasingFunc3 func2;
+    final boolean parameterized1;
     final boolean parameterized2;
-    final boolean parameterized3;
 
     Easing(String name, @Nullable EasingFunc2 func, boolean parameterized) {
         this.name = name;
-        this.func2 = func;
-        this.func3 = null;
-        this.parameterized2 = parameterized;
-        this.parameterized3 = false;
+        this.func1 = func;
+        this.func2 = null;
+        this.parameterized1 = parameterized;
+        this.parameterized2 = false;
     }
 
     Easing(String name, @Nullable EasingFunc3 func, boolean parameterized) {
         this.name = name;
-        this.func2 = null;
-        this.func3 = func;
-        this.parameterized2 = false;
-        this.parameterized3 = parameterized;
+        this.func1 = null;
+        this.func2 = func;
+        this.parameterized1 = false;
+        this.parameterized2 = parameterized;
+    }
+
+    public static double apply(Easing easing, double t, float param1, float param2, double a, double b) {
+        double eased = 0;
+        if (easing.getFunc1() != null)
+            eased = easing.getFunc1().apply(t, param1);
+        else if (easing.getFunc2() != null)
+            eased = easing.getFunc2().apply(t, param1, param2);
+
+        return a + (b - a) * eased;
+    }
+
+    public static float getDefaultParam1Value(Easing easing) {
+        return switch (easing) {
+            case EASE_IN_POW, EASE_OUT_POW, EASE_IN_OUT_POW -> POW_EXPONENT_DEFAULT;
+            case EASE_IN_EXPO, EASE_OUT_EXPO, EASE_IN_OUT_EXPO -> EXPO_STEEPNESS_DEFAULT;
+            case EASE_IN_BACK, EASE_OUT_BACK, EASE_IN_OUT_BACK -> BACK_OVERSHOOT_DEFAULT;
+            case EASE_IN_ELASTIC, EASE_OUT_ELASTIC, EASE_IN_OUT_ELASTIC -> ELASTIC_AMPLITUDE_DEFAULT;
+
+            default -> 0f;
+        };
+    }
+
+    public static float getDefaultParam2Value(Easing easing) {
+        return switch (easing) {
+            case EASE_IN_ELASTIC, EASE_OUT_ELASTIC -> ELASTIC_PERIOD_DEFAULT;
+            case EASE_IN_OUT_ELASTIC -> ELASTIC_PERIOD_INOUT_DEFAULT;
+
+            default -> 0f;
+        };
     }
 
     public String getName() {
         return name;
     }
 
-    public @Nullable EasingFunc2 getFunc2() {
+    public @Nullable EasingFunc2 getFunc1() {
+        return func1;
+    }
+
+    public @Nullable EasingFunc3 getFunc2() {
         return func2;
     }
 
-    public @Nullable EasingFunc3 getFunc3() {
-        return func3;
+    public boolean isParameterized1() {
+        return parameterized1;
     }
 
     public boolean isParameterized2() {
         return parameterized2;
-    }
-
-    public boolean isParameterized3() {
-        return parameterized3;
     }
 
     static double power(double t, double n) {
@@ -149,37 +179,37 @@ public enum Easing {
         return 1 - bounceOut(1 - t);
     }
 
-    static double easeIn(EasingFunc2 f, double t, double k) {
+    static double easeIn(EasingFunc2 f, double t, float k) {
         return f.apply(t, k);
     }
 
-    static double easeOut(EasingFunc2 f, double t, double k) {
+    static double easeOut(EasingFunc2 f, double t, float k) {
         return 1 - f.apply(1 - t, k);
     }
 
-    static double easeInOut(EasingFunc2 f, double t, double k) {
+    static double easeInOut(EasingFunc2 f, double t, float k) {
         return t < 0.5 ? f.apply(2 * t, k) / 2 : 1 - f.apply(2 - 2 * t, k) / 2;
     }
 
-    static double easeIn(EasingFunc3 f, double t, double k1, double k2) {
+    static double easeIn(EasingFunc3 f, double t, float k1, float k2) {
         return f.apply(t, k1, k2);
     }
 
-    static double easeOut(EasingFunc3 f, double t, double k1, double k2) {
+    static double easeOut(EasingFunc3 f, double t, float k1, float k2) {
         return 1 - f.apply(1 - t, k1, k2);
     }
 
-    static double easeInOut(EasingFunc3 f, double t, double k1, double k2) {
+    static double easeInOut(EasingFunc3 f, double t, float k1, float k2) {
         return t < 0.5 ? f.apply(2 * t, k1, k2) / 2 : 1 - f.apply(2 - 2 * t, k1, k2) / 2;
     }
 
     @FunctionalInterface
     public interface EasingFunc2 {
-        double apply(double t, double p1);
+        double apply(double t, float p1);
     }
 
     @FunctionalInterface
     public interface EasingFunc3 {
-        double apply(double t, double p1, double p2);
+        double apply(double t, float p1, float p2);
     }
 }

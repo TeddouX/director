@@ -254,7 +254,7 @@ public class DummyModelPartTarget extends AbstractTarget {
             lerpedVal = after.value;
         }
         else {
-            double t = getLerpCoeff(ms, before, after);
+            double t = getEaseCoeff(ms, before, after);
             lerpedVal = before.value.lerp(after.value, t);
         }
 
