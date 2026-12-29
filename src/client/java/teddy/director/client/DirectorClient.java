@@ -227,22 +227,22 @@ public class DirectorClient implements ClientModInitializer {
 		try {
 			if (currentMovie != null) {
 				currentMovie.save();
-				Director.LOGGER.info("fjkdlsfjdklsdjklqsdfjklqsdfjklmqsdfjklmqsdfjklmqsdfkl");
 			}
 		} catch (IOException _) {
 		}
 
-		resetData();
-
-		inGameHUD.closeAll();
-
-		renderState.renderCamera.close();
-		renderState.renderCamera = null;
-
-		if (sceneRecorder != null)
-			sceneRecorder.close();
-
 		TrackedAllocations.freeAll();
+
+		Minecraft.getInstance().execute(() -> {
+			renderState.renderCamera.close();
+			renderState.renderCamera = null;
+
+			if (sceneRecorder != null)
+				sceneRecorder.close();
+		});
+
+		resetData();
+		inGameHUD.closeAll();
 	}
 
 	// --- HELPERS ---
