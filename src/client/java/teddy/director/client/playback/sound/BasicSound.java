@@ -10,8 +10,8 @@ import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 
-public class EventSpecificSound extends AbstractSoundInstance {
-    protected EventSpecificSound(Sound sound, Vec3 pos, float pitch, float volume) {
+public class BasicSound extends AbstractSoundInstance {
+    public BasicSound(Sound sound, Vec3 pos, float pitch, float volume) {
         super(sound.getPath(), SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
 
         this.sound = sound;

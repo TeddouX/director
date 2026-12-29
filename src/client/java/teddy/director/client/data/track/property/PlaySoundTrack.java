@@ -1,11 +1,17 @@
 package teddy.director.client.data.track.property;
 
+import imgui.ImGui;
+import net.minecraft.client.resources.sounds.AbstractSoundInstance;
 import net.minecraft.client.resources.sounds.Sound;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
-import org.jspecify.annotations.Nullable;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.data.track.AbstractTarget;
+import teddy.director.client.playback.sound.BasicSound;
+import teddy.director.client.playback.sound.EventSound;
 import teddy.director.client.playback.sound.SoundLookup;
+import teddy.director.client.screen.Freecam;
 import teddy.director.client.utils.imgui.FilteredCombo;
 
 import java.io.DataInputStream;
@@ -17,12 +23,14 @@ public class PlaySoundTrack extends AbstractPropertyTrack<PlaySoundTrack.Value> 
     private final FilteredCombo soundEventCombo = new FilteredCombo("Sound Event", "Select a sound event...");
     private final FilteredCombo soundPathCombo = new FilteredCombo("Sound Path", "Random");
 
+    private AbstractSoundInstance soundPlaying = null;
+
     public PlaySoundTrack(
             TrackType type,
             AbstractTarget parentTarget,
             UpdateFunc<Value> updateFunc
     ) {
-        super(type, parentTarget, updateFunc, (_, _) -> false, Value::new);
+        super(type, parentTarget, updateFunc, null, Value::new);
     }
 
     @Override
@@ -82,10 +90,12 @@ public class PlaySoundTrack extends AbstractPropertyTrack<PlaySoundTrack.Value> 
 
                 if (soundPathIdx == 0) {
                     kf.value.soundLocation = null;
+                    kf.value.cachedSound = null;
+
                     dirty = true;
                 }
                 else if (soundPathIdx > 0) {
-                    Sound sound = sounds.get(soundPathIdx);
+                    Sound sound = sounds.get(soundPathIdx - 1);
                     kf.value.soundLocation = sound.getLocation();
                     kf.value.cachedSound = sound;
 
@@ -93,6 +103,58 @@ public class PlaySoundTrack extends AbstractPropertyTrack<PlaySoundTrack.Value> 
                 }
             }
         }
+
+        ImGui.separator();
+
+        Vec3 v = kf.value.pos;
+        float[] pPos = new float[]{ (float)v.x(), (float)v.y(), (float)v.z() };
+        if (ImGui.dragScalarN("Position", pPos, pPos.length, 0.1f)) {
+            kf.value.pos = new Vec3(pPos[0], pPos[1], pPos[2]);
+            dirty = true;
+        }
+
+        if (ImGui.button("Copy freecam position"))
+            kf.value.pos = Freecam.pos;
+
+        ImGui.separator();
+
+        float[] pPitch = new float[]{ kf.value.pitch };
+        if (ImGui.dragFloat("Pitch", pPitch, 0.001f, 0.5f, 2.0f)) {
+            kf.value.pitch = pPitch[0];
+            dirty = true;
+        }
+
+        float[] pVolume = new float[]{ kf.value.volume };
+        if (ImGui.dragFloat("Volume", pVolume, 0.001f, 0f, Float.MAX_VALUE)) {
+            kf.value.volume = pVolume[0];
+            dirty = true;
+        }
+
+        SoundManager soundManager = DirectorClient.getSoundPlaybackController().getSoundManager();
+        if (kf.value.soundEvent != null) {
+            ImGui.separator();
+
+            ImGui.text("Preview the sound:");
+
+            if (ImGui.button("Play")) {
+                if (soundPlaying != null)
+                    soundManager.stop(soundPlaying);
+
+                soundPlaying = kf.value.soundLocation == null
+                        ? new BasicSound(kf.value.cachedSound, kf.value.pos, kf.value.pitch, kf.value.volume)
+                        : new EventSound(kf.value.soundEvent, kf.value.pos, kf.value.pitch, kf.value.volume);
+
+                soundManager.play(soundPlaying);
+            }
+            ImGui.sameLine();
+            if (ImGui.button("Stop")) {
+                soundManager.stop(soundPlaying);
+                soundPlaying = null;
+            }
+        }
+
+        if (soundPlaying != null && !soundManager.isActive(soundPlaying))
+            soundPlaying = null;
 
         return dirty;
     }
@@ -105,8 +167,8 @@ public class PlaySoundTrack extends AbstractPropertyTrack<PlaySoundTrack.Value> 
         public float pitch = 1f;
         public float volume = 1f;
 
-        // Only if soundPath isn't empty
-        public @Nullable Sound cachedSound = null;
+        // Only if soundLocation isn't empty
+        public Sound cachedSound = null;
 
         public Value() {}
 

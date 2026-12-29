@@ -127,4 +127,8 @@ public class SoundPlaybackController implements SoundEventListener {
         SoundData soundData = data.allSoundData.get(idx);
         soundManager.play(new ReplayedSound(soundData));
     }
+
+    public SoundManager getSoundManager() {
+        return soundManager;
+    }
 }
