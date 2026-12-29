@@ -38,7 +38,10 @@ public class PlaySoundTrack extends AbstractPropertyTrack<PlaySoundTrack.Value> 
 
     @Override
     protected void saveValue(Value v, DataOutputStream out) throws IOException {
-        out.writeUTF(v.soundEvent.toShortString());
+        boolean hasSoundEvent = v.soundEvent != null;
+        out.writeBoolean(hasSoundEvent);
+        if (hasSoundEvent)
+            out.writeUTF(v.soundEvent.toShortString());
 
         boolean hasLocation = v.soundLocation != null;
         out.writeBoolean(hasLocation);
@@ -55,7 +58,10 @@ public class PlaySoundTrack extends AbstractPropertyTrack<PlaySoundTrack.Value> 
 
     @Override
     protected Value loadValue(DataInputStream in, int inVersion) throws IOException {
-        String soundEvent = in.readUTF();
+        String soundEvent = null;
+        boolean hasSoundEvent = in.readBoolean();
+        if (hasSoundEvent)
+            soundEvent = in.readUTF();
 
         String soundLocation = null;
         boolean hasLocation = in.readBoolean();
@@ -134,6 +140,9 @@ public class PlaySoundTrack extends AbstractPropertyTrack<PlaySoundTrack.Value> 
                 }
             }
         }
+
+        if (kf.value.soundEvent == null)
+            return dirty;
 
         ImGui.separator();
 
@@ -227,11 +236,9 @@ public class PlaySoundTrack extends AbstractPropertyTrack<PlaySoundTrack.Value> 
 
         public Value() {}
 
-        public Value(String soundEvent, @Nullable String soundLocation, Vec3 pos, float pitch, float volume) {
-            this.soundEvent = Identifier.parse(soundEvent);
-
-            if (soundLocation != null)
-                this.soundLocation = Identifier.parse(soundLocation);
+        public Value(@Nullable String soundEvent, @Nullable String soundLocation, Vec3 pos, float pitch, float volume) {
+            if (soundEvent != null) this.soundEvent = Identifier.parse(soundEvent);
+            if (soundLocation != null) this.soundLocation = Identifier.parse(soundLocation);
 
             this.pos = pos;
             this.pitch = pitch;
@@ -241,12 +248,7 @@ public class PlaySoundTrack extends AbstractPropertyTrack<PlaySoundTrack.Value> 
         public void tryCacheSound() {
             if (soundLocation == null) return;
 
-            List<Sound> sounds = SoundLookup.getAllSounds(soundEvent);
-            if (sounds == null) return;
-
-            for (Sound sound : sounds)
-                if (sound.getLocation().equals(soundLocation))
-                    cachedSound = sound;
+            cachedSound = SoundLookup.getSound(soundEvent, soundLocation);
         }
     }
 }

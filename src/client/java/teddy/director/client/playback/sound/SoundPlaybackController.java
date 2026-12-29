@@ -11,9 +11,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
-import teddy.director.Director;
-import teddy.director.client.data.SoundData;
-import teddy.director.client.data.SoundRecordingData;
+import teddy.director.client.data.sound.SoundData;
+import teddy.director.client.data.sound.SoundRecordingData;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -56,14 +55,6 @@ public class SoundPlaybackController implements SoundEventListener {
     @Override
     public void onPlaySound(@NonNull SoundInstance rawSound, @NonNull WeighedSoundEvents soundEvent, float range) {
         if (!(rawSound instanceof AbstractSoundInstance sound)) return;
-
-        Director.LOGGER.info("Sound played: {} (path: {} pos: ({};{};{}) pitch: {} volume: {})",
-                sound.getIdentifier(),
-                sound.getSound().getPath().toString().replace("sounds/", "").replace(".ogg", ""),
-                sound.getX(), sound.getY(), sound.getZ(),
-                sound.getPitch(), sound.getVolume()
-        );
-
         if (!recording || recorded == null) return;
         if (centerGetter.get().distanceToSqr(sound.getX(), sound.getY(), sound.getZ()) > radius * radius) return;
         if (sound.getSource() == SoundSource.UI ||

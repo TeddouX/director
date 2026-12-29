@@ -1,4 +1,4 @@
-package teddy.director.client.data;
+package teddy.director.client.data.sound;
 
 import net.minecraft.client.resources.sounds.SoundInstance;
 
@@ -15,7 +15,7 @@ public class SoundRecordingData {
     public SoundRecordingData() {
 
     }
-    
+
     public String save() throws IOException {
         return Base64.getEncoder().encodeToString(getBytes());
     }

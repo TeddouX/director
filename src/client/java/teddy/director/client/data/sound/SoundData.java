@@ -1,4 +1,4 @@
-package teddy.director.client.data;
+package teddy.director.client.data.sound;
 
 import net.minecraft.client.resources.sounds.SoundInstance;
 

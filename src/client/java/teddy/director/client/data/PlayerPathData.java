@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import teddy.director.client.data.sound.SoundRecordingData;
 import teddy.director.client.entity.DirectorLivingEntity;
 import teddy.director.client.mixin.access.LivingEntityAccessor;
 import teddy.director.client.utils.Compression;

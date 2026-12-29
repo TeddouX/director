@@ -139,7 +139,7 @@ public class TimelineTracks {
                     if (target.hasEditWindow() && ImGui.menuItem("Edit"))
                         target.openEditWindow();
 
-                    if (ImGui.beginMenu("Add tracked property...")) {
+                    if (ImGui.beginMenu("Add property...")) {
                         boolean drawAny = false;
                         for (AbstractPropertyTrack<?> track : target.getTracks()) {
                             if (track.used) continue;

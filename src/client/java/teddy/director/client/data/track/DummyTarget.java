@@ -9,7 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.BlockChangesData;
 import teddy.director.client.data.PlayerPathData;
-import teddy.director.client.data.SoundRecordingData;
+import teddy.director.client.data.sound.SoundRecordingData;
 import teddy.director.client.data.TimelineData;
 import teddy.director.client.data.track.property.AbstractPropertyTrack;
 import teddy.director.client.data.track.property.FollowPathTrack;

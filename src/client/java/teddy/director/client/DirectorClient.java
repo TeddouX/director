@@ -30,6 +30,7 @@ import teddy.director.client.data.track.AbstractTarget;
 import teddy.director.client.data.track.TargetRegistry;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.rendering.DummyEntityRenderer;
+import teddy.director.client.playback.event.OneTimePlaybackPausedListeners;
 import teddy.director.client.recording.SceneRecorder;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.rendering.RenderState;
@@ -94,6 +95,7 @@ public class DirectorClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		ClientEntities.registerAll();
 		DirectorKeybinds.registerKeyMappings();
+		OneTimePlaybackPausedListeners.init();
 
 		registerEntityRenderers();
 		registerEventCallbacks();

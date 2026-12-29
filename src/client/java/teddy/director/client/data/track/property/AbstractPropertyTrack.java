@@ -7,7 +7,6 @@ import imgui.ImGui;
 import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
-import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 import teddy.director.client.data.Easing;
 import teddy.director.client.data.SceneData;
@@ -392,7 +391,6 @@ public abstract class AbstractPropertyTrack<T> {
         public float easingParam2;
 
         public T value;
-        public Identifier va;
 
         @SuppressWarnings("unused") // It is used by GSON
         public Keyframe() {}

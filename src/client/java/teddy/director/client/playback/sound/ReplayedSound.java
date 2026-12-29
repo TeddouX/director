@@ -12,7 +12,7 @@ import net.minecraft.util.valueproviders.ConstantFloat;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
 import teddy.director.client.DirectorClient;
-import teddy.director.client.data.SoundData;
+import teddy.director.client.data.sound.SoundData;
 
 public class ReplayedSound extends AbstractSoundInstance implements TickableSoundInstance {
     private final Identifier file;

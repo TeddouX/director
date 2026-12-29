@@ -25,12 +25,12 @@ public class SoundLookup {
         return LOOKUP.get(soundEvent);
     }
 
-    public static @Nullable Sound getSound(Identifier soundEvent, Identifier path) {
+    public static @Nullable Sound getSound(Identifier soundEvent, Identifier soundLocation) {
         List<Sound> sounds = getAllSounds(soundEvent);
         if (sounds == null) return null;
 
         for (Sound sound : sounds)
-            if (sound.getPath() == path)
+            if (sound.getLocation().equals(soundLocation))
                 return sound;
         return null;
     }
