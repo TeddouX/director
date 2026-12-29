@@ -76,7 +76,7 @@ public abstract class AbstractPropertyTrack<T> {
                     out.writeFloat(kf.easingParam2);
                 }
 
-                saveKeyframe(kf, out);
+                saveValue(kf.value, out);
             }
         }
 
@@ -132,7 +132,7 @@ public abstract class AbstractPropertyTrack<T> {
         return this;
     }
 
-    protected abstract void saveKeyframe(Keyframe kf, DataOutputStream out) throws IOException;
+    protected abstract void saveValue(T value, DataOutputStream out) throws IOException;
 
     protected abstract T loadValue(DataInputStream in, int inVersion) throws IOException;
 

@@ -24,8 +24,7 @@ public class FollowPathTrack extends AbstractPropertyTrack<FollowPathTrack.Value
     }
 
     @Override
-    protected void saveKeyframe(Keyframe kf, DataOutputStream out) throws IOException {
-        Value v = kf.value;
+    protected void saveValue(Value v, DataOutputStream out) throws IOException {
         boolean hasPath = v.pathUUID != null;
 
         out.writeBoolean(hasPath);

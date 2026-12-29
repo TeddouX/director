@@ -1,4 +1,4 @@
-package teddy.director.client.rendering.controller.sound;
+package teddy.director.client.playback.sound;
 
 import net.minecraft.client.resources.sounds.AbstractSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;

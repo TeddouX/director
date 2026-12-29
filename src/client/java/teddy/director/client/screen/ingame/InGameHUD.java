@@ -11,7 +11,7 @@ import net.minecraft.client.Minecraft;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.MovieData;
 import teddy.director.client.rendering.RenderCamera;
-import teddy.director.client.rendering.controller.ScenePlaybackController;
+import teddy.director.client.playback.ScenePlaybackController;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.ImGuiColors;
 import teddy.director.client.utils.imgui.ImGuiRendering;
