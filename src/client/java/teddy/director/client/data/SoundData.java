@@ -32,8 +32,12 @@ public class SoundData {
         this.preload = preload;
     }
 
+    public Frame getFirstFrame() {
+        return frames.getFirst();
+    }
+
     public int getFirstFrameTick() {
-        return frames.getFirst().tick;
+        return getFirstFrame().tick;
     }
 
     public record Frame(int tick, double x, double y, double z, float pitch, float volume) {}

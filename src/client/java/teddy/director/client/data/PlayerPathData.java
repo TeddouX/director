@@ -68,8 +68,8 @@ public class PlayerPathData {
         byte[] compressedTickBytes = Compression.compress(ticksToBytes(ticks));
         saveData.positionsB64 = Base64.getEncoder().encodeToString(compressedTickBytes);
 
-        if (blockChangesData != null)
-            saveData.blockChangesDataB64 = blockChangesData.save();
+        if (blockChangesData != null) saveData.blockChangesDataB64 = blockChangesData.save();
+        if (soundRecordingData != null) saveData.soundsDataB64 = soundRecordingData.save();
 
         Files.writeString(getSaveFilePath(sceneFolderPath, uuid), gson.toJson(saveData));
     }
@@ -88,8 +88,11 @@ public class PlayerPathData {
             ByteBuffer decompressed = ByteBuffer.wrap(Compression.decompress(compressed));
             data.ticks = ticksFromBytes(decompressed, saveData.numPositions, saveData.version);
 
-            if (saveData.blockChangesDataB64 != null)
+            if (saveData.blockChangesDataB64 != null && !saveData.blockChangesDataB64.isEmpty())
                 data.blockChangesData = BlockChangesData.load(saveData.blockChangesDataB64);
+
+            if (saveData.soundsDataB64 != null && !saveData.soundsDataB64.isEmpty())
+                data.soundRecordingData = SoundRecordingData.load(saveData.soundsDataB64);
         }
 
         return data;
@@ -182,5 +185,6 @@ public class PlayerPathData {
         int numPositions;
         String positionsB64;
         String blockChangesDataB64;
+        String soundsDataB64;
     }
 }

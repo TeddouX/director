@@ -9,6 +9,7 @@ import org.jetbrains.annotations.Nullable;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.BlockChangesData;
 import teddy.director.client.data.PlayerPathData;
+import teddy.director.client.data.SoundRecordingData;
 import teddy.director.client.data.TimelineData;
 import teddy.director.client.data.track.property.AbstractPropertyTrack;
 import teddy.director.client.data.track.property.FollowPathTrack;
@@ -28,6 +29,7 @@ public class DummyTarget extends AbstractTarget {
     public @Nullable UUID controlledDummy = null;
     private int lastAppliedBlockChangeTick = -1;
     private Vec3 offsetPos = Vec3.ZERO;
+    private int lastSoundTick = -1;
 
     public DummyTarget(TimelineData parentTimeline) {
         super(parentTimeline);
@@ -181,8 +183,13 @@ public class DummyTarget extends AbstractTarget {
             }
         }
 
-        if (pathData.soundRecordingData != null)
-            DirectorClient.getSoundPlaybackController().tickTo(relativeTick, pathData.soundRecordingData);
+        if (kf.value.playbackSounds && tick != lastSoundTick) {
+            SoundRecordingData data = pathData.soundRecordingData;
+            if (data != null)
+                DirectorClient.getSoundPlaybackController().tickTo(relativeTick, pathData.soundRecordingData);
+
+            lastSoundTick = tick;
+        }
     }
 
     private void updatePosition(long ms, Vec3PropertyTrack track, boolean isOffset) {

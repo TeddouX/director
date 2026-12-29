@@ -71,7 +71,7 @@ public class SoundPlaybackController implements SoundEventListener {
                 sound.getSource() == SoundSource.MUSIC)
             return;
 
-        recorded.soundData.add(new SoundData(
+        recorded.allSoundData.add(new SoundData(
                 sound.getIdentifier().toString(),
                 sound.getSound().getPath().toString().replace("sounds/", "").replace(".ogg", ""),
                 sound.getDelay(),
@@ -82,10 +82,10 @@ public class SoundPlaybackController implements SoundEventListener {
         ));
 
         if (sound instanceof TickableSoundInstance) {
-            liveSounds.put(sound, recorded.soundData.getLast());
+            liveSounds.put(sound, recorded.allSoundData.getLast());
         }
         else {
-            recorded.soundData.getLast().frames.add(new SoundData.Frame(
+            recorded.allSoundData.getLast().frames.add(new SoundData.Frame(
                     getCurrentRecordingTick(),
                     sound.getX(), sound.getY(), sound.getZ(),
                     sound.getPitch(), sound.getVolume()
@@ -115,17 +115,16 @@ public class SoundPlaybackController implements SoundEventListener {
 
     public void tickTo(int tick, SoundRecordingData data) {
         int idx = -1;
-        for (int i = 0; i < data.soundData.size(); i++) {
+        for (int i = 0; i < data.allSoundData.size(); i++) {
             if (data.getDataAt(i).getFirstFrameTick() == tick) {
                 idx = i;
                 break;
             }
         }
 
-        if (idx <= 0)
-            return;
+        if (idx < 0) return;
 
-        SoundData soundData = data.soundData.get(idx);
-        soundManager.play(new ReplayedSound(soundData, server.getTickCount(), server::getTickCount));
+        SoundData soundData = data.allSoundData.get(idx);
+        soundManager.play(new ReplayedSound(soundData));
     }
 }

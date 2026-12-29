@@ -92,6 +92,8 @@ public class InGameHUD {
 
         ImGui.checkbox("Save block changes ?", shouldSaveBSChanges);
 
+        ImGui.separator();
+
         ImGui.checkbox("Run playback ?", runPlayback);
         if (runPlayback.get()) {
             ImGui.indent();
@@ -101,12 +103,16 @@ public class InGameHUD {
             ImGui.unindent();
         }
 
+        ImGui.separator();
+
         ImGui.checkbox("Record sound ?", recordSound);
         if (recordSound.get()) {
             ImGui.indent();
             ImGui.dragFloat("Record radius (blocks)", soundRecordRadius, 0.01f, 1, 100);
             ImGui.unindent();
         }
+
+        ImGui.separator();
 
         ImGui.dragInt("Countdown duration (seconds)", playerPathCountdownLengthSec, 0.01f, 0, 10);
 

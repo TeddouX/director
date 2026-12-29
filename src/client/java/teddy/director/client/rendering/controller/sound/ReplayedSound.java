@@ -11,24 +11,27 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.valueproviders.ConstantFloat;
 import org.jspecify.annotations.NonNull;
 import org.jspecify.annotations.Nullable;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.data.SoundData;
-
-import java.util.function.IntSupplier;
 
 public class ReplayedSound extends AbstractSoundInstance implements TickableSoundInstance {
     private final Identifier file;
     private final SoundData soundData;
     private boolean stopped = false;
-    private final int startTick;
-    private final IntSupplier currTick;
 
-    public ReplayedSound(SoundData data, int startTick, IntSupplier tickGetter) {
+    public ReplayedSound(SoundData data) {
         super(Identifier.parse(data.soundPath), SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
 
         this.file = getIdentifier();
         this.soundData = data;
-        this.startTick = startTick;
-        this.currTick = tickGetter;
+
+        SoundData.Frame firstFrame = data.getFirstFrame();
+        x = firstFrame.x();
+        y = firstFrame.y();
+        z = firstFrame.z();
+
+        volume = firstFrame.volume();
+        pitch = firstFrame.pitch();
     }
 
     // Called so we can initialize the sound before it gets played
@@ -55,7 +58,7 @@ public class ReplayedSound extends AbstractSoundInstance implements TickableSoun
 
     @Override
     public void tick() {
-        long now = currTick.getAsInt() - startTick;
+        long now = DirectorClient.getScenePlaybackController().getCurrMs();
 
         SoundData.Frame current = null;
         for (SoundData.Frame f : soundData.frames) {
@@ -73,7 +76,7 @@ public class ReplayedSound extends AbstractSoundInstance implements TickableSoun
         }
 
         if (now > soundData.frames.getLast().tick())
-            stopped = true;
+            stopped = false;
     }
 
     @Override

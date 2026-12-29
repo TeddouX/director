@@ -162,6 +162,10 @@ public class ScenePlaybackController {
         return currMs;
     }
 
+    public long getCurrTick() {
+        return getCurrMs() * 1000 / 20;
+    }
+
     public long getLastMs() {
         return lastMs;
     }
