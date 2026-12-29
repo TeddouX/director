@@ -22,7 +22,8 @@
     "MinecraftMixin",
     "ModelFeatureRendererMixin",
     "MouseHandlerMixin",
-    "SectionOcclusionGraphMixin"
+    "SectionOcclusionGraphMixin",
+    "SoundManager$PreparationsMixin"
   ],
   "injectors": {
     "defaultRequire": 1

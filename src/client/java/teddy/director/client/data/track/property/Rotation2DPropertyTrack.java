@@ -40,7 +40,7 @@ public class Rotation2DPropertyTrack extends AbstractPropertyTrack<Rotation2D> {
     }
 
     @Override
-    protected boolean drawKeyframeEditData(Keyframe kf) {
+    protected boolean drawKeyframeValueEdit(Keyframe kf) {
         float sign = negateY ? -1f : 1f;
         float[] pYaw = new float[]{ kf.value.getYawDeg() };
         float[] pPitch = new float[]{ sign * kf.value.getPitchDeg() };

@@ -8,7 +8,7 @@ import teddy.director.client.data.track.property.TrackType;
 import java.util.List;
 
 public class SoundTarget extends AbstractTarget {
-    public static final String ID = "";
+    public static final String ID = "sound";
 
     private int lastPlaySoundTick = -1;
 

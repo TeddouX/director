@@ -7,6 +7,7 @@ import imgui.ImGui;
 import imgui.flag.ImGuiCol;
 import imgui.flag.ImGuiWindowFlags;
 import imgui.type.ImBoolean;
+import net.minecraft.resources.Identifier;
 import org.jspecify.annotations.Nullable;
 import teddy.director.client.data.Easing;
 import teddy.director.client.data.SceneData;
@@ -291,7 +292,7 @@ public abstract class AbstractPropertyTrack<T> {
         String name = getType().getName();
         ImGui.separatorText("Edit %s".formatted(name));
 
-        dirty |= drawKeyframeEditData(kf);
+        dirty |= drawKeyframeValueEdit(kf);
 
         if (additionalDrawFunc != null) {
             ImGui.separator();
@@ -356,7 +357,7 @@ public abstract class AbstractPropertyTrack<T> {
         return keyframesHaveDuration() ? lastKf.ms + getKeyframeDurationMs(lastKf) : lastKf.ms;
     }
 
-    protected abstract boolean drawKeyframeEditData(Keyframe kf);
+    protected abstract boolean drawKeyframeValueEdit(Keyframe kf);
 
     public void callUpdateFunction(long ms) {
         if (updateFunc == null) return;
@@ -391,6 +392,7 @@ public abstract class AbstractPropertyTrack<T> {
         public float easingParam2;
 
         public T value;
+        public Identifier va;
 
         @SuppressWarnings("unused") // It is used by GSON
         public Keyframe() {}

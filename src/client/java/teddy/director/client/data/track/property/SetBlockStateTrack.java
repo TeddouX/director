@@ -46,7 +46,7 @@ public class SetBlockStateTrack extends AbstractPropertyTrack<SetBlockStateTrack
     }
 
     @Override
-    protected boolean drawKeyframeEditData(Keyframe kf) {
+    protected boolean drawKeyframeValueEdit(Keyframe kf) {
         BlockPos blockPos = kf.value.blockPos;
         BlockState bs = kf.value.blockState;
 

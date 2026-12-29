@@ -49,7 +49,7 @@ public class Vec3PropertyTrack extends AbstractPropertyTrack<Vec3> {
     }
 
     @Override
-    protected boolean drawKeyframeEditData(Keyframe kf) {
+    protected boolean drawKeyframeValueEdit(Keyframe kf) {
         Vec3 v = kf.value.scale(convertToRadians ? Mth.RAD_TO_DEG : 1);
         float[] value = new float[]{ (float)v.x(), (float)v.y(), (float)v.z() };
 

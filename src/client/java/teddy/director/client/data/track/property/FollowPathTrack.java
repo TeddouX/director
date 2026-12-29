@@ -55,7 +55,7 @@ public class FollowPathTrack extends AbstractPropertyTrack<FollowPathTrack.Value
     }
 
     @Override
-    protected boolean drawKeyframeEditData(Keyframe kf) {
+    protected boolean drawKeyframeValueEdit(Keyframe kf) {
         List<PlayerPathData> paths = DirectorClient.currentScene.getOrderedPaths();
         ImGui.bulletText("Select Track");
 
