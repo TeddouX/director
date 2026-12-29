@@ -6,6 +6,7 @@ import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
+import org.jspecify.annotations.Nullable;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.track.AbstractTarget;
 import teddy.director.client.playback.sound.BasicSound;
@@ -36,14 +37,36 @@ public class PlaySoundTrack extends AbstractPropertyTrack<PlaySoundTrack.Value> 
     @Override
     protected void saveValue(Value v, DataOutputStream out) throws IOException {
         out.writeUTF(v.soundEvent.toShortString());
-        out.writeUTF(v.soundLocation.toShortString());
+
+        boolean hasLocation = v.soundLocation != null;
+        out.writeBoolean(hasLocation);
+        if (hasLocation)
+            out.writeUTF(v.soundLocation.toShortString());
+
+        out.writeFloat((float) v.pos.x);
+        out.writeFloat((float) v.pos.y);
+        out.writeFloat((float) v.pos.z);
+
+        out.writeFloat(v.pitch);
+        out.writeFloat(v.volume);
     }
 
     @Override
     protected Value loadValue(DataInputStream in, int inVersion) throws IOException {
         String soundEvent = in.readUTF();
-        String soundLocation = in.readUTF();
-        return new Value(soundEvent, soundLocation);
+
+        String soundLocation = null;
+        boolean hasLocation = in.readBoolean();
+        if (hasLocation)
+            soundLocation = in.readUTF();
+
+        Vec3 pos = new Vec3(in.readFloat(), in.readFloat(), in.readFloat());
+        float pitch = in.readFloat();
+        float volume = in.readFloat();
+
+        Value v = new Value(soundEvent, soundLocation, pos, pitch, volume);
+        v.tryCacheSound();
+        return v;
     }
 
     @Override
@@ -76,8 +99,14 @@ public class PlaySoundTrack extends AbstractPropertyTrack<PlaySoundTrack.Value> 
         List<Identifier> soundEvents = SoundLookup.getAllSounds();
         int soundEventIdx = soundEventCombo.draw(soundEvents.size(), i -> soundEvents.get(i).toString());
         if (soundEventIdx >= 0) {
-            kf.value.soundEvent = soundEvents.get(soundEventIdx);
-            dirty = true;
+            Identifier selected = soundEvents.get(soundEventIdx);
+            if (selected != kf.value.soundEvent) {
+                kf.value.soundEvent = selected;
+                kf.value.soundLocation = null;
+                kf.value.cachedSound = null;
+
+                dirty = true;
+            }
         }
 
         if (kf.value.soundEvent != null) {
@@ -141,8 +170,8 @@ public class PlaySoundTrack extends AbstractPropertyTrack<PlaySoundTrack.Value> 
                     soundManager.stop(soundPlaying);
 
                 soundPlaying = kf.value.soundLocation == null
-                        ? new BasicSound(kf.value.cachedSound, kf.value.pos, kf.value.pitch, kf.value.volume)
-                        : new EventSound(kf.value.soundEvent, kf.value.pos, kf.value.pitch, kf.value.volume);
+                        ? new EventSound(kf.value.soundEvent, kf.value.pos, kf.value.pitch, kf.value.volume)
+                        : new BasicSound(kf.value.cachedSound, kf.value.pos, kf.value.pitch, kf.value.volume);
 
                 soundManager.play(soundPlaying);
             }
@@ -151,6 +180,14 @@ public class PlaySoundTrack extends AbstractPropertyTrack<PlaySoundTrack.Value> 
                 soundManager.stop(soundPlaying);
                 soundPlaying = null;
             }
+        }
+
+        if (soundPlaying != null) {
+            ImGui.textDisabled("Playing sound: %s (pitch: %.3f, volume %.3f, pos:(%.3f;%.3f;%.3f))".formatted(
+                    soundPlaying.getSound().getLocation(),
+                    soundPlaying.getPitch(), soundPlaying.getVolume(),
+                    soundPlaying.getX(), soundPlaying.getY(), soundPlaying.getZ()
+            ));
         }
 
         if (soundPlaying != null && !soundManager.isActive(soundPlaying))
@@ -172,9 +209,26 @@ public class PlaySoundTrack extends AbstractPropertyTrack<PlaySoundTrack.Value> 
 
         public Value() {}
 
-        public Value(String soundEvent, String soundPath) {
+        public Value(String soundEvent, @Nullable String soundLocation, Vec3 pos, float pitch, float volume) {
             this.soundEvent = Identifier.parse(soundEvent);
-            this.soundLocation = Identifier.parse(soundPath);
+
+            if (soundLocation != null)
+                this.soundLocation = Identifier.parse(soundLocation);
+
+            this.pos = pos;
+            this.pitch = pitch;
+            this.volume = volume;
+        }
+
+        public void tryCacheSound() {
+            if (soundLocation == null) return;
+
+            List<Sound> sounds = SoundLookup.getAllSounds(soundEvent);
+            if (sounds == null) return;
+
+            for (Sound sound : sounds)
+                if (sound.getLocation().equals(soundLocation))
+                    cachedSound = sound;
         }
     }
 }
