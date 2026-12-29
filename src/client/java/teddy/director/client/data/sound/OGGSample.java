@@ -7,6 +7,7 @@ import org.lwjgl.stb.STBVorbis;
 import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import org.lwjgl.system.libc.LibCStdlib;
+import teddy.director.client.memory.TrackedAllocations;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -43,7 +44,7 @@ public class OGGSample {
 
     public void deleteBuffer() {
         if (alBuffer == 0) return;
-        AL10.alDeleteBuffers(alBuffer);
+        TrackedAllocations.deleteAlBuffer(alBuffer);
         alBuffer = 0;
     }
 
@@ -64,6 +65,7 @@ public class OGGSample {
 
                 int buffer = AL10.alGenBuffers();
                 AL10.alBufferData(buffer, channels == 1 ? AL10.AL_FORMAT_MONO16 : AL10.AL_FORMAT_STEREO16, pPcm, hz);
+                TrackedAllocations.addAlBuffer(buffer);
 
                 return new OGGSample(buffer, (float) frames / hz);
             } finally {

@@ -11,6 +11,7 @@ import teddy.director.client.data.track.property.AbstractPropertyTrack;
 import teddy.director.client.data.track.property.PlayMusicTrack;
 import teddy.director.client.data.track.property.PlaySoundTrack;
 import teddy.director.client.data.track.property.TrackType;
+import teddy.director.client.memory.TrackedAllocations;
 import teddy.director.client.playback.event.OneTimePlaybackPausedListeners;
 import teddy.director.client.playback.sound.BasicSound;
 import teddy.director.client.playback.sound.EventSound;
@@ -21,7 +22,6 @@ import java.util.List;
 
 public class SoundTarget extends AbstractTarget {
     public static final String ID = "sound";
-    private static final long BLIP_NANOS = 60_000_000; // 60 ms
 
     private int lastPlaySoundTick = -1;
     private int lastAppliedPlaySoundTick = -1;
@@ -107,10 +107,13 @@ public class SoundTarget extends AbstractTarget {
 
         if (alSource == 0) {
             alSource = AL10.alGenSources();
+
             AL10.alSourcei(alSource, AL10.AL_SOURCE_RELATIVE, AL10.AL_TRUE);
             AL10.alSourcef(alSource, AL10.AL_ROLLOFF_FACTOR, 0);
             AL10.alSourcef(alSource, AL10.AL_PITCH, pitch);
             AL10.alSourcef(alSource, AL10.AL_GAIN, kf.value.gain);
+            TrackedAllocations.addAlSource(alSource);
+
             currentAlBuffer = 0;
         }
 
@@ -146,7 +149,7 @@ public class SoundTarget extends AbstractTarget {
         if (alSource == 0) return;
 
         AL10.alSourceStop(alSource);
-        AL10.alDeleteSources(alSource);
+        TrackedAllocations.deleteAlSource(alSource);
 
         alSource = 0;
         currentAlBuffer = 0;
