@@ -36,6 +36,7 @@ import teddy.director.client.rendering.RenderState;
 import teddy.director.client.rendering.controller.BlockStatePlaybackController;
 import teddy.director.client.rendering.controller.MovieSkinsController;
 import teddy.director.client.rendering.controller.ScenePlaybackController;
+import teddy.director.client.rendering.controller.sound.SoundPlaybackController;
 import teddy.director.client.screen.DirectorScreen;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.screen.ingame.InGameHUD;
@@ -83,6 +84,7 @@ public class DirectorClient implements ClientModInitializer {
 	private static final MovieSkinsController skinsController = new MovieSkinsController();
 	private static final BlockStatePlaybackController bsPlaybackController = new BlockStatePlaybackController();
 	private static final ScenePlaybackController scenePlaybackController = new ScenePlaybackController();
+	private static final SoundPlaybackController soundPlaybackController = new SoundPlaybackController();
 
 	public static MovieData currentMovie = null;
 	public static volatile SceneData currentScene = null;
@@ -171,6 +173,8 @@ public class DirectorClient implements ClientModInitializer {
 			if (isRecordingPlayerPath)
 				currPlayerPathRecording.savePlayerTransform(mc);
 		});
+
+		ClientLifecycleEvents.CLIENT_STARTED.register(client -> client.getSoundManager().addListener(soundPlaybackController));
 	}
 
 	private void registerImGuiEvents() {

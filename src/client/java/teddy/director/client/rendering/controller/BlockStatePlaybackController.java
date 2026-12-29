@@ -20,13 +20,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 public class BlockStatePlaybackController {
+    private static final int FAKE_ID_BASE = 0x40000000;
+
     private Minecraft mc;
     private MinecraftServer server;
     private boolean recording = false;
     private BlockChangesData data = null;
     private int startTick = -1;
-
-    private final int FAKE_ID_BASE = 0x40000000;
 
     public void init() {
         mc = Minecraft.getInstance();
