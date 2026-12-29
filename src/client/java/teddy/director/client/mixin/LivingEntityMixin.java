@@ -12,6 +12,7 @@ import teddy.director.client.entity.DirectorLivingEntity;
 
 @Mixin(LivingEntity.class)
 public abstract class LivingEntityMixin implements DirectorLivingEntity {
+    @Unique private int director$ticksSinceSwing = 0;
     @Unique private boolean director$swungThisTick = false;
 
     @Override
@@ -21,7 +22,9 @@ public abstract class LivingEntityMixin implements DirectorLivingEntity {
 
     @Inject(method = "tick", at = @At("HEAD"))
     private void director$updateSwungThisTick(CallbackInfo ci) {
-        director$swungThisTick = false;
+        if (director$swungThisTick && director$ticksSinceSwing++ == 1) {
+            director$swungThisTick = false;
+        }
     }
 
     @Inject(
@@ -34,5 +37,6 @@ public abstract class LivingEntityMixin implements DirectorLivingEntity {
     )
     private void director$setSwungThisTick(InteractionHand hand, boolean sendToSwingingEntity, CallbackInfo ci) {
         director$swungThisTick = true;
+        director$ticksSinceSwing = 0;
     }
 }

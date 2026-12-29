@@ -60,7 +60,7 @@ public class DummyEntity extends Entity {
     }
 
     public void swing() {
-        if (!swinging || swingTime >= currentSwingDuration || swingTime < 0) {
+        if (!swinging || swingTime >= currentSwingDuration/2 || swingTime < 0) {
             swingTime = -1;
             swinging = true;
         }
