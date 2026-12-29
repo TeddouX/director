@@ -6,6 +6,7 @@ import net.minecraft.client.resources.sounds.Sound;
 import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Matrix4f;
 import org.jspecify.annotations.Nullable;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.track.AbstractTarget;
@@ -14,6 +15,7 @@ import teddy.director.client.playback.sound.EventSound;
 import teddy.director.client.playback.sound.SoundLookup;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.utils.imgui.FilteredCombo;
+import teddy.director.client.utils.imgui.ImGuiRendering;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -193,7 +195,23 @@ public class PlaySoundTrack extends AbstractPropertyTrack<PlaySoundTrack.Value> 
         if (soundPlaying != null && !soundManager.isActive(soundPlaying))
             soundPlaying = null;
 
+        dirty |= drawTransformGizmo(kf);
+
         return dirty;
+    }
+
+    private boolean drawTransformGizmo(Keyframe kf) {
+        if (!Freecam.isInFront(kf.value.pos)) return false;
+
+        Matrix4f newModel = ImGuiRendering.drawTGizmo(
+                Freecam.viewMat.get(new float[16]),
+                Freecam.projMat.get(new float[16]),
+                Freecam.getModelMat(kf.value.pos)
+        );
+
+        if (newModel == null) return false;
+        kf.value.pos = ImGuiRendering.getTranslation(newModel, Freecam.pos);
+        return true;
     }
 
     public static final class Value {
