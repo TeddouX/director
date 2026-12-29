@@ -30,6 +30,8 @@ public class InGameHUD {
     private final ImBoolean shouldSaveBSChanges = new ImBoolean(true);
     private final ImBoolean runPlayback = new ImBoolean(false);
     private final ImLong startPlaybackAt = new ImLong(0);
+    private final ImBoolean recordSound = new ImBoolean(false);
+    private final float[] soundRecordRadius = new float[]{ 10 };
     private final int[] playerPathCountdownLengthSec = new int[]{ DirectorClient.getPlayerPathCountdownSec() };
 
     private long totalMovieLength = 0;
@@ -96,6 +98,13 @@ public class InGameHUD {
             ImGui.inputScalar("Start playback at", startPlaybackAt);
             if (ImGui.button("Copy playhead position"))
                 startPlaybackAt.set(TimelineWindow.playhead.getMs());
+            ImGui.unindent();
+        }
+
+        ImGui.checkbox("Record sound ?", recordSound);
+        if (recordSound.get()) {
+            ImGui.indent();
+            ImGui.dragFloat("Record radius (blocks)", soundRecordRadius, 0.01f, 1, 100);
             ImGui.unindent();
         }
 
@@ -201,11 +210,11 @@ public class InGameHUD {
         totalMovieLength = 0;
     }
 
-    public boolean getShouldSaveBSChanges() {
+    public boolean shouldSaveBSChanges() {
         return shouldSaveBSChanges.get();
     }
 
-    public boolean getRunPlayback() {
+    public boolean shouldRunPlayback() {
         return runPlayback.get();
     }
 
@@ -215,6 +224,14 @@ public class InGameHUD {
 
     public int getPlayerPathCountdownLengthSec() {
         return playerPathCountdownLengthSec[0];
+    }
+
+    public boolean shouldRecordSound() {
+        return recordSound.get();
+    }
+
+    public float getSoundRecordRadius() {
+        return soundRecordRadius[0];
     }
 
     public enum Mode {

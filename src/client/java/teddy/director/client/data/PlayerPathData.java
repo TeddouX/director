@@ -23,6 +23,7 @@ public class PlayerPathData {
     private static final String SAVE_FOLDER_NAME = "baked_player_paths";
 
     public @Nullable BlockChangesData blockChangesData = null;
+    public @Nullable SoundRecordingData soundRecordingData = null;
     public List<Tick> ticks = new ArrayList<>();
     public String name = "Unnamed";
     public UUID uuid = UUID.randomUUID();

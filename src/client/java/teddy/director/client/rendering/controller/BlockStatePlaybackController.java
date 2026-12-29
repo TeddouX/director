@@ -1,12 +1,11 @@
 package teddy.director.client.rendering.controller;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.block.Block;
@@ -22,17 +21,16 @@ import java.util.Map;
 public class BlockStatePlaybackController {
     private static final int FAKE_ID_BASE = 0x40000000;
 
-    private Minecraft mc;
-    private MinecraftServer server;
+    private final Minecraft mc;
+    private final IntegratedServer server;
+
     private boolean recording = false;
     private BlockChangesData data = null;
     private int startTick = -1;
 
-    public void init() {
-        mc = Minecraft.getInstance();
-
-        ClientPlayConnectionEvents.JOIN.register((_, _, client) -> server = client.getSingleplayerServer());
-        ClientPlayConnectionEvents.DISCONNECT.register((_, _) -> server = null);
+    public BlockStatePlaybackController(Minecraft mc, IntegratedServer server) {
+        this.mc = mc;
+        this.server = server;
     }
 
     public void onBlockStateChange(

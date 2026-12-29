@@ -82,9 +82,9 @@ public class DirectorClient implements ClientModInitializer {
 	private static boolean countingDownPlayerPathRecording = false;
 
 	private static final MovieSkinsController skinsController = new MovieSkinsController();
-	private static final BlockStatePlaybackController bsPlaybackController = new BlockStatePlaybackController();
+	private static BlockStatePlaybackController bsPlaybackController = null;
 	private static final ScenePlaybackController scenePlaybackController = new ScenePlaybackController();
-	private static final SoundPlaybackController soundPlaybackController = new SoundPlaybackController();
+	private static SoundPlaybackController soundPlaybackController = null;
 
 	public static MovieData currentMovie = null;
 	public static volatile SceneData currentScene = null;
@@ -103,7 +103,6 @@ public class DirectorClient implements ClientModInitializer {
 
 		minecraft = Minecraft.getInstance();
 
-		bsPlaybackController.init();
 		Scheduler.init();
 	}
 
@@ -141,6 +140,11 @@ public class DirectorClient implements ClientModInitializer {
 			if (isSinglePlayer) {
 				renderState.renderCamera = new RenderCamera();
 				integratedServer = client.getSingleplayerServer();
+
+				bsPlaybackController = new BlockStatePlaybackController(client, integratedServer);
+				soundPlaybackController = new SoundPlaybackController(integratedServer);
+
+				client.getSoundManager().addListener(soundPlaybackController);
 			}
 		});
 
@@ -172,9 +176,10 @@ public class DirectorClient implements ClientModInitializer {
 
 			if (isRecordingPlayerPath)
 				currPlayerPathRecording.savePlayerTransform(mc);
-		});
 
-		ClientLifecycleEvents.CLIENT_STARTED.register(client -> client.getSoundManager().addListener(soundPlaybackController));
+			if (soundPlaybackController != null)
+				soundPlaybackController.tick(mc);
+		});
 	}
 
 	private void registerImGuiEvents() {
@@ -538,10 +543,12 @@ public class DirectorClient implements ClientModInitializer {
 
 		if (!currPlayerPathRecording.isEmpty()) {
 			BlockChangesData bsData = bsPlaybackController.stopRecording();
-			if (bsData != null) {
-				currPlayerPathRecording.blockChangesData = bsData;
+			currPlayerPathRecording.blockChangesData = bsData;
+
+			if (bsData != null)
 				integratedServer.execute(() -> bsPlaybackController.undoAllChanges(bsData));
-			}
+
+			currPlayerPathRecording.soundRecordingData = soundPlaybackController.stopRecording();
 
 			currentScene.addPlayerPath(currPlayerPathRecording);
 		}
@@ -556,7 +563,7 @@ public class DirectorClient implements ClientModInitializer {
 		if (countingDownPlayerPathRecording) return;
 
 		if (!isRecordingPlayerPath) {
-			if (inGameHUD.getRunPlayback())
+			if (inGameHUD.shouldRunPlayback())
 				renderState.shouldRenderScene = true;
 
 			playerPathCountdownSec = inGameHUD.getPlayerPathCountdownLengthSec();
@@ -571,11 +578,14 @@ public class DirectorClient implements ClientModInitializer {
 				isRecordingPlayerPath = true;
 				inGameHUD.playerPathRecordingStarted();
 
-				if (inGameHUD.getRunPlayback())
+				if (inGameHUD.shouldRunPlayback())
 					scenePlaybackController.startPlayback(inGameHUD.getStartPlaybackAt());
 
-				if (inGameHUD.getShouldSaveBSChanges())
+				if (inGameHUD.shouldSaveBSChanges())
 					bsPlaybackController.startRecording();
+
+				if (inGameHUD.shouldRecordSound())
+					soundPlaybackController.startRecording(() -> minecraft.player.position(), inGameHUD.getSoundRecordRadius());
 			});
 		}
 		else {
@@ -609,6 +619,10 @@ public class DirectorClient implements ClientModInitializer {
 
 	public static ScenePlaybackController getScenePlaybackController() {
 		return scenePlaybackController;
+	}
+
+	public static SoundPlaybackController getSoundPlaybackController() {
+		return soundPlaybackController;
 	}
 
 	public static boolean isActive() {
