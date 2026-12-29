@@ -142,7 +142,7 @@ public class DirectorClient implements ClientModInitializer {
 				integratedServer = client.getSingleplayerServer();
 
 				bsPlaybackController = new BlockStatePlaybackController(client, integratedServer);
-				soundPlaybackController = new SoundPlaybackController(integratedServer);
+				soundPlaybackController = new SoundPlaybackController(client.getSoundManager(), integratedServer);
 
 				client.getSoundManager().addListener(soundPlaybackController);
 			}
@@ -178,7 +178,7 @@ public class DirectorClient implements ClientModInitializer {
 				currPlayerPathRecording.savePlayerTransform(mc);
 
 			if (soundPlaybackController != null)
-				soundPlaybackController.tick(mc);
+				soundPlaybackController.tick();
 		});
 	}
 

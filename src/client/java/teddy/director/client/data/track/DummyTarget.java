@@ -180,6 +180,9 @@ public class DummyTarget extends AbstractTarget {
                     lastAppliedBlockChangeTick = relativeTick;
             }
         }
+
+        if (pathData.soundRecordingData != null)
+            DirectorClient.getSoundPlaybackController().tickTo(relativeTick, pathData.soundRecordingData);
     }
 
     private void updatePosition(long ms, Vec3PropertyTrack track, boolean isOffset) {

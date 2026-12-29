@@ -1,11 +1,11 @@
 package teddy.director.client.rendering.controller.sound;
 
-import net.minecraft.client.Minecraft;
 import net.minecraft.client.resources.sounds.AbstractSoundInstance;
 import net.minecraft.client.resources.sounds.SoundInstance;
 import net.minecraft.client.resources.sounds.TickableSoundInstance;
 import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.client.sounds.SoundEventListener;
+import net.minecraft.client.sounds.SoundManager;
 import net.minecraft.client.sounds.WeighedSoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.phys.Vec3;
@@ -20,6 +20,7 @@ import java.util.Map;
 import java.util.function.Supplier;
 
 public class SoundPlaybackController implements SoundEventListener {
+    private final SoundManager soundManager;
     private final IntegratedServer server;
     private boolean recording = false;
     private Supplier<Vec3> centerGetter = null;
@@ -29,16 +30,17 @@ public class SoundPlaybackController implements SoundEventListener {
 
     private final Map<SoundInstance, SoundData> liveSounds = new HashMap<>();
 
-    public SoundPlaybackController(IntegratedServer server) {
+    public SoundPlaybackController(SoundManager soundManager, IntegratedServer server) {
+        this.soundManager = soundManager;
         this.server = server;
     }
 
-    public void tick(Minecraft mc) {
-        if (!recording || mc.level == null) return;
+    public void tick() {
+        if (!recording) return;
 
         liveSounds.entrySet().removeIf(e -> {
             SoundInstance s = e.getKey();
-            if (!mc.getSoundManager().isActive(s))
+            if (!soundManager.isActive(s))
                 return true;
 
             e.getValue().frames.add(new SoundData.Frame(
@@ -53,15 +55,7 @@ public class SoundPlaybackController implements SoundEventListener {
 
     @Override
     public void onPlaySound(@NonNull SoundInstance rawSound, @NonNull WeighedSoundEvents soundEvent, float range) {
-        if (!recording || recorded == null) return;
         if (!(rawSound instanceof AbstractSoundInstance sound)) return;
-
-        if (centerGetter.get().distanceToSqr(sound.getX(), sound.getY(), sound.getZ()) > radius * radius) return;
-
-        if (sound.getSource() == SoundSource.UI ||
-                sound.getSource() == SoundSource.VOICE ||
-                sound.getSource() == SoundSource.MUSIC)
-            return;
 
         Director.LOGGER.info("Sound played: {} (path: {} pos: ({};{};{}) pitch: {} volume: {})",
                 sound.getIdentifier(),
@@ -69,6 +63,13 @@ public class SoundPlaybackController implements SoundEventListener {
                 sound.getX(), sound.getY(), sound.getZ(),
                 sound.getPitch(), sound.getVolume()
         );
+
+        if (!recording || recorded == null) return;
+        if (centerGetter.get().distanceToSqr(sound.getX(), sound.getY(), sound.getZ()) > radius * radius) return;
+        if (sound.getSource() == SoundSource.UI ||
+                sound.getSource() == SoundSource.VOICE ||
+                sound.getSource() == SoundSource.MUSIC)
+            return;
 
         recorded.soundData.add(new SoundData(
                 sound.getIdentifier().toString(),
@@ -110,5 +111,21 @@ public class SoundPlaybackController implements SoundEventListener {
 
     public int getCurrentRecordingTick() {
         return server.getTickCount() - recordStartTick;
+    }
+
+    public void tickTo(int tick, SoundRecordingData data) {
+        int idx = -1;
+        for (int i = 0; i < data.soundData.size(); i++) {
+            if (data.getDataAt(i).getFirstFrameTick() == tick) {
+                idx = i;
+                break;
+            }
+        }
+
+        if (idx <= 0)
+            return;
+
+        SoundData soundData = data.soundData.get(idx);
+        soundManager.play(new ReplayedSound(soundData, server.getTickCount(), server::getTickCount));
     }
 }
