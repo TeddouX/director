@@ -17,6 +17,7 @@
     "ItemInHandRendererMixin",
     "LevelExtractorMixin",
     "LevelRendererMixin",
+    "LivingEntityMixin",
     "LivingEntityRenderStateMixin",
     "MinecraftMixin",
     "ModelFeatureRendererMixin",

@@ -9,7 +9,7 @@ import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import teddy.director.client.DirectorClient;
-import teddy.director.client.entity.rendering.Director$LivingEntityRenderState;
+import teddy.director.client.entity.rendering.DirectorLivingEntityRenderState;
 import teddy.director.client.entity.rendering.DummyEntityAnimationState;
 import teddy.director.client.entity.rendering.ModelPartLookup;
 
@@ -29,7 +29,7 @@ public abstract class ModelFeatureRendererMixin<S> {
 
         if (!DirectorClient.renderState.shouldRenderScene) return;
 
-        if (!(state instanceof Director$LivingEntityRenderState access))
+        if (!(state instanceof DirectorLivingEntityRenderState access))
             return;
 
         DummyEntityAnimationState animState = access.director$getAnimState();

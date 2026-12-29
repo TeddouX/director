@@ -29,6 +29,7 @@ public class DummyTarget extends AbstractTarget {
     public @Nullable UUID controlledDummy = null;
     private int lastAppliedBlockChangeTick = -1;
     private Vec3 offsetPos = Vec3.ZERO;
+    private int lastPathTick = -1;
     private int lastSoundTick = -1;
 
     public DummyTarget(TimelineData parentTimeline) {
@@ -123,6 +124,7 @@ public class DummyTarget extends AbstractTarget {
         if (kf == null) return;
 
         int tick = msToTick(ms);
+
         PlayerPathData pathData = kf.value.getPath();
 
         if (pathData == null) return;
@@ -159,14 +161,15 @@ public class DummyTarget extends AbstractTarget {
             dummyEntity.setXRot(xRot);
             dummyEntity.yBodyRot = body;
             dummyEntity.yHeadRot = head;
-            dummyEntity.crouching = pathTick1.sneaking();
 
-            if (pathTick1.swinging())
+            if (tick == lastPathTick) return;
+            lastPathTick = tick;
+
+            if (pathTick1.swung())
                 dummyEntity.swing();
 
             dummyEntity.currentSwingDuration = pathTick1.currentSwingDuration();
-
-            dummyEntity.setOldPosAndRot();
+            dummyEntity.crouching = pathTick1.sneaking();
         }
 
         if (kf.value.playbackBlockChanges) {

@@ -5,6 +5,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import teddy.director.client.entity.DirectorLivingEntity;
 import teddy.director.client.mixin.access.LivingEntityAccessor;
 import teddy.director.client.utils.Compression;
 
@@ -48,7 +49,7 @@ public class PlayerPathData {
                 player.yBodyRot,
                 player.yHeadRot,
                 ((LivingEntityAccessor)player).director$getCurrentSwingDuration(),
-                player.isCrouching(), player.swinging
+                player.isCrouching(), ((DirectorLivingEntity) player).director$swungThisTick()
         ));
     }
 
@@ -135,7 +136,7 @@ public class PlayerPathData {
             float yBodyRot,
             float yHeadRot,
             int currentSwingDuration,
-            boolean sneaking, boolean swinging
+            boolean sneaking, boolean swung
     ) {
         public static final int SIZE = 3 * Float.BYTES + 3 * Short.BYTES + Short.BYTES + 1;
 
@@ -150,7 +151,7 @@ public class PlayerPathData {
 
             buf.putShort((short)currentSwingDuration);
 
-            buf.put((byte) ((sneaking ? 0b001 : 0) | (swinging ? 0b100 : 0)));
+            buf.put((byte) ((sneaking ? 0b001 : 0) | (swung ? 0b100 : 0)));
         }
 
         public static Tick fromBytes(ByteBuffer buf, @SuppressWarnings("unused") int version) {
