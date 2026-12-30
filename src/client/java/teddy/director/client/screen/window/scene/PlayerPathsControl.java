@@ -54,20 +54,22 @@ public class PlayerPathsControl {
                 ImGui.selectable(pathData.name + "###" + pathData.uuid);
 
                 if (ImGui.beginPopupContextItem()) {
-                    if (ImGui.menuItem("Convert to track")) {
-                        rightClickPlayerPath = pathData;
-                        possibleTargets.clear();
+                    if (pathData.soundRecordingData != null) {
+                        if (ImGui.menuItem("Convert sound to track")) {
+                            rightClickPlayerPath = pathData;
+                            possibleTargets.clear();
 
-                        for (TimelineData timeline : DirectorClient.currentScene.timelines) {
-                            for (AbstractTarget target : timeline.targets)
-                                if (Objects.equals(target.getID(), SoundTarget.ID))
-                                    possibleTargets.add(target);
+                            for (TimelineData timeline : DirectorClient.currentScene.timelines) {
+                                for (AbstractTarget target : timeline.targets)
+                                    if (Objects.equals(target.getID(), SoundTarget.ID))
+                                        possibleTargets.add(target);
+                            }
+
+                            shouldOpenExtractModal = true;
                         }
 
-                        shouldOpenExtractModal = true;
+                        ImGui.separator();
                     }
-
-                    ImGui.separator();
 
                     if (ImGui.menuItem("Rename")) {
                         popupPathIdx = i;
