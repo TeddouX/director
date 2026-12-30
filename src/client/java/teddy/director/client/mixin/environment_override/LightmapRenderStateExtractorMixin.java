@@ -4,7 +4,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LightmapRenderStateExtractor;
 import net.minecraft.client.renderer.state.LightmapRenderState;
+import net.minecraft.util.ARGB;
+import net.minecraft.world.attribute.EnvironmentAttributeSystem;
 import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
@@ -21,10 +24,12 @@ public abstract class LightmapRenderStateExtractorMixin {
         if (level == null || !DirectorClient.renderState.shouldRenderScene || !environmentState.lightmapDirty)
             return;
 
-        var attributes = level.environmentAttributes();
+        Vec3 pos = Minecraft.getInstance().gameRenderer.mainCamera().position();
+        EnvironmentAttributeSystem attributes = level.environmentAttributes();
         attributes.invalidateTickCache();
 
         renderState.skyFactor = attributes.getDimensionValue(EnvironmentAttributes.SKY_LIGHT_FACTOR);
+        renderState.skyLightColor = ARGB.vector3fFromRGB24(attributes.getValue(EnvironmentAttributes.SKY_LIGHT_COLOR, pos));
         renderState.needsUpdate = true;
 
         environmentState.lightmapDirty = false;
