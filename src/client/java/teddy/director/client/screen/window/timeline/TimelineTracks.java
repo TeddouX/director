@@ -17,6 +17,7 @@ import java.util.List;
 
 public class TimelineTracks {
     private static final long KF_MOVE_CAUGHT_RIGHT_CLICK = -2;
+    private static final float KF_MOVE_DELAY = .2f;
     private static final float TRACK_HEIGHT = 26;
     private static final float KEYFRAME_HALF_WIDTH = 6;
     private static final float KEYFRAME_HALF_HEIGHT = 6;
@@ -32,6 +33,8 @@ public class TimelineTracks {
     private AbstractPropertyTrack<?> rightClickTrack = null;
     private AbstractPropertyTrack<?>.Keyframe selectedKeyframe = null;
     public boolean isMovingKf = false;
+    private boolean isWaitingToMoveKf = false;
+    private double holdKeyframeStartTime = 0f;
 
     public float startPosX = ImGui.getStyle().getWindowPaddingX();
     public float endPosY = 0f;
@@ -386,8 +389,18 @@ public class TimelineTracks {
                 kfX + KEYFRAME_HALF_HEIGHT, trackY + TRACK_HEIGHT
         );
 
-        if (isMovingKf && !ImGui.isMouseDown(ImGuiMouseButton.Left))
+        if ((isMovingKf || isWaitingToMoveKf) && !ImGui.isMouseDown(ImGuiMouseButton.Left)) {
             isMovingKf = false;
+            isWaitingToMoveKf = false;
+        }
+
+        if (isWaitingToMoveKf && ImGui.isMouseDown(ImGuiMouseButton.Left)) {
+            double holdDuration = ImGui.getTime() - holdKeyframeStartTime;
+            if (holdDuration >= KF_MOVE_DELAY) {
+                isMovingKf = true;
+                holdKeyframeStartTime = 0;
+            }
+        }
 
         if (isMouseOverKf && ImGui.isMouseReleased(ImGuiMouseButton.Right)) {
             selectedKeyframe = kf;
@@ -403,7 +416,8 @@ public class TimelineTracks {
         boolean canDrag = !TimelineWindow.playhead.isMovingPlayhead && !DirectorScreen.uiBusyLastFrame;
         if (isMouseOverKf && ImGui.isMouseDown(ImGuiMouseButton.Left) && !isMovingKf && canDrag) {
             selectedKeyframe = kf;
-            isMovingKf = true;
+            isWaitingToMoveKf = true;
+            holdKeyframeStartTime = ImGui.getTime();
 
             TimelineWindow.playhead.setMs(kf.ms);
             DirectorClient.getScenePlaybackController().updateAtMs(kf.ms);
