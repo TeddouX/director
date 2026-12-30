@@ -10,7 +10,8 @@ public enum TrackType {
     FOLLOW_TRACK("Follow Track", ImColor.rgb(255, 238, 0)),
     SET_BLOCK_STATE("Block State", ImGuiColors.BLOCK_SELECTED),
     PLAY_SOUND("Play Sound", ImGuiColors.LIGHT_PURPLE),
-    PLAY_MUSIC("Play Music", ImColor.rgb(81, 0, 255));
+    PLAY_MUSIC("Play Music", ImColor.rgb(81, 0, 255)),
+    RECORDED_SOUNDS("Recorded Sounds", ImColor.rgb(255, 183, 0));
 
     final String name;
     final int color;

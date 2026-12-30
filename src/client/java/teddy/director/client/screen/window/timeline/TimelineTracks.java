@@ -311,7 +311,7 @@ public class TimelineTracks {
         );
 
         boolean trackHovered = ImGui.isWindowHovered() && mouseX >= startPosX && mouseY >= top && mouseY < top + TRACK_HEIGHT;
-        if (!caughtRClick && trackHovered && ImGui.isMouseReleased(ImGuiMouseButton.Right)) {
+        if (track.canCreateKeyframes() && !caughtRClick && trackHovered && ImGui.isMouseReleased(ImGuiMouseButton.Right)) {
             rightClickTrack = track;
             ImGui.openPopup("track_rclick_menu");
         }

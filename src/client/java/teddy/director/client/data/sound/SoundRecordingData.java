@@ -1,7 +1,5 @@
 package teddy.director.client.data.sound;
 
-import net.minecraft.client.resources.sounds.SoundInstance;
-
 import java.io.*;
 import java.util.*;
 import java.util.zip.GZIPInputStream;
@@ -37,36 +35,12 @@ public class SoundRecordingData {
         try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(bytes)))) {
             out.writeShort(DATA_VERSION);
 
-            // Block state lookup table
-            out.writeInt(soundEventIdx.size());
-            for (String soundEvent : soundEventIdx.keySet())
-                out.writeUTF(soundEvent);
-
-            // Dimension lookup table
-            out.writeInt(soundPathIdx.size());
-            for (String soundPath : soundPathIdx.keySet())
-                out.writeUTF(soundPath);
+            writeLookupTable(soundEventIdx, out);
+            writeLookupTable(soundPathIdx, out);
 
             out.writeInt(allSoundData.size());
-            for (SoundData s : allSoundData) {
-                out.writeShort(soundEventIdx.get(s.soundEvent));
-                out.writeShort(soundPathIdx.get(s.soundPath));
-                out.writeByte(s.delay);
-                out.writeByte(s.attenuation.ordinal());
-                int flags = (s.looping ? 0b001 : 0) | (s.stream ? 0b010 : 0) | (s.preload ? 0b100 : 0);
-                out.writeByte(flags);
-
-                out.writeInt(s.frames.size());
-                for (SoundData.Frame f : s.frames) {
-                    out.writeInt(f.tick());
-                    out.writeFloat((float) f.x());
-                    out.writeFloat((float) f.y());
-                    out.writeFloat((float) f.z());
-
-                    out.writeShort(Float.floatToFloat16(f.pitch()));
-                    out.writeShort(Float.floatToFloat16(f.volume()));
-                }
-            }
+            for (SoundData soundData : allSoundData)
+                soundData.save(out, soundEventIdx, soundPathIdx);
         }
 
         return bytes.toByteArray();
@@ -84,49 +58,31 @@ public class SoundRecordingData {
 
             SoundRecordingData data = new SoundRecordingData();
 
-            String[] soundEvents = new String[in.readInt()];
-            for (int i = 0; i < soundEvents.length; i++)
-                soundEvents[i] = in.readUTF();
-
-            String[] soundPaths = new String[in.readInt()];
-            for (int i = 0; i < soundPaths.length; i++)
-                soundPaths[i] = in.readUTF();
+            String[] soundEvents = readLookupTable(in);
+            String[] soundPaths = readLookupTable(in);
 
             int numSoundData = in.readInt();
             List<SoundData> allSoundData = new ArrayList<>(numSoundData);
-            for (int i = 0; i < numSoundData; i++) {
-                String soundEvent = soundEvents[in.readShort()];
-                String soundPath = soundPaths[in.readShort()];
-                int delay = in.readByte();
-                SoundInstance.Attenuation attenuation = SoundInstance.Attenuation.values()[in.readByte()];
-                byte flags = in.readByte();
-                boolean looping = (flags & 0b001) != 0;
-                boolean stream = (flags & 0b010) != 0;
-                boolean preload = (flags & 0b100) != 0;
-
-                int numFrames = in.readInt();
-                List<SoundData.Frame> frames = new ArrayList<>(numFrames);
-                for (int j = 0; j < numFrames; j++) {
-                    int tick = in.readInt();
-                    double x = in.readFloat();
-                    double y = in.readFloat();
-                    double z = in.readFloat();
-                    float pitch = Float.float16ToFloat(in.readShort());
-                    float volume = Float.float16ToFloat(in.readShort());
-
-                    frames.add(new SoundData.Frame(tick, x, y, z, pitch, volume));
-                }
-
-                SoundData soundData = new SoundData(soundEvent, soundPath, delay, attenuation, looping, stream, preload);
-                soundData.frames = frames;
-
-                allSoundData.add(soundData);
-            }
+            for (int i = 0; i < numSoundData; i++)
+                allSoundData.add(SoundData.load(in, soundEvents, soundPaths));
 
             data.allSoundData = allSoundData;
 
             return data;
         }
+    }
+
+    public static void writeLookupTable(Map<String, Short> lookup, DataOutputStream out) throws IOException {
+        out.writeInt(lookup.size());
+        for (String soundEvent : lookup.keySet())
+            out.writeUTF(soundEvent);
+    }
+
+    public static String[] readLookupTable(DataInputStream in) throws IOException {
+        String[] soundEvents = new String[in.readInt()];
+        for (int i = 0; i < soundEvents.length; i++)
+            soundEvents[i] = in.readUTF();
+        return soundEvents;
     }
 
     public SoundData getDataAt(int idx) {

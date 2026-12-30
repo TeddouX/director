@@ -121,6 +121,11 @@ public class MovieWindow {
                 if (ImGui.menuItem("See all shortcuts"))
                     shortcutHelpWindowOpen.set(true);
 
+                ImGui.separator();
+
+                ImGui.textLinkOpenURL("Report a Bug", "https://github.com/TeddouX/director/issues/new?template=bug_report.md");
+                ImGui.textLinkOpenURL("Suggest a Feature", "https://github.com/TeddouX/director/issues/new?template=feature_request.md");
+
                 ImGui.endMenu();
             }
 

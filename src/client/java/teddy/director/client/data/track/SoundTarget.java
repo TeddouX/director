@@ -1,20 +1,17 @@
 package teddy.director.client.data.track;
 
 import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.client.sounds.SoundManager;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.AL11;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.TimelineData;
 import teddy.director.client.data.sound.OGGSample;
-import teddy.director.client.data.track.property.AbstractPropertyTrack;
-import teddy.director.client.data.track.property.PlayMusicTrack;
-import teddy.director.client.data.track.property.PlaySoundTrack;
-import teddy.director.client.data.track.property.TrackType;
+import teddy.director.client.data.track.property.*;
 import teddy.director.client.memory.TrackedAllocations;
 import teddy.director.client.playback.event.OneTimePlaybackPausedListeners;
 import teddy.director.client.playback.sound.BasicSound;
 import teddy.director.client.playback.sound.EventSound;
+import teddy.director.client.playback.sound.ReplayedSound;
 import teddy.director.client.utils.Scheduler;
 
 import java.util.ArrayList;
@@ -27,10 +24,12 @@ public class SoundTarget extends AbstractTarget {
     private int lastAppliedPlaySoundTick = -1;
     private final List<PlayingSound> playingSounds = new ArrayList<>();
 
+    private int lastPlayRecordedSoundTick = -1;
+    private int lastAppliedPlayRecordedSoundTick = -1;
+    private final List<PlayingSound> playingRecordedSounds = new ArrayList<>();
+
     private int alSource = 0;
     private int currentAlBuffer = 0;
-    private long lastPlayMusicMs = -1;
-    private long playMusicBlipEnd = 0;
     private boolean listenerAdded = false;
 
     public SoundTarget(TimelineData parentTimeline) {
@@ -48,7 +47,9 @@ public class SoundTarget extends AbstractTarget {
                 new PlaySoundTrack(TrackType.PLAY_SOUND, this, (ms, track) -> updatePlaySound(ms, (PlaySoundTrack) track))
                         .shouldSnapToTicks(true),
 
-                new PlayMusicTrack(TrackType.PLAY_MUSIC, this, (ms, track) -> updatePlayMusic(ms, (PlayMusicTrack) track), this::stopMusic)
+                new PlayMusicTrack(TrackType.PLAY_MUSIC, this, (ms, track) -> updatePlayMusic(ms, (PlayMusicTrack) track), this::stopMusic),
+
+                new RecordedSoundsTrack(TrackType.RECORDED_SOUNDS, this, (ms, track) -> updateRecordedSounds(ms, (RecordedSoundsTrack) track))
         );
     }
 
@@ -57,16 +58,7 @@ public class SoundTarget extends AbstractTarget {
         if (tick == lastPlaySoundTick) return;
         lastPlaySoundTick = tick;
 
-        SoundManager soundManager = DirectorClient.getSoundPlaybackController().getSoundManager();
-        if (tick < lastAppliedPlaySoundTick) {
-            for (PlayingSound sound : new ArrayList<>(playingSounds)) {
-                if (sound.tickStarted < tick)
-                    continue;
-
-                soundManager.stop(sound.soundInstance);
-                playingSounds.remove(sound);
-            }
-        }
+        clearPlayingSounds(tick, lastAppliedPlaySoundTick, playingSounds);
 
         var kf = track.getKeyframeBeforeOrAt(ms);
         if (kf == null || kf.value.soundEvent == null) return;
@@ -77,9 +69,7 @@ public class SoundTarget extends AbstractTarget {
                 ? new EventSound(kf.value.soundEvent, kf.value.pos, kf.value.pitch, kf.value.volume)
                 : new BasicSound(kf.value.cachedSound, kf.value.pos, kf.value.pitch, kf.value.volume);
 
-        playingSounds.add(new PlayingSound(soundInstance, tick));
-
-        DirectorClient.getSoundPlaybackController().getSoundManager().play(soundInstance);
+        playSound(soundInstance, tick, playingSounds);
 
         lastAppliedPlaySoundTick = tick;
     }
@@ -155,6 +145,42 @@ public class SoundTarget extends AbstractTarget {
         alSource = 0;
         currentAlBuffer = 0;
         listenerAdded = false;
+    }
+
+    private void updateRecordedSounds(long ms, RecordedSoundsTrack track) {
+        int tick = msToTick(ms);
+        if (tick == lastPlayRecordedSoundTick) return;
+        lastPlayRecordedSoundTick = tick;
+
+        clearPlayingSounds(tick, lastAppliedPlayRecordedSoundTick, playingRecordedSounds);
+
+        var kf = track.getKeyframeBeforeOrAt(ms);
+        if (kf == null) return;
+        // Reached the end of the track
+        if (kf.getTick() != tick) return;
+
+        SoundInstance soundInstance = new ReplayedSound(kf.value);
+
+        playSound(soundInstance, tick, playingRecordedSounds);
+
+        lastAppliedPlayRecordedSoundTick = tick;
+    }
+
+    private void clearPlayingSounds(int tick, int lastAppliedTick, List<PlayingSound> sounds) {
+        if (tick < lastAppliedTick) {
+            for (PlayingSound sound : new ArrayList<>(sounds)) {
+                if (sound.tickStarted < tick)
+                    continue;
+
+                DirectorClient.getSoundPlaybackController().getSoundManager().stop(sound.soundInstance);
+                sounds.remove(sound);
+            }
+        }
+    }
+
+    private void playSound(SoundInstance sound, int tick, List<PlayingSound> sounds) {
+        sounds.add(new PlayingSound(sound, tick));
+        DirectorClient.getSoundPlaybackController().getSoundManager().play(sound);
     }
 
     private record PlayingSound(SoundInstance soundInstance, int tickStarted) {}
