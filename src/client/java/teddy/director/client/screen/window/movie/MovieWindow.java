@@ -209,7 +209,10 @@ public class MovieWindow {
 
         SceneRecorder.Settings exportSettings = DirectorClient.currentMovie.recordingSettings;
 
-        ImGui.text("Export folder: %s".formatted(exportSettings.outputFolder));
+        ImGui.text("Export folder:");
+        ImGui.bullet();
+        ImGui.textWrapped(exportSettings.outputFolder);
+
         if (ImGui.button("Select output folder...") && !folderDialog.isOpen())
             folderDialog.open(exportSettings.outputFolder);
         ImGui.sameLine();
@@ -222,10 +225,27 @@ public class MovieWindow {
         if (selectedOutputFolder != null)
             exportSettings.outputFolder = selectedOutputFolder;
 
-        if (ImGui.inputInt("FPS", selectedExportFPS))
-            selectedExportFPS.set(Math.clamp(selectedExportFPS.get(), 1, 60));
+        if (ImGui.treeNode("Video")) {
+            if (ImGui.inputInt("FPS", selectedExportFPS))
+                selectedExportFPS.set(Math.clamp(selectedExportFPS.get(), 1, 60));
 
-        exportSettings.fps = selectedExportFPS.get();
+            exportSettings.fps = selectedExportFPS.get();
+
+            ImGui.treePop();
+        }
+
+        ImGui.separator();
+
+        if (ImGui.treeNode("Audio")) {
+            float[] pGain = new float[]{ exportSettings.audioGain };
+            if (ImGui.dragFloat("Gain", pGain, 0.001f, 0f, Float.MAX_VALUE))
+                exportSettings.audioGain = pGain[0];
+
+            if (ImGui.checkbox("Merge Audio", exportSettings.mergeAudio))
+                exportSettings.mergeAudio = !exportSettings.mergeAudio;
+
+            ImGui.treePop();
+        }
 
         ImGui.separator();
 

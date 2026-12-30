@@ -13,9 +13,11 @@ public class FFMpegAudioEncoder {
     private final Process process;
     private final WritableByteChannel ffmpegOut;
     private final int videoFps;
+    private final float gain;
 
-    public FFMpegAudioEncoder(Path output, int fps, boolean debugLog) throws IOException {
-        videoFps = fps;
+    public FFMpegAudioEncoder(Path output, int fps, float gain, boolean debugLog) throws IOException {
+        this.videoFps = fps;
+        this.gain = gain;
 
         List<String> cmd = List.of(
                 "ffmpeg",
@@ -43,7 +45,18 @@ public class FFMpegAudioEncoder {
 
     public void update() throws IOException {
         ByteBuffer captured = AlLoopback.captureFrame(videoFps);
+
+        if (gain != 1f)
+            applyGain(captured);
+
         ffmpegOut.write(captured);
+    }
+
+    public void applyGain(ByteBuffer buf) {
+        for (int i = 0; i + 1 < buf.limit(); i += 2) {
+            int scaled = Math.round(buf.getShort(i) * gain);
+            buf.putShort(i, (short) Math.clamp(scaled, Short.MIN_VALUE, Short.MAX_VALUE));
+        }
     }
 
     public void close() {

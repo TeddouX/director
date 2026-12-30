@@ -65,6 +65,7 @@ public class SceneRecorder {
             audioEncoder = new FFMpegAudioEncoder(
                     getAudioOutputFile(scene),
                     settings.fps,
+                    settings.audioGain,
                     settings.debugAudio
             );
         }
@@ -159,11 +160,14 @@ public class SceneRecorder {
     public static class Settings {
         public int width = 1920, height = 1080;
         public int fps = 60;
-        public boolean recordAudio = true;
-        public boolean mergeAudio = false;
         public int numBuffers = 3;
         public boolean debugVideo = false;
+
+        public boolean recordAudio = true;
+        public float audioGain = 1f;
+        public boolean mergeAudio = false;
         public boolean debugAudio = false;
+
         public String outputFolder;
 
         public Settings() {}
