@@ -1,4 +1,4 @@
-package teddy.director.client.mixin;
+package teddy.director.client.mixin.audio;
 
 import com.llamalad7.mixinextras.sugar.Local;
 import com.mojang.blaze3d.audio.DeviceList;

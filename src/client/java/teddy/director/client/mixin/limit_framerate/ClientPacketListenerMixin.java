@@ -1,4 +1,4 @@
-package teddy.director.client.mixin;
+package teddy.director.client.mixin.limit_framerate;
 
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.network.protocol.game.ClientboundSetTimePacket;

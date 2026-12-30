@@ -1,4 +1,4 @@
-package teddy.director.client.mixin;
+package teddy.director.client.mixin.custom_camera.ignore_culling;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;

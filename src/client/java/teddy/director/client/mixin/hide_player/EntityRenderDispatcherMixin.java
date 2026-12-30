@@ -1,4 +1,4 @@
-package teddy.director.client.mixin;
+package teddy.director.client.mixin.hide_player;
 
 import net.minecraft.client.renderer.culling.Frustum;
 import net.minecraft.client.renderer.entity.EntityRenderDispatcher;

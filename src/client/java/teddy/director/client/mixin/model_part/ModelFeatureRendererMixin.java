@@ -1,4 +1,4 @@
-package teddy.director.client.mixin;
+package teddy.director.client.mixin.model_part;
 
 import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
 import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;

@@ -1,4 +1,4 @@
-package teddy.director.client.mixin;
+package teddy.director.client.mixin.imgui_mouse_fix;
 
 import imgui.ImGui;
 import net.minecraft.client.MouseHandler;
