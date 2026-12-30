@@ -177,6 +177,10 @@ public abstract class AbstractPropertyTrack<T> {
         return true;
     }
 
+    public boolean canMoveKeyframes() {
+        return true;
+    }
+
     public void openKeyframeWindow(AbstractPropertyTrack<?>.Keyframe kf) {
         keyframeWindowOpen.set(true);
         easingSelectCombo.setSelectedItemIdx(kf.easing.ordinal());
@@ -310,7 +314,6 @@ public abstract class AbstractPropertyTrack<T> {
         dirty |= drawKeyframeValueEdit(kf);
 
         if (additionalDrawFunc != null) {
-            ImGui.separator();
             dirty |= additionalDrawFunc.draw(kf, this);
         }
 

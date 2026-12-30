@@ -343,17 +343,12 @@ public class TimelineTracks {
             long kfDuration = track.getKeyframeDurationMs(kf);
             if (kfDuration > 0) {
                 float endX = TimelineWindow.msToX(kf.ms + kfDuration);
-                boolean startVisible = kfX >= startPosX && kfX <= windowEndX;
-                boolean endVisible = endX >= startPosX && endX <= windowEndX;
-
-                if (startVisible || endVisible) {
-                    dl.addLine(
-                            Math.max(startPosX, kfX), trackMiddle,
-                            Math.min(windowEndX, endX), trackMiddle,
-                            ImGuiColors.withAlpha(color),
-                            2
-                    );
-                }
+                dl.addLine(
+                        Math.max(startPosX, kfX), trackMiddle,
+                        Math.min(windowEndX, endX), trackMiddle,
+                        ImGuiColors.withAlpha(color),
+                        2
+                );
             }
         }
 
@@ -426,7 +421,7 @@ public class TimelineTracks {
                 ImGui.endPopup();
             }
 
-            if (isMovingKf) {
+            if (isMovingKf && track.canMoveKeyframes()) {
                 float mouseX = TimelineWindow.mousePos.x;
                 return TimelineWindow.xToMsClampedToVisible(mouseX, TimelineWindow.getWindowOrigin(), TimelineWindow.getWindowSize());
             }

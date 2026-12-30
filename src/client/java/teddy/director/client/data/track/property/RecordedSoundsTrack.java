@@ -2,11 +2,16 @@ package teddy.director.client.data.track.property;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
+import imgui.ImGui;
+import net.minecraft.client.resources.sounds.AbstractSoundInstance;
+import net.minecraft.client.sounds.SoundManager;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.data.Easing;
 import teddy.director.client.data.PlayerPathData;
 import teddy.director.client.data.sound.SoundData;
 import teddy.director.client.data.sound.SoundRecordingData;
 import teddy.director.client.data.track.AbstractTarget;
+import teddy.director.client.playback.sound.ReplayedSound;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;
@@ -19,6 +24,8 @@ public class RecordedSoundsTrack extends AbstractPropertyTrack<SoundData> {
     private Map<String, Short> soundPathIdx = null;
     private String[] soundEvents = null;
     private String[] soundPaths = null;
+
+    private AbstractSoundInstance soundPlaying = null;
 
     public RecordedSoundsTrack(TrackType type, AbstractTarget parentTarget, UpdateFunc<SoundData> updateFunc) {
         super(type, parentTarget, updateFunc, null, () -> null);
@@ -74,6 +81,37 @@ public class RecordedSoundsTrack extends AbstractPropertyTrack<SoundData> {
 
     @Override
     public boolean canCreateKeyframes() {
+        return false;
+    }
+
+    @Override
+    protected boolean drawKeyframeValueEdit(AbstractPropertyTrack<SoundData>.Keyframe kf) {
+        ImGui.text("Sound event: " + kf.value.soundEvent);
+        ImGui.text("Sound path: " + kf.value.soundPath);
+
+        ImGui.separator();
+
+        ImGui.text("Preview the sound:");
+
+        SoundManager soundManager = DirectorClient.getSoundPlaybackController().getSoundManager();
+        if (ImGui.button("Play")) {
+            if (soundPlaying != null)
+                soundManager.stop(soundPlaying);
+            soundManager.play(new ReplayedSound(kf.value));
+        }
+
+        ImGui.sameLine();
+
+        if (ImGui.button("Stop")) {
+            soundManager.stop(soundPlaying);
+            soundPlaying = null;
+        }
+
+        return false;
+    }
+
+    @Override
+    public boolean canMoveKeyframes() {
         return false;
     }
 
