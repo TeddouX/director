@@ -41,13 +41,23 @@ public class SceneRecorder {
     }
 
     public void stop() {
-        FFMpegVideoEncoder vidEnc = videoEncoder;
-        videoEncoder = null;
-        if (vidEnc != null) vidEnc.finish();
-
         FFMpegAudioEncoder audioEnc = audioEncoder;
         audioEncoder = null;
         if (audioEnc != null) audioEnc.close();
+
+        FFMpegVideoEncoder vidEnc = videoEncoder;
+        videoEncoder = null;
+        if (vidEnc != null){
+            vidEnc.finish();
+
+            if (settings.mergeAudio && audioEnc != null) {
+                try {
+                    audioEnc.mergeIntoVideo(vidEnc.getOutput(), settings.debugVideo);
+                } catch (IOException e) {
+                    Director.LOGGER.info("Failed to merge video and audio file", e);
+                }
+            }
+        }
 
         RenderClock.stop();
     }
@@ -149,12 +159,16 @@ public class SceneRecorder {
         }
     }
 
-    public Path getVideoOutputFile(SceneData scene) {
+    private Path getVideoOutputFile(SceneData scene) {
         return settings.outputFolderPath().resolve(scene.name + ".mp4");
     }
 
-    public Path getAudioOutputFile(SceneData scene) {
+    private Path getAudioOutputFile(SceneData scene) {
         return settings.outputFolderPath().resolve(scene.name + ".wav");
+    }
+
+    public Settings getSettings() {
+        return settings;
     }
 
     public static class Settings {

@@ -496,7 +496,13 @@ public class DirectorClient implements ClientModInitializer {
 				}
 
 				numRenderedScenes += 1;
+
+				if (sceneRecorder.getSettings().mergeAudio)
+					inGameHUD.mergingAudio = true;
+
 				sceneRecorder.stop();
+
+				inGameHUD.mergingAudio = false;
 
 				if (shouldStopRenderingMovie)
 					break;

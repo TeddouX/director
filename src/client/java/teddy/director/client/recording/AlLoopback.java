@@ -66,11 +66,16 @@ public class AlLoopback {
                 .put(0)
                 .flip();
 
-        return ALC10.alcCreateContext(alLoopbackDevice, attrs);
+        long context = ALC10.alcCreateContext(alLoopbackDevice, attrs);
+        Director.LOGGER.info("Initialized audio loopback");
+
+        return context;
     }
 
-    public static void initRealDevice(long realDevice) {
+    public static void initRealDevice(long realDevice, String deviceName) {
         alRealDeviceContext = ALC10.alcCreateContext(realDevice, origRealDeviceAttributes);
+        Director.LOGGER.info("Initialized loopback audio output device \"{}\"", deviceName);
+
         origRealDeviceAttributes = null;
     }
 
@@ -80,6 +85,7 @@ public class AlLoopback {
         thread = new Thread(AlLoopback::pumpAudioToRealDevice);
         thread.setDaemon(true);
         thread.start();
+        Director.LOGGER.info("Started pumping audio to current device");
     }
 
     public static void stopPump() {
@@ -92,6 +98,7 @@ public class AlLoopback {
         }
         catch (InterruptedException _) {}
 
+        Director.LOGGER.info("Stopped pumping audio to current device");
         thread = null;
     }
 

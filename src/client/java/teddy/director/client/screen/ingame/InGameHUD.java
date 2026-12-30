@@ -36,6 +36,7 @@ public class InGameHUD {
 
     private long totalMovieLength = 0;
     private long renderedScenesMs = 0;
+    public boolean mergingAudio = false;
 
     public void tick() {
         if (playerPathRecordingCountingDown)
@@ -138,30 +139,36 @@ public class InGameHUD {
         );
 
         if (ImGui.begin("Render Movie")) {
-            int fps = Minecraft.getInstance().getFps();
-            ImGui.text("FPS: %d (ft: %.03fms)".formatted(fps, (float)1/fps));
-
-            ImGui.separatorText("Movie");
-            ImGui.text("Movie : %.03fs/%.03fs".formatted((float)renderedScenesMs/1000, (float)totalMovieLength/1000));
-            ImGui.progressBar((float)renderedScenesMs/totalMovieLength, -1f, 0f, "###progressbar");
-
-            ImGui.separatorText("Scenes");
-
-            ImGui.text("Rendered scenes: %d/%d".formatted(DirectorClient.getNumRenderedScenes(), DirectorClient.currentMovie.scenes.size()));
-
-            if (DirectorClient.currentScene != null) {
-                ImGui.text("Scene \"%s\": %.03fs/%.03fs".formatted(
-                        DirectorClient.currentScene.name,
-                        (float)controller.getCurrMs()/1000,
-                        (float)controller.getLastMs()/1000)
-                );
-                ImGui.progressBar((float)controller.getCurrMs()/controller.getLastMs(), -1f, 0f, "###progressbar");
+            if (mergingAudio) {
+                int dots = (int) (ImGui.getTime() * 3) % 3 + 1;
+                ImGui.text("Merging audio into video" + ".".repeat(dots));
             }
+            else {
+                int fps = Minecraft.getInstance().getFps();
+                ImGui.text("FPS: %d (ft: %.03fms)".formatted(fps, (float)1/fps));
 
-            ImGui.separator();
+                ImGui.separatorText("Movie");
+                ImGui.text("Movie : %.03fs/%.03fs".formatted((float)renderedScenesMs/1000, (float)totalMovieLength/1000));
+                ImGui.progressBar((float)renderedScenesMs/totalMovieLength, -1f, 0f, "###progressbar");
 
-            if (ImGui.button("Cancel rendering"))
-                DirectorClient.stopRendering();
+                ImGui.separatorText("Scenes");
+
+                ImGui.text("Rendered scenes: %d/%d".formatted(DirectorClient.getNumRenderedScenes(), DirectorClient.currentMovie.scenes.size()));
+
+                if (DirectorClient.currentScene != null) {
+                    ImGui.text("Scene \"%s\": %.03fs/%.03fs".formatted(
+                            DirectorClient.currentScene.name,
+                            (float)controller.getCurrMs()/1000,
+                            (float)controller.getLastMs()/1000)
+                    );
+                    ImGui.progressBar((float)controller.getCurrMs()/controller.getLastMs(), -1f, 0f, "###progressbar");
+                }
+
+                ImGui.separator();
+
+                if (ImGui.button("Cancel rendering"))
+                    DirectorClient.stopRendering();
+            }
         }
         ImGui.end();
 

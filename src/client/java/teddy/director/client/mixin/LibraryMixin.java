@@ -17,6 +17,7 @@ import java.nio.IntBuffer;
 @Mixin(Library.class)
 public abstract class LibraryMixin {
     @Shadow private long currentDevice;
+    @Shadow private String currentDeviceName;
 
     @Redirect(method = "init", at = @At(value = "INVOKE", target = "Lorg/lwjgl/openal/ALC10;alcCreateContext(JLjava/nio/IntBuffer;)J"))
     private long director$initLoopbackContext(
@@ -28,7 +29,7 @@ public abstract class LibraryMixin {
 
     @Inject(method = "init", at = @At(value = "TAIL"))
     private void director$initRealDevice(String preferredDevice, DeviceList currentDevices, boolean useHrtf, CallbackInfo ci) {
-        AlLoopback.initRealDevice(currentDevice);
+        AlLoopback.initRealDevice(currentDevice, currentDeviceName);
         AlLoopback.startPump();
     }
 

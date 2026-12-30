@@ -14,6 +14,7 @@ import java.util.concurrent.TimeUnit;
 public class FFMpegVideoEncoder {
     private static final Slot STOP_SLOT = new Slot(-1, ByteBuffer.allocate(0));
 
+    private final Path output;
     private final Process process;
     private final WritableByteChannel ffmpegOut;
     private final BlockingQueue<Slot> freeSlots;
@@ -26,20 +27,22 @@ public class FFMpegVideoEncoder {
         if (width % 2 != 0 || height % 2 != 0)
             throw new IllegalArgumentException("H.264 needs even dimensions");
 
+        this.output = output;
+
         List<String> cmd = List.of(
                 "ffmpeg",
-                "-y",
+                "-y", // Overwrite previous output
                 "-hide_banner",
-                "-f", "rawvideo", "-pix_fmt", "rgba",
+                "-f", "rawvideo", // We are giving raw, uncompressed frames
+                "-pix_fmt", "rgba", // in RGBA format
                 "-s", width + "x" + height,
                 "-framerate", String.valueOf(fps),
                 "-i", "pipe:0",
-                "-vf", "vflip",
-                "-c:v", "libx264",
-                "-preset", "fast",
-                "-crf", "16",
+                "-vf", "vflip", // Flip each frame vertically
+                "-c:v", "libx264", // H.264 encoder
+                "-preset", "fast", // Encoding speed
+                "-crf", "16", // Lower is better quality, default 23
                 "-pix_fmt", "yuv420p",
-                "-movflags", "+faststart",
                 output.toString()
         );
 
@@ -130,6 +133,10 @@ public class FFMpegVideoEncoder {
         } catch (Exception e) {
             process.destroyForcibly();
         }
+    }
+
+    public Path getOutput() {
+        return output;
     }
 
     public record Slot(int index, ByteBuffer buffer) {}
