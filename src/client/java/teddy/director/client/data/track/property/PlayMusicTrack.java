@@ -73,6 +73,29 @@ public class PlayMusicTrack extends AbstractPropertyTrack<PlayMusicTrack.Value> 
     }
 
     @Override
+    public void openKeyframeWindow(AbstractPropertyTrack<?>.Keyframe kfRaw) {
+        super.openKeyframeWindow(kfRaw);
+
+        @SuppressWarnings("unchecked")
+        Keyframe kf = (Keyframe) kfRaw;
+
+        if (kf.value.soundEvent == null) return;
+
+        for (int i = 0; i < SoundLookup.getAllSounds().size(); i++)
+            if (SoundLookup.getAllSounds().get(i).equals(kf.value.soundEvent))
+                soundEventCombo.setSelectedItemIdx(i);
+
+        if (kf.value.soundLocation == null) return;
+
+        List<Sound> sounds = SoundLookup.getAllSounds(kf.value.soundEvent);
+        if (sounds == null) return;
+
+        for (int i = 0; i < sounds.size(); i++)
+            if (sounds.get(i).getLocation().equals(kf.value.soundLocation))
+                soundPathCombo.setSelectedItemIdx(i);
+    }
+
+    @Override
     protected boolean drawKeyframeValueEdit(Keyframe kf) {
         boolean dirty = false;
         boolean sourceDirty = false;
@@ -210,8 +233,10 @@ public class PlayMusicTrack extends AbstractPropertyTrack<PlayMusicTrack.Value> 
             gain = 1f;
             pitch = 1f;
 
-            cachedSample.deleteBuffer();
-            cachedSample = null;
+            if (cachedSample != null) {
+                cachedSample.deleteBuffer();
+                cachedSample = null;
+            }
         }
     }
 }
