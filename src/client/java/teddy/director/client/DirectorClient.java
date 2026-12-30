@@ -30,12 +30,15 @@ import teddy.director.client.data.track.AbstractTarget;
 import teddy.director.client.data.track.TargetRegistry;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.rendering.DummyEntityRenderer;
+import teddy.director.client.memory.TrackedAllocations;
+import teddy.director.client.playback.BlockStatePlaybackController;
+import teddy.director.client.playback.MovieSkinsController;
+import teddy.director.client.playback.ScenePlaybackController;
+import teddy.director.client.playback.event.OneTimePlaybackPausedListeners;
+import teddy.director.client.playback.sound.SoundPlaybackController;
 import teddy.director.client.recording.SceneRecorder;
 import teddy.director.client.rendering.RenderCamera;
 import teddy.director.client.rendering.RenderState;
-import teddy.director.client.rendering.controller.BlockStatePlaybackController;
-import teddy.director.client.rendering.controller.MovieSkinsController;
-import teddy.director.client.rendering.controller.ScenePlaybackController;
 import teddy.director.client.screen.DirectorScreen;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.screen.ingame.InGameHUD;
@@ -81,8 +84,9 @@ public class DirectorClient implements ClientModInitializer {
 	private static boolean countingDownPlayerPathRecording = false;
 
 	private static final MovieSkinsController skinsController = new MovieSkinsController();
-	private static final BlockStatePlaybackController bsPlaybackController = new BlockStatePlaybackController();
+	private static BlockStatePlaybackController bsPlaybackController = null;
 	private static final ScenePlaybackController scenePlaybackController = new ScenePlaybackController();
+	private static SoundPlaybackController soundPlaybackController = null;
 
 	public static MovieData currentMovie = null;
 	public static volatile SceneData currentScene = null;
@@ -92,6 +96,7 @@ public class DirectorClient implements ClientModInitializer {
 	public void onInitializeClient() {
 		ClientEntities.registerAll();
 		DirectorKeybinds.registerKeyMappings();
+		OneTimePlaybackPausedListeners.init();
 
 		registerEntityRenderers();
 		registerEventCallbacks();
@@ -101,7 +106,6 @@ public class DirectorClient implements ClientModInitializer {
 
 		minecraft = Minecraft.getInstance();
 
-		bsPlaybackController.init();
 		Scheduler.init();
 	}
 
@@ -139,6 +143,11 @@ public class DirectorClient implements ClientModInitializer {
 			if (isSinglePlayer) {
 				renderState.renderCamera = new RenderCamera();
 				integratedServer = client.getSingleplayerServer();
+
+				bsPlaybackController = new BlockStatePlaybackController(client, integratedServer);
+				soundPlaybackController = new SoundPlaybackController(client.getSoundManager(), integratedServer);
+
+				client.getSoundManager().addListener(soundPlaybackController);
 			}
 		});
 
@@ -170,6 +179,9 @@ public class DirectorClient implements ClientModInitializer {
 
 			if (isRecordingPlayerPath)
 				currPlayerPathRecording.savePlayerTransform(mc);
+
+			if (soundPlaybackController != null)
+				soundPlaybackController.tick();
 		});
 	}
 
@@ -215,20 +227,22 @@ public class DirectorClient implements ClientModInitializer {
 		try {
 			if (currentMovie != null) {
 				currentMovie.save();
-				Director.LOGGER.info("fjkdlsfjdklsdjklqsdfjklqsdfjklmqsdfjklmqsdfjklmqsdfkl");
 			}
 		} catch (IOException _) {
 		}
 
+		TrackedAllocations.freeAll();
+
+		Minecraft.getInstance().execute(() -> {
+			renderState.renderCamera.close();
+			renderState.renderCamera = null;
+
+			if (sceneRecorder != null)
+				sceneRecorder.close();
+		});
+
 		resetData();
-
 		inGameHUD.closeAll();
-
-		renderState.renderCamera.close();
-		renderState.renderCamera = null;
-
-		if (sceneRecorder != null)
-			sceneRecorder.close();
 	}
 
 	// --- HELPERS ---
@@ -482,7 +496,13 @@ public class DirectorClient implements ClientModInitializer {
 				}
 
 				numRenderedScenes += 1;
+
+				if (sceneRecorder.getSettings().mergeAudio)
+					inGameHUD.mergingAudio = true;
+
 				sceneRecorder.stop();
+
+				inGameHUD.mergingAudio = false;
 
 				if (shouldStopRenderingMovie)
 					break;
@@ -534,10 +554,12 @@ public class DirectorClient implements ClientModInitializer {
 
 		if (!currPlayerPathRecording.isEmpty()) {
 			BlockChangesData bsData = bsPlaybackController.stopRecording();
-			if (bsData != null) {
-				currPlayerPathRecording.blockChangesData = bsData;
+			currPlayerPathRecording.blockChangesData = bsData;
+
+			if (bsData != null)
 				integratedServer.execute(() -> bsPlaybackController.undoAllChanges(bsData));
-			}
+
+			currPlayerPathRecording.soundRecordingData = soundPlaybackController.stopRecording();
 
 			currentScene.addPlayerPath(currPlayerPathRecording);
 		}
@@ -552,7 +574,7 @@ public class DirectorClient implements ClientModInitializer {
 		if (countingDownPlayerPathRecording) return;
 
 		if (!isRecordingPlayerPath) {
-			if (inGameHUD.getRunPlayback())
+			if (inGameHUD.shouldRunPlayback())
 				renderState.shouldRenderScene = true;
 
 			playerPathCountdownSec = inGameHUD.getPlayerPathCountdownLengthSec();
@@ -567,11 +589,14 @@ public class DirectorClient implements ClientModInitializer {
 				isRecordingPlayerPath = true;
 				inGameHUD.playerPathRecordingStarted();
 
-				if (inGameHUD.getRunPlayback())
+				if (inGameHUD.shouldRunPlayback())
 					scenePlaybackController.startPlayback(inGameHUD.getStartPlaybackAt());
 
-				if (inGameHUD.getShouldSaveBSChanges())
+				if (inGameHUD.shouldSaveBSChanges())
 					bsPlaybackController.startRecording();
+
+				if (inGameHUD.shouldRecordSound())
+					soundPlaybackController.startRecording(() -> minecraft.player.position(), inGameHUD.getSoundRecordRadius());
 			});
 		}
 		else {
@@ -605,6 +630,10 @@ public class DirectorClient implements ClientModInitializer {
 
 	public static ScenePlaybackController getScenePlaybackController() {
 		return scenePlaybackController;
+	}
+
+	public static SoundPlaybackController getSoundPlaybackController() {
+		return soundPlaybackController;
 	}
 
 	public static boolean isActive() {

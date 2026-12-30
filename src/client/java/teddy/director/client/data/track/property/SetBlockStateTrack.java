@@ -33,9 +33,9 @@ public class SetBlockStateTrack extends AbstractPropertyTrack<SetBlockStateTrack
     }
 
     @Override
-    protected void saveKeyframe(Keyframe kf, DataOutputStream out) throws IOException {
-        NbtIo.write(NbtUtils.writeBlockState(kf.value.blockState), out);
-        out.writeLong(kf.value.blockPos.asLong());
+    protected void saveValue(Value v, DataOutputStream out) throws IOException {
+        NbtIo.write(NbtUtils.writeBlockState(v.blockState), out);
+        out.writeLong(v.blockPos.asLong());
     }
 
     @Override
@@ -46,7 +46,7 @@ public class SetBlockStateTrack extends AbstractPropertyTrack<SetBlockStateTrack
     }
 
     @Override
-    protected boolean drawKeyframeEditData(Keyframe kf) {
+    protected boolean drawKeyframeValueEdit(Keyframe kf) {
         BlockPos blockPos = kf.value.blockPos;
         BlockState bs = kf.value.blockState;
 

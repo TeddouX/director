@@ -91,7 +91,7 @@ public class DummyEntityRenderer extends EntityRenderer<DummyEntity, DummyEntity
         state.delegateEntityType = target;
         state.animState = entity.animationState;
 
-        ((Director$LivingEntityRenderState) state.delegateState).director$setAnimState(entity.animationState);
+        ((DirectorLivingEntityRenderState) state.delegateState).director$setAnimState(entity.animationState);
     }
 
     @Override

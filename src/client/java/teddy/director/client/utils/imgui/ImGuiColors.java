@@ -14,6 +14,7 @@ public class ImGuiColors {
     public static final int BB_HOVERED = ImColor.rgb(88, 157, 252);
     public static final int KEYFRAME_SELECTED = ImColor.rgb(0, 106, 255);
     public static final int BLOCK_SELECTED = ImColor.rgb(245, 255, 61);
+    public static final int LIGHT_PURPLE = ImColor.rgb(136, 0, 255);
     public static final int GIZMO_X = ImColor.rgb(255, 0, 0);
     public static final int GIZMO_Y = ImColor.rgb(0, 255, 0);
     public static final int GIZMO_Z = ImColor.rgb(0, 0, 255);

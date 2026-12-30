@@ -6,6 +6,7 @@ import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.systems.CommandEncoder;
 import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.GpuTexture;
+import org.jspecify.annotations.Nullable;
 import teddy.director.Director;
 import teddy.director.client.data.SceneData;
 import teddy.director.client.rendering.RenderCamera;
@@ -16,17 +17,18 @@ import java.nio.file.Path;
 
 public class SceneRecorder {
     private final Settings settings;
-    private GpuBuffer[] readbacks;
-    private volatile FFMpegVideoEncoder videoEncoder;
+    private GpuBuffer[] videoReadbacks;
+    private volatile @Nullable FFMpegVideoEncoder videoEncoder;
+    private volatile @Nullable FFMpegAudioEncoder audioEncoder;
 
     private boolean hasError = false;
 
     public SceneRecorder(Settings settings) {
         this.settings = settings;
 
-        readbacks = new GpuBuffer[settings.numBuffers];
-        for (int i = 0; i < readbacks.length; i++) {
-            readbacks[i] = RenderSystem.getDevice().createBuffer(
+        videoReadbacks = new GpuBuffer[settings.numBuffers];
+        for (int i = 0; i < videoReadbacks.length; i++) {
+            videoReadbacks[i] = RenderSystem.getDevice().createBuffer(
                     () -> "Recorder Readback #%d",
                     GpuBuffer.USAGE_COPY_DST | GpuBuffer.USAGE_MAP_READ,
                     settings.width * settings.height * 4L
@@ -39,40 +41,76 @@ public class SceneRecorder {
     }
 
     public void stop() {
-        FFMpegVideoEncoder enc = videoEncoder;
+        FFMpegAudioEncoder audioEnc = audioEncoder;
+        audioEncoder = null;
+        if (audioEnc != null) audioEnc.close();
+
+        FFMpegVideoEncoder vidEnc = videoEncoder;
         videoEncoder = null;
-        if (enc != null)
-            enc.finish();
+        if (vidEnc != null){
+            vidEnc.finish();
+
+            if (settings.mergeAudio && audioEnc != null) {
+                try {
+                    audioEnc.mergeIntoVideo(vidEnc.getOutput(), settings.debugVideo);
+                } catch (IOException e) {
+                    Director.LOGGER.info("Failed to merge video and audio file", e);
+                }
+            }
+        }
 
         RenderClock.stop();
     }
 
     public void start(SceneData scene) throws IOException {
-        this.videoEncoder = new FFMpegVideoEncoder(
-                getOutputFile(scene),
+        videoEncoder = new FFMpegVideoEncoder(
+                getVideoOutputFile(scene),
                 settings.width, settings.height,
                 settings.fps,
                 settings.numBuffers,
-                settings.debugLog
+                settings.debugVideo
         );
+
+        if (settings.recordAudio) {
+            audioEncoder = new FFMpegAudioEncoder(
+                    getAudioOutputFile(scene),
+                    settings.fps,
+                    settings.audioGain,
+                    settings.debugAudio
+            );
+        }
 
         RenderClock.fps = settings.fps;
         RenderClock.start();
     }
 
     public void close() {
-        if (readbacks == null)
+        if (videoReadbacks == null)
             return;
 
-        for (GpuBuffer buf : readbacks)
+        for (GpuBuffer buf : videoReadbacks)
             buf.close();
 
-        readbacks = null;
+        videoReadbacks = null;
     }
 
     public void captureFrame(RenderCamera cam) {
+        FFMpegAudioEncoder audioEncoder = this.audioEncoder;
+        if (audioEncoder != null) {
+            try {
+                audioEncoder.update();
+            } catch (IOException e) {
+                Director.LOGGER.error("Audio encoder failed: ", e);
+
+                hasError = true;
+                stop();
+
+                return;
+            }
+        }
+
         FFMpegVideoEncoder encoder = this.videoEncoder;
-        GpuBuffer[] readbacks = this.readbacks;
+        GpuBuffer[] readbacks = this.videoReadbacks;
         if (encoder == null || readbacks == null) return;
 
         RenderTarget target = cam.getRenderTarget();
@@ -113,25 +151,37 @@ public class SceneRecorder {
 
             RenderClock.advance();
         } catch (Exception e) {
-            if (e instanceof InterruptedException)
-                Director.LOGGER.error("Encoder got interrupted");
-            else
-                Director.LOGGER.error("Encoder failed: ", e);
+            if (!(e instanceof InterruptedException))
+                Director.LOGGER.error("Video encoder failed: ", e);
 
             hasError = true;
             stop();
         }
     }
 
-    public Path getOutputFile(SceneData scene) {
+    private Path getVideoOutputFile(SceneData scene) {
         return settings.outputFolderPath().resolve(scene.name + ".mp4");
+    }
+
+    private Path getAudioOutputFile(SceneData scene) {
+        return settings.outputFolderPath().resolve(scene.name + ".wav");
+    }
+
+    public Settings getSettings() {
+        return settings;
     }
 
     public static class Settings {
         public int width = 1920, height = 1080;
         public int fps = 60;
         public int numBuffers = 3;
-        public boolean debugLog = false;
+        public boolean debugVideo = false;
+
+        public boolean recordAudio = true;
+        public float audioGain = 1f;
+        public boolean mergeAudio = false;
+        public boolean debugAudio = false;
+
         public String outputFolder;
 
         public Settings() {}

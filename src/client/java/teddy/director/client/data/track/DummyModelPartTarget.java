@@ -22,7 +22,7 @@ import teddy.director.client.data.track.property.TrackType;
 import teddy.director.client.data.track.property.Vec3PropertyTrack;
 import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.entity.rendering.ModelPartLookup;
-import teddy.director.client.rendering.controller.ScenePlaybackController;
+import teddy.director.client.playback.ScenePlaybackController;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.utils.imgui.ImGuiRendering;
 

@@ -1,4 +1,4 @@
-package teddy.director.client.rendering.controller;
+package teddy.director.client.playback;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -16,6 +16,7 @@ import teddy.director.client.data.TimelineData;
 import teddy.director.client.data.track.AbstractTarget;
 import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.DummyEntity;
+import teddy.director.client.playback.event.PlaybackPausedCallback;
 import teddy.director.client.recording.SceneRecorder;
 
 import java.util.HashMap;
@@ -53,6 +54,8 @@ public class ScenePlaybackController {
 
     public void pausePlayback() {
         running = false;
+
+        PlaybackPausedCallback.EVENT.invoker().call();
     }
 
     public long playbackCurrMilli() {
@@ -80,6 +83,8 @@ public class ScenePlaybackController {
         boolean shouldStop = recorderFailed || DirectorClient.shouldStopRenderingMovie();
         if (shouldStop || lastMs != -1 && currMs >= lastMs) {
             onFinishedRun.accept(!shouldStop);
+            PlaybackPausedCallback.EVENT.invoker().call();
+
             running = false;
             lastMs = -1;
 
@@ -160,6 +165,10 @@ public class ScenePlaybackController {
 
     public long getCurrMs() {
         return currMs;
+    }
+
+    public long getCurrTick() {
+        return getCurrMs() * 1000 / 20;
     }
 
     public long getLastMs() {

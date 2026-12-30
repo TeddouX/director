@@ -37,7 +37,7 @@ public class RenderCamera {
     }
 
     public void updateMcCam(Minecraft mc) {
-        Director$Camera mcCam = (Director$Camera) mc.gameRenderer.mainCamera();
+        DirectorCamera mcCam = (DirectorCamera) mc.gameRenderer.mainCamera();
         mcCam.director$setRotation(rot);
         mcCam.director$setPosition(pos);
         mcCam.director$overrideTransform();
@@ -54,7 +54,7 @@ public class RenderCamera {
                         OptionalDouble.empty()
                 )
         ) {
-            pass.setPipeline(RenderPipelines.FORCE_ALPHA);
+            pass.setPipeline(DirectorRenderPipelines.FORCE_ALPHA);
             pass.draw(3, 1, 0, 0);
         }
     }

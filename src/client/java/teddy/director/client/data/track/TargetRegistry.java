@@ -62,6 +62,7 @@ public class TargetRegistry {
         register(DummyModelPartTarget.ID, DummyModelPartTarget::new);
         register(DummyTarget.ID, DummyTarget::new);
         register(BlockStateTarget.ID, BlockStateTarget::new);
+        register(SoundTarget.ID, SoundTarget::new);
 
         registrationFinished();
     }

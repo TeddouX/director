@@ -11,7 +11,7 @@ import net.minecraft.client.Minecraft;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.MovieData;
 import teddy.director.client.rendering.RenderCamera;
-import teddy.director.client.rendering.controller.ScenePlaybackController;
+import teddy.director.client.playback.ScenePlaybackController;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.imgui.ImGuiColors;
 import teddy.director.client.utils.imgui.ImGuiRendering;
@@ -30,10 +30,13 @@ public class InGameHUD {
     private final ImBoolean shouldSaveBSChanges = new ImBoolean(true);
     private final ImBoolean runPlayback = new ImBoolean(false);
     private final ImLong startPlaybackAt = new ImLong(0);
+    private final ImBoolean recordSound = new ImBoolean(false);
+    private final float[] soundRecordRadius = new float[]{ 10 };
     private final int[] playerPathCountdownLengthSec = new int[]{ DirectorClient.getPlayerPathCountdownSec() };
 
     private long totalMovieLength = 0;
     private long renderedScenesMs = 0;
+    public boolean mergingAudio = false;
 
     public void tick() {
         if (playerPathRecordingCountingDown)
@@ -90,6 +93,8 @@ public class InGameHUD {
 
         ImGui.checkbox("Save block changes ?", shouldSaveBSChanges);
 
+        ImGui.separator();
+
         ImGui.checkbox("Run playback ?", runPlayback);
         if (runPlayback.get()) {
             ImGui.indent();
@@ -98,6 +103,17 @@ public class InGameHUD {
                 startPlaybackAt.set(TimelineWindow.playhead.getMs());
             ImGui.unindent();
         }
+
+        ImGui.separator();
+
+        ImGui.checkbox("Record sound ?", recordSound);
+        if (recordSound.get()) {
+            ImGui.indent();
+            ImGui.dragFloat("Record radius (blocks)", soundRecordRadius, 0.01f, 1, 100);
+            ImGui.unindent();
+        }
+
+        ImGui.separator();
 
         ImGui.dragInt("Countdown duration (seconds)", playerPathCountdownLengthSec, 0.01f, 0, 10);
 
@@ -123,26 +139,36 @@ public class InGameHUD {
         );
 
         if (ImGui.begin("Render Movie")) {
-            int fps = Minecraft.getInstance().getFps();
-            ImGui.text("FPS: %d (ft: %.03f)".formatted(fps, (float)1/fps));
+            if (mergingAudio) {
+                int dots = (int) (ImGui.getTime() * 3) % 3 + 1;
+                ImGui.text("Merging audio into video" + ".".repeat(dots));
+            }
+            else {
+                int fps = Minecraft.getInstance().getFps();
+                ImGui.text("FPS: %d (ft: %.03fms)".formatted(fps, (float)1/fps));
 
-            ImGui.separatorText("Movie");
-            ImGui.text("Movie : %.03fs/%.03fs".formatted((float)renderedScenesMs/1000, (float)totalMovieLength/1000));
-            ImGui.progressBar((float)renderedScenesMs/totalMovieLength, -1f, 0f, "###progressbar");
+                ImGui.separatorText("Movie");
+                ImGui.text("Movie : %.03fs/%.03fs".formatted((float)renderedScenesMs/1000, (float)totalMovieLength/1000));
+                ImGui.progressBar((float)renderedScenesMs/totalMovieLength, -1f, 0f, "###progressbar");
 
-            ImGui.separatorText("Scenes");
-            ImGui.text("Rendered scenes: %d/%d".formatted(DirectorClient.getNumRenderedScenes(), DirectorClient.currentMovie.scenes.size()));
-            ImGui.text("Scene \"%s\": %.03fs/%.03fs".formatted(
-                    DirectorClient.currentScene.name,
-                    (float)controller.getCurrMs()/1000,
-                    (float)controller.getLastMs()/1000)
-            );
-            ImGui.progressBar((float)controller.getCurrMs()/controller.getLastMs(), -1f, 0f, "###progressbar");
+                ImGui.separatorText("Scenes");
 
-            ImGui.separator();
+                ImGui.text("Rendered scenes: %d/%d".formatted(DirectorClient.getNumRenderedScenes(), DirectorClient.currentMovie.scenes.size()));
 
-            if (ImGui.button("Cancel rendering"))
-                DirectorClient.stopRendering();
+                if (DirectorClient.currentScene != null) {
+                    ImGui.text("Scene \"%s\": %.03fs/%.03fs".formatted(
+                            DirectorClient.currentScene.name,
+                            (float)controller.getCurrMs()/1000,
+                            (float)controller.getLastMs()/1000)
+                    );
+                    ImGui.progressBar((float)controller.getCurrMs()/controller.getLastMs(), -1f, 0f, "###progressbar");
+                }
+
+                ImGui.separator();
+
+                if (ImGui.button("Cancel rendering"))
+                    DirectorClient.stopRendering();
+            }
         }
         ImGui.end();
 
@@ -201,11 +227,11 @@ public class InGameHUD {
         totalMovieLength = 0;
     }
 
-    public boolean getShouldSaveBSChanges() {
+    public boolean shouldSaveBSChanges() {
         return shouldSaveBSChanges.get();
     }
 
-    public boolean getRunPlayback() {
+    public boolean shouldRunPlayback() {
         return runPlayback.get();
     }
 
@@ -215,6 +241,14 @@ public class InGameHUD {
 
     public int getPlayerPathCountdownLengthSec() {
         return playerPathCountdownLengthSec[0];
+    }
+
+    public boolean shouldRecordSound() {
+        return recordSound.get();
+    }
+
+    public float getSoundRecordRadius() {
+        return soundRecordRadius[0];
     }
 
     public enum Mode {

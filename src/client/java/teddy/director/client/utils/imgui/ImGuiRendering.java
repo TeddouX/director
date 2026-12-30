@@ -131,6 +131,17 @@ public class ImGuiRendering {
         ), color);
     }
 
+    public static void drawCubeOutline(Vec3 pos, float halfSize, int color) {
+        drawBoundingBox(new AABB(
+                pos.x() - halfSize,
+                pos.y() - halfSize,
+                pos.z() - halfSize,
+                pos.x() + halfSize,
+                pos.y() + halfSize,
+                pos.z() + halfSize
+        ), color);
+    }
+
     public static void resetGizmos() {
         isUsingAnyGizmos = false;
         gizmoID = 0;

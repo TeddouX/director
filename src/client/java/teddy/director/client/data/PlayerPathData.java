@@ -5,6 +5,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.world.phys.Vec3;
 import org.jetbrains.annotations.Nullable;
+import teddy.director.client.data.sound.SoundRecordingData;
+import teddy.director.client.entity.DirectorLivingEntity;
 import teddy.director.client.mixin.access.LivingEntityAccessor;
 import teddy.director.client.utils.Compression;
 
@@ -23,6 +25,7 @@ public class PlayerPathData {
     private static final String SAVE_FOLDER_NAME = "baked_player_paths";
 
     public @Nullable BlockChangesData blockChangesData = null;
+    public @Nullable SoundRecordingData soundRecordingData = null;
     public List<Tick> ticks = new ArrayList<>();
     public String name = "Unnamed";
     public UUID uuid = UUID.randomUUID();
@@ -47,7 +50,7 @@ public class PlayerPathData {
                 player.yBodyRot,
                 player.yHeadRot,
                 ((LivingEntityAccessor)player).director$getCurrentSwingDuration(),
-                player.isCrouching(), player.swinging
+                player.isCrouching(), ((DirectorLivingEntity) player).director$swungThisTick()
         ));
     }
 
@@ -67,8 +70,8 @@ public class PlayerPathData {
         byte[] compressedTickBytes = Compression.compress(ticksToBytes(ticks));
         saveData.positionsB64 = Base64.getEncoder().encodeToString(compressedTickBytes);
 
-        if (blockChangesData != null)
-            saveData.blockChangesDataB64 = blockChangesData.save();
+        if (blockChangesData != null) saveData.blockChangesDataB64 = blockChangesData.save();
+        if (soundRecordingData != null) saveData.soundsDataB64 = soundRecordingData.save();
 
         Files.writeString(getSaveFilePath(sceneFolderPath, uuid), gson.toJson(saveData));
     }
@@ -87,8 +90,11 @@ public class PlayerPathData {
             ByteBuffer decompressed = ByteBuffer.wrap(Compression.decompress(compressed));
             data.ticks = ticksFromBytes(decompressed, saveData.numPositions, saveData.version);
 
-            if (saveData.blockChangesDataB64 != null)
+            if (saveData.blockChangesDataB64 != null && !saveData.blockChangesDataB64.isEmpty())
                 data.blockChangesData = BlockChangesData.load(saveData.blockChangesDataB64);
+
+            if (saveData.soundsDataB64 != null && !saveData.soundsDataB64.isEmpty())
+                data.soundRecordingData = SoundRecordingData.load(saveData.soundsDataB64);
         }
 
         return data;
@@ -131,7 +137,7 @@ public class PlayerPathData {
             float yBodyRot,
             float yHeadRot,
             int currentSwingDuration,
-            boolean sneaking, boolean swinging
+            boolean sneaking, boolean swung
     ) {
         public static final int SIZE = 3 * Float.BYTES + 3 * Short.BYTES + Short.BYTES + 1;
 
@@ -146,7 +152,7 @@ public class PlayerPathData {
 
             buf.putShort((short)currentSwingDuration);
 
-            buf.put((byte) ((sneaking ? 0b001 : 0) | (swinging ? 0b100 : 0)));
+            buf.put((byte) ((sneaking ? 0b001 : 0) | (swung ? 0b100 : 0)));
         }
 
         public static Tick fromBytes(ByteBuffer buf, @SuppressWarnings("unused") int version) {
@@ -181,5 +187,6 @@ public class PlayerPathData {
         int numPositions;
         String positionsB64;
         String blockChangesDataB64;
+        String soundsDataB64;
     }
 }

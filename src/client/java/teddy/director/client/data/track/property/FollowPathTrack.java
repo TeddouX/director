@@ -24,8 +24,7 @@ public class FollowPathTrack extends AbstractPropertyTrack<FollowPathTrack.Value
     }
 
     @Override
-    protected void saveKeyframe(Keyframe kf, DataOutputStream out) throws IOException {
-        Value v = kf.value;
+    protected void saveValue(Value v, DataOutputStream out) throws IOException {
         boolean hasPath = v.pathUUID != null;
 
         out.writeBoolean(hasPath);
@@ -36,6 +35,7 @@ public class FollowPathTrack extends AbstractPropertyTrack<FollowPathTrack.Value
 
         out.writeBoolean(v.playbackBlockChanges);
         out.writeBoolean(v.doBlockBreakEffects);
+        out.writeBoolean(v.playbackSounds);
     }
 
     @Override
@@ -50,11 +50,12 @@ public class FollowPathTrack extends AbstractPropertyTrack<FollowPathTrack.Value
 
         boolean enableBlockChangePlayback = in.readBoolean();
         boolean doBlockBreakEffects = in.readBoolean();
-        return new Value(this, uuid, enableBlockChangePlayback, doBlockBreakEffects);
+        boolean playbackSounds = in.readBoolean();
+        return new Value(this, uuid, enableBlockChangePlayback, doBlockBreakEffects, playbackSounds);
     }
 
     @Override
-    protected boolean drawKeyframeEditData(Keyframe kf) {
+    protected boolean drawKeyframeValueEdit(Keyframe kf) {
         List<PlayerPathData> paths = DirectorClient.currentScene.getOrderedPaths();
         ImGui.bulletText("Select Track");
 
@@ -92,6 +93,13 @@ public class FollowPathTrack extends AbstractPropertyTrack<FollowPathTrack.Value
                     dirty = true;
                 }
             }
+
+            if (path.soundRecordingData != null) {
+                if (ImGui.checkbox("Enable sound playback", kf.value.playbackSounds)) {
+                    kf.value.playbackSounds = !kf.value.playbackSounds;
+                    dirty = true;
+                }
+            }
         }
 
         return dirty;
@@ -114,16 +122,22 @@ public class FollowPathTrack extends AbstractPropertyTrack<FollowPathTrack.Value
         public @Nullable UUID pathUUID = null;
         public boolean playbackBlockChanges = false;
         public boolean doBlockBreakEffects = false;
+        public boolean playbackSounds = false;
 
         public Value(FollowPathTrack parent) {
             this.parent = parent;
         }
 
-        public Value(FollowPathTrack parent, @Nullable UUID pathUUID, boolean enableBlockChangePlayback, boolean doBlockBreakEffects) {
+        public Value(
+                FollowPathTrack parent,
+                @Nullable UUID pathUUID,
+                boolean enableBlockChangePlayback, boolean doBlockBreakEffects, boolean playbackSounds
+        ) {
             this.parent = parent;
             this.pathUUID = pathUUID;
             this.playbackBlockChanges = enableBlockChangePlayback;
             this.doBlockBreakEffects = doBlockBreakEffects;
+            this.playbackSounds = playbackSounds;
         }
 
         public @Nullable PlayerPathData getPath() {

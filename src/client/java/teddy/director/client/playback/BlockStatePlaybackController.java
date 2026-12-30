@@ -1,12 +1,11 @@
-package teddy.director.client.rendering.controller;
+package teddy.director.client.playback;
 
-import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.server.IntegratedServer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.block.Block;
@@ -14,25 +13,25 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.ValueInput;
+import teddy.director.Director;
 import teddy.director.client.data.BlockChangesData;
 
 import java.util.HashMap;
 import java.util.Map;
 
 public class BlockStatePlaybackController {
-    private Minecraft mc;
-    private MinecraftServer server;
+    private static final int FAKE_ID_BASE = 0x40000000;
+
+    private final Minecraft mc;
+    private final IntegratedServer server;
+
     private boolean recording = false;
     private BlockChangesData data = null;
     private int startTick = -1;
 
-    private final int FAKE_ID_BASE = 0x40000000;
-
-    public void init() {
-        mc = Minecraft.getInstance();
-
-        ClientPlayConnectionEvents.JOIN.register((_, _, client) -> server = client.getSingleplayerServer());
-        ClientPlayConnectionEvents.DISCONNECT.register((_, _) -> server = null);
+    public BlockStatePlaybackController(Minecraft mc, IntegratedServer server) {
+        this.mc = mc;
+        this.server = server;
     }
 
     public void onBlockStateChange(
@@ -73,8 +72,10 @@ public class BlockStatePlaybackController {
     }
 
     public void undoAllChanges(BlockChangesData data) {
-        for (BlockChangesData.Change change : data.changes)
+        for (BlockChangesData.Change change : data.changes.reversed()) {
             undoChange(change, true);
+            Director.LOGGER.info("Change undone {} <- {}", change.oldBS(), change.newBS());
+        }
     }
 
     public void undoChange(BlockChangesData.Change change, boolean updateServer) {

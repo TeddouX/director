@@ -3,11 +3,11 @@ package teddy.director.client.mixin;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
-import teddy.director.client.entity.rendering.Director$LivingEntityRenderState;
+import teddy.director.client.entity.rendering.DirectorLivingEntityRenderState;
 import teddy.director.client.entity.rendering.DummyEntityAnimationState;
 
 @Mixin(LivingEntityRenderState.class)
-public abstract class LivingEntityRenderStateMixin implements Director$LivingEntityRenderState {
+public abstract class LivingEntityRenderStateMixin implements DirectorLivingEntityRenderState {
     @Unique private DummyEntityAnimationState director$animState;
 
     @Override

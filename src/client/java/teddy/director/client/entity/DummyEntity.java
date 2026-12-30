@@ -60,9 +60,9 @@ public class DummyEntity extends Entity {
     }
 
     public void swing() {
-        if (!this.swinging || this.swingTime >= currentSwingDuration / 2 || this.swingTime < 0) {
-            this.swingTime = -1;
-            this.swinging = true;
+        if (!swinging || swingTime >= currentSwingDuration/2 || swingTime < 0) {
+            swingTime = -1;
+            swinging = true;
         }
     }
 
@@ -77,7 +77,7 @@ public class DummyEntity extends Entity {
             swingTime = 0;
         }
 
-        attackAnim = (float)swingTime / currentSwingDuration;
+        attackAnim = (float) swingTime / currentSwingDuration;
     }
 
     public float getAttackAnim(final float a) {

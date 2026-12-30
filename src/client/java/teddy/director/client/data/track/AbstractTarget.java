@@ -8,6 +8,7 @@ import imgui.type.ImBoolean;
 import teddy.director.client.data.SceneData;
 import teddy.director.client.data.TimelineData;
 import teddy.director.client.data.track.property.AbstractPropertyTrack;
+import teddy.director.client.data.track.property.TrackType;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.Named;
 
@@ -64,8 +65,11 @@ public abstract class AbstractTarget extends Named {
         obj.addProperty("name", name);
 
         JsonArray propArray = new JsonArray();
-        for (AbstractPropertyTrack<?> propertyTrack : propertyTracks)
-            propArray.add(propertyTrack.save(gson));
+        for (AbstractPropertyTrack<?> propertyTrack : propertyTracks) {
+            JsonObject trackObj = propertyTrack.save(gson);
+            trackObj.addProperty("type", propertyTrack.getType().ordinal());
+            propArray.add(trackObj);
+        }
 
         obj.add("prop_tracks", propArray);
     }
@@ -75,9 +79,14 @@ public abstract class AbstractTarget extends Named {
         if (obj.has("name")) name = obj.get("name").getAsString();
 
         JsonArray propArray = obj.getAsJsonArray("prop_tracks");
-        for (int i = 0; i < propertyTracks.size(); i++) {
+        for (int i = 0; i < propArray.size(); i++) {
             JsonObject trackObj = propArray.get(i).getAsJsonObject();
-            propertyTracks.get(i).load(trackObj, gson);
+            TrackType trackType = TrackType.values()[trackObj.get("type").getAsInt()];
+
+            for (AbstractPropertyTrack<?> track : propertyTracks) {
+                if (track.getType() == trackType)
+                    propertyTracks.get(i).load(trackObj, gson);
+            }
         }
     }
 

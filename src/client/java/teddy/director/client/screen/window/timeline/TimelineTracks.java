@@ -17,6 +17,7 @@ import java.util.List;
 
 public class TimelineTracks {
     private static final long KF_MOVE_CAUGHT_RIGHT_CLICK = -2;
+    private static final float KF_MOVE_DELAY = .2f;
     private static final float TRACK_HEIGHT = 26;
     private static final float KEYFRAME_HALF_WIDTH = 6;
     private static final float KEYFRAME_HALF_HEIGHT = 6;
@@ -32,6 +33,8 @@ public class TimelineTracks {
     private AbstractPropertyTrack<?> rightClickTrack = null;
     private AbstractPropertyTrack<?>.Keyframe selectedKeyframe = null;
     public boolean isMovingKf = false;
+    private boolean isWaitingToMoveKf = false;
+    private double holdKeyframeStartTime = 0f;
 
     public float startPosX = ImGui.getStyle().getWindowPaddingX();
     public float endPosY = 0f;
@@ -139,7 +142,7 @@ public class TimelineTracks {
                     if (target.hasEditWindow() && ImGui.menuItem("Edit"))
                         target.openEditWindow();
 
-                    if (ImGui.beginMenu("Add tracked property...")) {
+                    if (ImGui.beginMenu("Add property...")) {
                         boolean drawAny = false;
                         for (AbstractPropertyTrack<?> track : target.getTracks()) {
                             if (track.used) continue;
@@ -268,7 +271,7 @@ public class TimelineTracks {
         }
 
         if (rightClickTrack == track && ImGui.beginPopup("track_name_rclick_menu")) {
-            if (ImGui.menuItem("Remove tracked property")) {
+            if (ImGui.menuItem("Remove property")) {
                 rightClickTrack.used = false;
                 rightClickTrack = null;
             }
@@ -311,7 +314,7 @@ public class TimelineTracks {
         );
 
         boolean trackHovered = ImGui.isWindowHovered() && mouseX >= startPosX && mouseY >= top && mouseY < top + TRACK_HEIGHT;
-        if (!caughtRClick && trackHovered && ImGui.isMouseReleased(ImGuiMouseButton.Right)) {
+        if (track.canCreateKeyframes() && !caughtRClick && trackHovered && ImGui.isMouseReleased(ImGuiMouseButton.Right)) {
             rightClickTrack = track;
             ImGui.openPopup("track_rclick_menu");
         }
@@ -343,17 +346,12 @@ public class TimelineTracks {
             long kfDuration = track.getKeyframeDurationMs(kf);
             if (kfDuration > 0) {
                 float endX = TimelineWindow.msToX(kf.ms + kfDuration);
-                boolean startVisible = kfX >= startPosX && kfX <= windowEndX;
-                boolean endVisible = endX >= startPosX && endX <= windowEndX;
-
-                if (startVisible || endVisible) {
-                    dl.addLine(
-                            Math.max(startPosX, kfX), trackMiddle,
-                            Math.min(windowEndX, endX), trackMiddle,
-                            ImGuiColors.withAlpha(color),
-                            2
-                    );
-                }
+                dl.addLine(
+                        Math.max(startPosX, kfX), trackMiddle,
+                        Math.min(windowEndX, endX), trackMiddle,
+                        ImGuiColors.withAlpha(color),
+                        2
+                );
             }
         }
 
@@ -391,8 +389,18 @@ public class TimelineTracks {
                 kfX + KEYFRAME_HALF_HEIGHT, trackY + TRACK_HEIGHT
         );
 
-        if (isMovingKf && !ImGui.isMouseDown(ImGuiMouseButton.Left))
+        if ((isMovingKf || isWaitingToMoveKf) && !ImGui.isMouseDown(ImGuiMouseButton.Left)) {
             isMovingKf = false;
+            isWaitingToMoveKf = false;
+        }
+
+        if (isWaitingToMoveKf && ImGui.isMouseDown(ImGuiMouseButton.Left)) {
+            double holdDuration = ImGui.getTime() - holdKeyframeStartTime;
+            if (holdDuration >= KF_MOVE_DELAY) {
+                isMovingKf = true;
+                holdKeyframeStartTime = 0;
+            }
+        }
 
         if (isMouseOverKf && ImGui.isMouseReleased(ImGuiMouseButton.Right)) {
             selectedKeyframe = kf;
@@ -408,7 +416,8 @@ public class TimelineTracks {
         boolean canDrag = !TimelineWindow.playhead.isMovingPlayhead && !DirectorScreen.uiBusyLastFrame;
         if (isMouseOverKf && ImGui.isMouseDown(ImGuiMouseButton.Left) && !isMovingKf && canDrag) {
             selectedKeyframe = kf;
-            isMovingKf = true;
+            isWaitingToMoveKf = true;
+            holdKeyframeStartTime = ImGui.getTime();
 
             TimelineWindow.playhead.setMs(kf.ms);
             DirectorClient.getScenePlaybackController().updateAtMs(kf.ms);
@@ -426,7 +435,7 @@ public class TimelineTracks {
                 ImGui.endPopup();
             }
 
-            if (isMovingKf) {
+            if (isMovingKf && track.canMoveKeyframes()) {
                 float mouseX = TimelineWindow.mousePos.x;
                 return TimelineWindow.xToMsClampedToVisible(mouseX, TimelineWindow.getWindowOrigin(), TimelineWindow.getWindowSize());
             }

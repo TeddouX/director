@@ -34,10 +34,10 @@ public class Vec3PropertyTrack extends AbstractPropertyTrack<Vec3> {
     }
 
     @Override
-    protected void saveKeyframe(Keyframe kf, DataOutputStream out) throws IOException {
-        out.writeFloat((float)kf.value.x());
-        out.writeFloat((float)kf.value.y());
-        out.writeFloat((float)kf.value.z());
+    protected void saveValue(Vec3 v, DataOutputStream out) throws IOException {
+        out.writeFloat((float) v.x());
+        out.writeFloat((float) v.y());
+        out.writeFloat((float) v.z());
     }
 
     @Override
@@ -49,7 +49,7 @@ public class Vec3PropertyTrack extends AbstractPropertyTrack<Vec3> {
     }
 
     @Override
-    protected boolean drawKeyframeEditData(Keyframe kf) {
+    protected boolean drawKeyframeValueEdit(Keyframe kf) {
         Vec3 v = kf.value.scale(convertToRadians ? Mth.RAD_TO_DEG : 1);
         float[] value = new float[]{ (float)v.x(), (float)v.y(), (float)v.z() };
 

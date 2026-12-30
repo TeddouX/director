@@ -8,7 +8,10 @@ public enum TrackType {
     POS_OFFSET("Pos Offset", ImColor.rgb(255, 0, 127)),
     ROTATION("Rotation", ImColor.rgb(0, 0, 255)),
     FOLLOW_TRACK("Follow Track", ImColor.rgb(255, 238, 0)),
-    SET_BLOCK_STATE("Block State", ImGuiColors.BLOCK_SELECTED);
+    SET_BLOCK_STATE("Block State", ImGuiColors.BLOCK_SELECTED),
+    PLAY_SOUND("Play Sound", ImGuiColors.LIGHT_PURPLE),
+    PLAY_MUSIC("Play Music", ImColor.rgb(81, 0, 255)),
+    RECORDED_SOUNDS("Recorded Sounds", ImColor.rgb(255, 183, 0));
 
     final String name;
     final int color;

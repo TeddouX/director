@@ -9,7 +9,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
-import teddy.director.client.rendering.Director$Camera;
+import teddy.director.client.rendering.DirectorCamera;
 import teddy.director.client.rendering.Rotation2D;
 
 public class Freecam {
@@ -50,7 +50,7 @@ public class Freecam {
 
     public static void update(Minecraft mc) {
         if (DirectorScreen.active) {
-            Director$Camera cam = (Director$Camera) mc.gameRenderer.mainCamera();
+            DirectorCamera cam = (DirectorCamera) mc.gameRenderer.mainCamera();
             cam.director$setRotation(rot);
             cam.director$setPosition(pos);
             cam.director$overrideTransform();

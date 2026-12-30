@@ -64,6 +64,8 @@ public abstract class AbstractPropertyTrack<T> {
 
         ByteArrayOutputStream bytes = new ByteArrayOutputStream();
         try (DataOutputStream out = new DataOutputStream(new BufferedOutputStream(new GZIPOutputStream(bytes)))) {
+            saveAdditional(out);
+
             for (Keyframe kf : keyframes.values()) {
                 out.writeLong(kf.ms);
                 out.writeByte(kf.easing.ordinal());
@@ -76,7 +78,7 @@ public abstract class AbstractPropertyTrack<T> {
                     out.writeFloat(kf.easingParam2);
                 }
 
-                saveKeyframe(kf, out);
+                saveValue(kf.value, out);
             }
         }
 
@@ -98,6 +100,8 @@ public abstract class AbstractPropertyTrack<T> {
         String keyframesB64 = obj.has("keyframesB64") ? obj.get("keyframesB64").getAsString() : "";
         byte[] b64 = Base64.getDecoder().decode(keyframesB64);
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(new GZIPInputStream(new ByteArrayInputStream(b64))))) {
+            loadAdditional(in);
+
             for (int i = 0; i < numKeyframes; i++) {
                 long kfMs = in.readLong();
 
@@ -132,9 +136,13 @@ public abstract class AbstractPropertyTrack<T> {
         return this;
     }
 
-    protected abstract void saveKeyframe(Keyframe kf, DataOutputStream out) throws IOException;
+    protected abstract void saveValue(T value, DataOutputStream out) throws IOException;
 
     protected abstract T loadValue(DataInputStream in, int inVersion) throws IOException;
+
+    protected void saveAdditional(DataOutputStream out) throws IOException { }
+
+    protected void loadAdditional(DataInputStream in) throws IOException { }
 
     protected Keyframe createKeyframe(long ms) {
         return new Keyframe(ms, Easing.DEFAULT, defaultValSupplier.get());
@@ -154,11 +162,23 @@ public abstract class AbstractPropertyTrack<T> {
 
     public void createAndAddKeyframe(long ms) {
         Keyframe kf = createKeyframe(ms);
+        addKeyframe(kf);
+    }
+
+    protected void addKeyframe(Keyframe kf) {
         keyframes.put(kf.ms, kf);
     }
 
     public void deleteKeyframe(AbstractPropertyTrack<?>.Keyframe kf) {
         keyframes.remove(kf.ms);
+    }
+
+    public boolean canCreateKeyframes() {
+        return true;
+    }
+
+    public boolean canMoveKeyframes() {
+        return true;
     }
 
     public void openKeyframeWindow(AbstractPropertyTrack<?>.Keyframe kf) {
@@ -291,10 +311,9 @@ public abstract class AbstractPropertyTrack<T> {
         String name = getType().getName();
         ImGui.separatorText("Edit %s".formatted(name));
 
-        dirty |= drawKeyframeEditData(kf);
+        dirty |= drawKeyframeValueEdit(kf);
 
         if (additionalDrawFunc != null) {
-            ImGui.separator();
             dirty |= additionalDrawFunc.draw(kf, this);
         }
 
@@ -356,7 +375,9 @@ public abstract class AbstractPropertyTrack<T> {
         return keyframesHaveDuration() ? lastKf.ms + getKeyframeDurationMs(lastKf) : lastKf.ms;
     }
 
-    protected abstract boolean drawKeyframeEditData(Keyframe kf);
+    protected boolean drawKeyframeValueEdit(Keyframe kf) {
+        return false;
+    }
 
     public void callUpdateFunction(long ms) {
         if (updateFunc == null) return;
