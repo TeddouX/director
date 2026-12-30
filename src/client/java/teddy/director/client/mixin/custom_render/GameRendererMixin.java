@@ -1,4 +1,4 @@
-package teddy.director.client.mixin.custom_camera;
+package teddy.director.client.mixin.custom_render;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.resource.CrossFrameResourcePool;
@@ -52,6 +52,12 @@ public abstract class GameRendererMixin {
         RenderState renderState = DirectorClient.renderState;
         if (!renderState.shouldRenderScene) return;
 
+        long deltaMs = DirectorClient.isRenderingMovie()
+                ? Math.round((1 / (double) RenderClock.fps) * 1000)
+                : Math.round(deltaTracker.getRealtimeDeltaTicks() * 50f);
+
+        DirectorClient.getScenePlaybackController().frame(deltaMs);
+
         renderState.renderingLevelCustom = true;
 
         RenderCamera renderCam = renderState.renderCamera;
@@ -77,12 +83,6 @@ public abstract class GameRendererMixin {
         }
 
         renderState.renderingLevelCustom = false;
-
-        long deltaMs = DirectorClient.isRenderingMovie()
-                ? Math.round((1 / (double) RenderClock.fps) * 1000)
-                : Math.round(deltaTracker.getRealtimeDeltaTicks() * 50f);
-
-        DirectorClient.getScenePlaybackController().frame(deltaMs);
 
         ci.cancel();
     }

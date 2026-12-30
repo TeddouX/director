@@ -5,4 +5,6 @@ public class EnvironmentState {
 
     public float rain = 0f;      // 0 to 1
     public float thunder = 0f;   // 0 to 1
+
+    public boolean lightmapDirty = false;
 }

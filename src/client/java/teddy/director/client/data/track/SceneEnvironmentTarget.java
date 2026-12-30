@@ -16,6 +16,7 @@ import teddy.director.client.data.track.property.FloatPropertyTrack;
 import teddy.director.client.data.track.property.IntPropertyTrack;
 import teddy.director.client.data.track.property.TrackType;
 import teddy.director.client.mixin.access.TimelineAccessor;
+import teddy.director.client.playback.EnvironmentState;
 
 import java.util.List;
 import java.util.Map;
@@ -102,11 +103,15 @@ public class SceneEnvironmentTarget extends AbstractTarget {
 
         var before = keyframes.getBefore();
         var after = keyframes.getAfter();
-        DirectorClient.getEnvironmentState().timeOverride = (long) before.easing.apply(
+
+        EnvironmentState state = DirectorClient.getEnvironmentState();
+        state.timeOverride = (long) before.easing.apply(
                 getEaseCoeff(ms, before, after),
                 before.easingParam1, before.easingParam2,
                 before.value, after.value
         );
+
+        state.lightmapDirty = true;
     }
 
     private void updateRain(long ms, FloatPropertyTrack track) {
