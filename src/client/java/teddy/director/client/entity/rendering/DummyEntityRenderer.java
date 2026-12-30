@@ -21,6 +21,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.SwingAnimationType;
+import teddy.director.client.DirectorClient;
 import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.mixin.access.LivingEntityRendererAccessor;
 
@@ -112,7 +113,6 @@ public class DummyEntityRenderer extends EntityRenderer<DummyEntity, DummyEntity
 
     @Override
     public boolean shouldRender(DummyEntity entity, Frustum culler, double camX, double camY, double camZ) {
-        // return DirectorClient.renderState.shouldRenderScene;
-        return true;
+        return DirectorClient.renderState.shouldRenderScene;
     }
 }
