@@ -1,6 +1,5 @@
 package teddy.director.client.recording;
 
-import org.jspecify.annotations.Nullable;
 import org.lwjgl.openal.AL10;
 import org.lwjgl.openal.ALC10;
 import org.lwjgl.openal.EXTThreadLocalContext;
@@ -9,10 +8,8 @@ import org.lwjgl.system.MemoryStack;
 import org.lwjgl.system.MemoryUtil;
 import teddy.director.Director;
 
-import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.IntBuffer;
-import java.nio.channels.WritableByteChannel;
 
 public class AlLoopback {
     private static final int AUDIO_HZ = 48000;
@@ -26,19 +23,17 @@ public class AlLoopback {
     private static Thread thread;
 
     private static volatile boolean running = false;
-    private static WritableByteChannel outputPipe = null;
-    private static volatile IOException pipeError = null;
+    private static volatile boolean recording = false;
 
-    public static void setOutputPipe(WritableByteChannel pipe) {
-        outputPipe = pipe;
+    private static long remainder;
+    private static final ByteBuffer frameBuffer = MemoryUtil.memAlloc(FRAME_SIZE);
+
+    public static void startedRecording() {
+        recording = true;
     }
 
-    public static void removeOutputPipe() {
-        outputPipe = null;
-    }
-
-    public static @Nullable IOException getPipeError() {
-        return pipeError;
+    public static void stoppedRecording() {
+        recording = false;
     }
 
     public static long init(long deviceHandle, MemoryStack stack, IntBuffer origAttributes) {
@@ -76,20 +71,18 @@ public class AlLoopback {
 
     public static void initRealDevice(long realDevice) {
         alRealDeviceContext = ALC10.alcCreateContext(realDevice, origRealDeviceAttributes);
-        // ALC10.alcMakeContextCurrent(alRealDeviceContext);
-
         origRealDeviceAttributes = null;
     }
 
-    public static void startPolling() {
+    public static void startPump() {
         running = true;
 
-        thread = new Thread(AlLoopback::poll);
+        thread = new Thread(AlLoopback::pumpAudioToRealDevice);
         thread.setDaemon(true);
         thread.start();
     }
 
-    public static void stopPolling() {
+    public static void stopPump() {
         running = false;
 
         if (thread == null) return;
@@ -118,7 +111,22 @@ public class AlLoopback {
         return alLoopbackDevice != 0;
     }
 
-    private static void poll() {
+    public static ByteBuffer captureFrame(int videoFps) {
+        remainder += AUDIO_HZ;
+        int samples = (int) (remainder / videoFps);
+        remainder %= videoFps;
+
+        while (samples > 0) {
+            int n = Math.min(samples, FRAME_SAMPLES_SIZE);
+            frameBuffer.clear().limit(n * 4);
+            SOFTLoopback.alcRenderSamplesSOFT(alLoopbackDevice, frameBuffer, n);
+            samples -= n;
+        }
+
+        return frameBuffer;
+    }
+
+    public static void pumpAudioToRealDevice() {
         EXTThreadLocalContext.alcSetThreadContext(alRealDeviceContext);
         ByteBuffer pcm = MemoryUtil.memCalloc(FRAME_SIZE);
         int[] buffers = new int[4];
@@ -145,30 +153,19 @@ public class AlLoopback {
                 continue;
             }
 
-            int buffer = AL10.alSourceUnqueueBuffers(source);
-            SOFTLoopback.alcRenderSamplesSOFT(alLoopbackDevice, pcm, FRAME_SAMPLES_SIZE);
-
-            writeToOutputPipe(pcm);
+            pcm.clear();
+            // Don't steam samples if we are recording
+            if (recording)
+                MemoryUtil.memSet(pcm, 0); // Play nothing
+            else
+                SOFTLoopback.alcRenderSamplesSOFT(alLoopbackDevice, pcm, FRAME_SAMPLES_SIZE);
             pcm.rewind();
 
+            int buffer = AL10.alSourceUnqueueBuffers(source);
             AL10.alBufferData(buffer, AL10.AL_FORMAT_STEREO16, pcm, AUDIO_HZ);
             AL10.alSourceQueueBuffers(source, buffer);
-
             if (AL10.alGetSourcei(source, AL10.AL_SOURCE_STATE) != AL10.AL_PLAYING)
                 AL10.alSourcePlay(source);
-        }
-    }
-
-    private static synchronized void writeToOutputPipe(ByteBuffer pcm) {
-        if (outputPipe == null) return;
-
-        try {
-            while (pcm.hasRemaining())
-                outputPipe.write(pcm);
-        }
-        catch (IOException e) {
-            pipeError = e;
-            outputPipe = null;
         }
     }
 }

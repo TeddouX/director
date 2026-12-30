@@ -139,7 +139,7 @@ public class InGameHUD {
 
         if (ImGui.begin("Render Movie")) {
             int fps = Minecraft.getInstance().getFps();
-            ImGui.text("FPS: %d (ft: %.03f)".formatted(fps, (float)1/fps));
+            ImGui.text("FPS: %d (ft: %.03fms)".formatted(fps, (float)1/fps));
 
             ImGui.separatorText("Movie");
             ImGui.text("Movie : %.03fs/%.03fs".formatted((float)renderedScenesMs/1000, (float)totalMovieLength/1000));

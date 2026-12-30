@@ -1,9 +1,8 @@
 package teddy.director.client.recording;
 
-import org.jspecify.annotations.Nullable;
-
 import java.io.File;
 import java.io.IOException;
+import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
 import java.nio.channels.WritableByteChannel;
 import java.nio.file.Path;
@@ -13,8 +12,11 @@ import java.util.concurrent.TimeUnit;
 public class FFMpegAudioEncoder {
     private final Process process;
     private final WritableByteChannel ffmpegOut;
+    private final int videoFps;
 
-    public FFMpegAudioEncoder(Path output, boolean debugLog) throws IOException {
+    public FFMpegAudioEncoder(Path output, int fps, boolean debugLog) throws IOException {
+        videoFps = fps;
+
         List<String> cmd = List.of(
                 "ffmpeg",
                 "-y",
@@ -35,20 +37,18 @@ public class FFMpegAudioEncoder {
 
         process = pb.start();
         ffmpegOut = Channels.newChannel(process.getOutputStream());
-        AlLoopback.setOutputPipe(ffmpegOut);
+
+        AlLoopback.startedRecording();
     }
 
-    public boolean hasError() {
-        return AlLoopback.getPipeError() != null;
-    }
-
-    public @Nullable Exception getError() {
-        return AlLoopback.getPipeError();
+    public void update() throws IOException {
+        ByteBuffer captured = AlLoopback.captureFrame(videoFps);
+        ffmpegOut.write(captured);
     }
 
     public void close() {
         try {
-            AlLoopback.removeOutputPipe();
+            AlLoopback.stoppedRecording();
             ffmpegOut.close();
             process.waitFor(30, TimeUnit.SECONDS);
         } catch (Exception e) {

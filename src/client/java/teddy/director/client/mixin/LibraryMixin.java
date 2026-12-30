@@ -29,12 +29,12 @@ public abstract class LibraryMixin {
     @Inject(method = "init", at = @At(value = "TAIL"))
     private void director$initRealDevice(String preferredDevice, DeviceList currentDevices, boolean useHrtf, CallbackInfo ci) {
         AlLoopback.initRealDevice(currentDevice);
-        AlLoopback.startPolling();
+        AlLoopback.startPump();
     }
 
     @Inject(method = "cleanup", at = @At("HEAD"))
     private void director$closeRealDeviceContext(CallbackInfo ci) {
-        AlLoopback.stopPolling();
+        AlLoopback.stopPump();
         AlLoopback.closeRealDeviceContext();
     }
 

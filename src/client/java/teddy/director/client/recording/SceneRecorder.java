@@ -64,6 +64,7 @@ public class SceneRecorder {
         if (settings.recordAudio) {
             audioEncoder = new FFMpegAudioEncoder(
                     getAudioOutputFile(scene),
+                    settings.fps,
                     settings.debugAudio
             );
         }
@@ -84,12 +85,17 @@ public class SceneRecorder {
 
     public void captureFrame(RenderCamera cam) {
         FFMpegAudioEncoder audioEncoder = this.audioEncoder;
-        if (audioEncoder != null && audioEncoder.hasError()) {
-            Director.LOGGER.error("Audio encoder failed", audioEncoder.getError());
+        if (audioEncoder != null) {
+            try {
+                audioEncoder.update();
+            } catch (IOException e) {
+                Director.LOGGER.error("Audio encoder failed: ", e);
 
-            hasError = true;
-            stop();
-            return;
+                hasError = true;
+                stop();
+
+                return;
+            }
         }
 
         FFMpegVideoEncoder encoder = this.videoEncoder;
