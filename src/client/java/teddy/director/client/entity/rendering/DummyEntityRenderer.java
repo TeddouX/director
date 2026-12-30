@@ -13,13 +13,14 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.item.SwingAnimationType;
-import teddy.director.client.DirectorClient;
 import teddy.director.client.entity.DummyEntity;
 import teddy.director.client.mixin.access.LivingEntityRendererAccessor;
 
@@ -70,6 +71,7 @@ public class DummyEntityRenderer extends EntityRenderer<DummyEntity, DummyEntity
         state.delegateState = renderer.createRenderState();
 
         LivingEntityRenderState delegateState = state.delegateState;
+        delegateState.lightCoords = LightCoordsUtil.getLightCoords(entity.level(), BlockPos.containing(entity.position()));
         delegateState.bodyRot = entity.yBodyRot;
         delegateState.xRot = entity.getXRot();
         delegateState.yRot = Mth.wrapDegrees(entity.yHeadRot - delegateState.bodyRot);
@@ -110,6 +112,7 @@ public class DummyEntityRenderer extends EntityRenderer<DummyEntity, DummyEntity
 
     @Override
     public boolean shouldRender(DummyEntity entity, Frustum culler, double camX, double camY, double camZ) {
-        return DirectorClient.renderState.shouldRenderScene;
+        // return DirectorClient.renderState.shouldRenderScene;
+        return true;
     }
 }
