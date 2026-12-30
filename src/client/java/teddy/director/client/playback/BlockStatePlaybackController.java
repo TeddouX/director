@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.ValueInput;
+import teddy.director.Director;
 import teddy.director.client.data.BlockChangesData;
 
 import java.util.HashMap;
@@ -71,8 +72,10 @@ public class BlockStatePlaybackController {
     }
 
     public void undoAllChanges(BlockChangesData data) {
-        for (BlockChangesData.Change change : data.changes)
+        for (BlockChangesData.Change change : data.changes.reversed()) {
             undoChange(change, true);
+            Director.LOGGER.info("Change undone {} <- {}", change.oldBS(), change.newBS());
+        }
     }
 
     public void undoChange(BlockChangesData.Change change, boolean updateServer) {
