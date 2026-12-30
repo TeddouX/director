@@ -16,7 +16,7 @@ public class IntPropertyTrack extends AbstractPropertyTrack<Integer> {
         super(type, parentTarget, updateFunc, additionalDrawFunc, defaultValSupplier);
     }
 
-    public IntPropertyTrack setStepSpeed(float speed) {
+    public IntPropertyTrack speed(float speed) {
         this.speed = speed;
         return this;
     }

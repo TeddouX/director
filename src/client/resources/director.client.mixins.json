@@ -24,7 +24,9 @@
     "model_part.ModelFeatureRendererMixin",
     "imgui_mouse_fix.MouseHandlerMixin",
     "custom_camera.ignore_culling.SectionOcclusionGraphMixin",
-    "audio.SoundManager$PreparationsMixin"
+    "audio.SoundManager$PreparationsMixin",
+    "environment_override.ClientClockManagerMixin",
+    "environment_override.LevelMixin"
   ],
   "injectors": {
     "defaultRequire": 1
