@@ -15,6 +15,7 @@ import teddy.director.client.playback.sound.EventSound;
 import teddy.director.client.playback.sound.SoundLookup;
 import teddy.director.client.screen.Freecam;
 import teddy.director.client.utils.imgui.FilteredCombo;
+import teddy.director.client.utils.imgui.ImGuiColors;
 import teddy.director.client.utils.imgui.ImGuiRendering;
 
 import java.io.DataInputStream;
@@ -205,6 +206,7 @@ public class PlaySoundTrack extends AbstractPropertyTrack<PlaySoundTrack.Value> 
             soundPlaying = null;
 
         dirty |= drawTransformGizmo(kf);
+        ImGuiRendering.drawCubeOutline(kf.value.pos, .125f, ImGuiColors.LIGHT_PURPLE);
 
         return dirty;
     }

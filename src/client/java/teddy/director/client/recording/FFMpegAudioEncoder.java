@@ -97,9 +97,9 @@ public class FFMpegAudioEncoder {
                     .waitFor();
 
             if (exit == 0)
-                Director.LOGGER.info("Merged to {}", new File(mergedFileName).getAbsolutePath());
+                Director.LOGGER.info("Merged {} to {}", output, mergedFileName);
             else
-                Director.LOGGER.error("Merge failed ({}), see {}", exit, log.getAbsolutePath());
+                Director.LOGGER.error("Merge failed (FFMpeg exit code: {}), see {}", exit, log.getAbsolutePath());
 
         } catch (InterruptedException _) {
         }

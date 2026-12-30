@@ -54,7 +54,7 @@ public class RenderCamera {
                         OptionalDouble.empty()
                 )
         ) {
-            pass.setPipeline(RenderPipelines.FORCE_ALPHA);
+            pass.setPipeline(DirectorRenderPipelines.FORCE_ALPHA);
             pass.draw(3, 1, 0, 0);
         }
     }

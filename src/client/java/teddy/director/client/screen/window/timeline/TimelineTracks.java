@@ -268,7 +268,7 @@ public class TimelineTracks {
         }
 
         if (rightClickTrack == track && ImGui.beginPopup("track_name_rclick_menu")) {
-            if (ImGui.menuItem("Remove tracked property")) {
+            if (ImGui.menuItem("Remove property")) {
                 rightClickTrack.used = false;
                 rightClickTrack = null;
             }
