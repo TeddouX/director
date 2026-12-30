@@ -1,5 +1,6 @@
 package teddy.director.client.recording;
 
+import java.io.File;
 import java.io.IOException;
 import java.nio.ByteBuffer;
 import java.nio.channels.Channels;
@@ -29,11 +30,10 @@ public class FFMpegVideoEncoder {
                 "ffmpeg",
                 "-y",
                 "-hide_banner",
-                "-loglevel", debugLog ? "info" : "error",
                 "-f", "rawvideo", "-pix_fmt", "rgba",
                 "-s", width + "x" + height,
                 "-framerate", String.valueOf(fps),
-                "-i", "-",
+                "-i", "pipe:0",
                 "-vf", "vflip",
                 "-c:v", "libx264",
                 "-preset", "fast",
@@ -47,7 +47,10 @@ public class FFMpegVideoEncoder {
         // Merge stderr into stdout
         pb.redirectErrorStream(true);
         // Redirect the processe's stdout into our stdout
-        pb.redirectOutput(ProcessBuilder.Redirect.INHERIT);
+        pb.redirectOutput(debugLog
+                ? ProcessBuilder.Redirect.to(new File(output + ".log"))
+                : ProcessBuilder.Redirect.DISCARD
+        );
 
         process = pb.start();
         ffmpegOut = Channels.newChannel(process.getOutputStream());
@@ -59,6 +62,7 @@ public class FFMpegVideoEncoder {
             freeSlots.add(new Slot(i, ByteBuffer.allocateDirect(width * height * 4)));
 
         writerThread = new Thread(this::writeLoopThread, "ffmpeg-writer");
+        writerThread.setDaemon(true);
         writerThread.start();
     }
 

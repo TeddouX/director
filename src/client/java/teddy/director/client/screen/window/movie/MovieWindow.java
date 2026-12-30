@@ -216,6 +216,8 @@ public class MovieWindow {
         if (ImGui.button("Reset"))
             exportSettings.outputFolder = MovieData.defaultExportFolder();
 
+        ImGui.separator();
+
         String selectedOutputFolder = folderDialog.poll();
         if (selectedOutputFolder != null)
             exportSettings.outputFolder = selectedOutputFolder;
@@ -225,8 +227,17 @@ public class MovieWindow {
 
         exportSettings.fps = selectedExportFPS.get();
 
-        ImGui.checkbox("Debug Logging", selectedShouldLogFFMpeg);
-        exportSettings.debugLog = selectedShouldLogFFMpeg.get();
+        ImGui.separator();
+
+        if (ImGui.treeNode("Debug")) {
+            if (ImGui.checkbox("Log Video", exportSettings.debugVideo))
+                exportSettings.debugVideo = !exportSettings.debugVideo;
+
+            if (ImGui.checkbox("Log Audio", exportSettings.debugAudio))
+                exportSettings.debugAudio = !exportSettings.debugAudio;
+
+            ImGui.treePop();
+        }
 
         ImGui.separatorText("Render");
 

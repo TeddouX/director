@@ -95,12 +95,13 @@ public class SoundTarget extends AbstractTarget {
         }
 
         OGGSample sample = kf.value.cachedSample;
-
         long endAtMs = kf.value.endAtMs;
         float pitch = kf.value.pitch;
+        float gain = kf.value.gain;
+
         float offsetMs = (ms - kf.ms) * pitch;
         float offsetSec = offsetMs / 1000;
-        if ((endAtMs != -1 && offsetMs >= kf.value.endAtMs) || offsetSec >= sample.getLengthSec()) {
+        if ((endAtMs != -1 && offsetMs >= endAtMs) || offsetSec >= sample.getLengthSec()) {
             stopMusic();
             return;
         }
@@ -111,7 +112,7 @@ public class SoundTarget extends AbstractTarget {
             AL10.alSourcei(alSource, AL10.AL_SOURCE_RELATIVE, AL10.AL_TRUE);
             AL10.alSourcef(alSource, AL10.AL_ROLLOFF_FACTOR, 0);
             AL10.alSourcef(alSource, AL10.AL_PITCH, pitch);
-            AL10.alSourcef(alSource, AL10.AL_GAIN, kf.value.gain);
+            AL10.alSourcef(alSource, AL10.AL_GAIN, gain);
             TrackedAllocations.addAlSource(alSource);
 
             currentAlBuffer = 0;

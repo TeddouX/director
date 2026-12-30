@@ -146,13 +146,17 @@ public class InGameHUD {
             ImGui.progressBar((float)renderedScenesMs/totalMovieLength, -1f, 0f, "###progressbar");
 
             ImGui.separatorText("Scenes");
+
             ImGui.text("Rendered scenes: %d/%d".formatted(DirectorClient.getNumRenderedScenes(), DirectorClient.currentMovie.scenes.size()));
-            ImGui.text("Scene \"%s\": %.03fs/%.03fs".formatted(
-                    DirectorClient.currentScene.name,
-                    (float)controller.getCurrMs()/1000,
-                    (float)controller.getLastMs()/1000)
-            );
-            ImGui.progressBar((float)controller.getCurrMs()/controller.getLastMs(), -1f, 0f, "###progressbar");
+
+            if (DirectorClient.currentScene != null) {
+                ImGui.text("Scene \"%s\": %.03fs/%.03fs".formatted(
+                        DirectorClient.currentScene.name,
+                        (float)controller.getCurrMs()/1000,
+                        (float)controller.getLastMs()/1000)
+                );
+                ImGui.progressBar((float)controller.getCurrMs()/controller.getLastMs(), -1f, 0f, "###progressbar");
+            }
 
             ImGui.separator();
 
