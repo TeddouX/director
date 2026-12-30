@@ -1,14 +1,24 @@
 package teddy.director.client.data.track;
 
 import imgui.ImGui;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.clock.ClockTimeMarker;
+import net.minecraft.world.timeline.Timeline;
+import net.minecraft.world.timeline.Timelines;
 import teddy.director.client.DirectorClient;
 import teddy.director.client.data.TimelineData;
 import teddy.director.client.data.track.property.AbstractPropertyTrack;
 import teddy.director.client.data.track.property.FloatPropertyTrack;
 import teddy.director.client.data.track.property.IntPropertyTrack;
 import teddy.director.client.data.track.property.TrackType;
+import teddy.director.client.mixin.access.TimelineAccessor;
 
 import java.util.List;
+import java.util.Map;
 
 public class SceneEnvironmentTarget extends AbstractTarget {
     public static final String ID = "scene_environment";
@@ -28,6 +38,30 @@ public class SceneEnvironmentTarget extends AbstractTarget {
                 new IntPropertyTrack(TrackType.TIME_OF_DAY, this,
                         (ms, track) -> updateTimeOfDay(ms, (IntPropertyTrack) track),
                         (kf, _) -> {
+                            ClientLevel level = Minecraft.getInstance().level;
+                            if (level == null) return false;
+
+                            Holder<Timeline> timeline = level.registryAccess()
+                                    .lookupOrThrow(Registries.TIMELINE)
+                                    .getOrThrow(Timelines.OVERWORLD_DAY);
+
+
+                            Map<ResourceKey<ClockTimeMarker>, Timeline.TimeMarkerInfo> timeMarkers =
+                                    ((TimelineAccessor) timeline.value()).director$getTimeMarkers();
+
+                            for (Map.Entry<ResourceKey<ClockTimeMarker>, Timeline.TimeMarkerInfo> entry : timeMarkers.entrySet()) {
+                                ResourceKey<ClockTimeMarker> resourceKey = entry.getKey();
+                                Timeline.TimeMarkerInfo timeMarker = entry.getValue();
+
+                                if (!timeMarker.showInCommands()) continue;
+
+                                String path = resourceKey.identifier().getPath();
+                                String name = Character.toUpperCase(path.charAt(0)) + path.substring(1);
+                                if (ImGui.button(name))
+                                    kf.value = timeMarker.ticks();
+                                ImGui.sameLine();
+                            }
+
                             return false;
                         },
                         () -> 6000

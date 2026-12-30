@@ -7,6 +7,7 @@
     "access.LivingEntityRendererAccessor",
     "access.ModelPartAccessor",
     "access.SkyRendererAccessor",
+    "access.TimelineAccessor",
     "custom_skin.AvatarRendererMixin",
     "custom_camera.CameraMixin",
     "capture_events.ClientLevelMixin",
@@ -25,6 +26,7 @@
     "imgui_mouse_fix.MouseHandlerMixin",
     "custom_camera.ignore_culling.SectionOcclusionGraphMixin",
     "audio.SoundManager$PreparationsMixin",
+    "environment_override.ServerClockManagerMixin",
     "environment_override.ClientClockManagerMixin",
     "environment_override.LevelMixin"
   ],
