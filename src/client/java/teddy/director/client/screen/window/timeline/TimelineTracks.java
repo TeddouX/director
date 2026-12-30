@@ -145,11 +145,11 @@ public class TimelineTracks {
                     if (ImGui.beginMenu("Add property...")) {
                         boolean drawAny = false;
                         for (AbstractPropertyTrack<?> track : target.getTracks()) {
-                            if (track.used) continue;
+                            if (track.isUsed()) continue;
                             drawAny = true;
 
                             if (ImGui.menuItem(track.getType().getName())) {
-                                track.used = true;
+                                track.setUsed(true);
                             }
                         }
 
@@ -184,7 +184,7 @@ public class TimelineTracks {
 
                 if (open) {
                     for (AbstractPropertyTrack<?> track : target.getTracks()) {
-                        if (!track.used) continue;
+                        if (!track.isUsed()) continue;
 
                         ImGui.tableNextRow(0, TRACK_HEIGHT);
 
@@ -272,7 +272,7 @@ public class TimelineTracks {
 
         if (rightClickTrack == track && ImGui.beginPopup("track_name_rclick_menu")) {
             if (ImGui.menuItem("Remove property")) {
-                rightClickTrack.used = false;
+                rightClickTrack.setUsed(true);
                 rightClickTrack = null;
             }
 

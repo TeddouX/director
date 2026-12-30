@@ -41,4 +41,9 @@ public class IntPropertyTrack extends AbstractPropertyTrack<Integer> {
 
         return false;
     }
+
+    @Override
+    public boolean keyframesHaveEasing() {
+        return true;
+    }
 }

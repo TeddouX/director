@@ -53,4 +53,9 @@ public class FloatPropertyTrack extends AbstractPropertyTrack<Float> {
 
         return false;
     }
+
+    @Override
+    public boolean keyframesHaveEasing() {
+        return true;
+    }
 }
