@@ -15,7 +15,8 @@ public enum TrackType {
     TIME_OF_DAY("Time of Day", ImColor.rgb(200, 97, 0)),
     SKY_FACTOR("Sky Factor", ImColor.rgb(200, 97, 0)),
     RAIN("Rain", ImColor.rgb(134, 134, 134)),
-    THUNDER("Thunder", ImColor.rgb(93, 93, 93));
+    THUNDER("Thunder", ImColor.rgb(93, 93, 93)),
+    SEND_CHAT("Sent Chat", ImColor.rgb(240, 240, 240));
 
     final String name;
     final int color;
