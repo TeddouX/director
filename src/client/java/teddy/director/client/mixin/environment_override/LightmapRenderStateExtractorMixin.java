@@ -28,10 +28,16 @@ public abstract class LightmapRenderStateExtractorMixin {
         EnvironmentAttributeSystem attributes = level.environmentAttributes();
         attributes.invalidateTickCache();
 
-        renderState.skyFactor = attributes.getDimensionValue(EnvironmentAttributes.SKY_LIGHT_FACTOR);
+        if (environmentState.skyFactor >= 0f)
+            renderState.skyFactor = environmentState.skyFactor;
+        else
+            renderState.skyFactor = attributes.getDimensionValue(EnvironmentAttributes.SKY_LIGHT_FACTOR);
+
         renderState.skyLightColor = ARGB.vector3fFromRGB24(attributes.getValue(EnvironmentAttributes.SKY_LIGHT_COLOR, pos));
         renderState.needsUpdate = true;
 
-        environmentState.lightmapDirty = false;
+        boolean renderingFreecam = DirectorClient.renderState.renderingLevelCustom && !DirectorClient.renderState.renderingUsingRenderCam;
+        // Only set it to be not dirty when rendering the freecam
+        environmentState.lightmapDirty = !renderingFreecam;
     }
 }

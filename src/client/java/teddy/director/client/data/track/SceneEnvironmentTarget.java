@@ -69,30 +69,28 @@ public class SceneEnvironmentTarget extends AbstractTarget {
                 )
                         .speed(10f),
 
-                new FloatPropertyTrack(
-                        TrackType.RAIN, this,
-                        (ms, track) -> updateRain(ms, (FloatPropertyTrack) track),
-                        (_, _) -> {
-                            ImGui.textDisabled("A value of 1 is full rain, 0.5 is light rain");
-                            return false;
-                        },
-                        () -> 0f
-                )
-                        .min(0)
-                        .max(1)
+                new FloatPropertyTrack(TrackType.SKY_FACTOR, this, (ms, track) -> updateSkyFactor(ms, (FloatPropertyTrack) track), (_, _) -> {
+                    ImGui.textDisabled("Set to any negative number if you want to disable the override");
+                    return false;
+                }, () -> 1f)
+                        .min(-1f)
+                        .max(10f)
                         .speed(0.001f),
 
-                new FloatPropertyTrack(
-                        TrackType.THUNDER, this,
-                        (ms, track) -> updateWeather(ms, (FloatPropertyTrack) track),
-                        (_, _) -> {
-                            ImGui.textDisabled("For a thunderstorm to appear, you need to also have rain.");
-                            return false;
-                        },
-                        () -> 0f
-                )
-                        .min(0)
-                        .max(1)
+                new FloatPropertyTrack(TrackType.RAIN, this, (ms, track) -> updateRain(ms, (FloatPropertyTrack) track), (_, _) -> {
+                    ImGui.textDisabled("A value of 1 is full rain, 0.5 is light rain");
+                    return false;
+                }, () -> 0f)
+                        .min(0f)
+                        .max(1f)
+                        .speed(0.001f),
+
+                new FloatPropertyTrack(TrackType.THUNDER, this, (ms, track) -> updateWeather(ms, (FloatPropertyTrack) track), (_, _) -> {
+                    ImGui.textDisabled("For a thunderstorm to appear, you need to also have rain.");
+                    return false;
+                }, () -> 0f)
+                        .min(0f)
+                        .max(1f)
                         .speed(0.001f)
         );
     }
@@ -106,6 +104,22 @@ public class SceneEnvironmentTarget extends AbstractTarget {
 
         EnvironmentState state = DirectorClient.getEnvironmentState();
         state.timeOverride = (long) before.easing.apply(
+                getEaseCoeff(ms, before, after),
+                before.easingParam1, before.easingParam2,
+                before.value, after.value
+        );
+
+        state.lightmapDirty = true;
+    }
+
+    private void updateSkyFactor(long ms, FloatPropertyTrack track) {
+        var keyframes = track.getKeyframesAround(ms);
+        if (keyframes == null) return;
+
+        var before = keyframes.getBefore();
+        var after = keyframes.getAfter();
+        EnvironmentState state = DirectorClient.getEnvironmentState();
+        state.skyFactor = (float) before.easing.apply(
                 getEaseCoeff(ms, before, after),
                 before.easingParam1, before.easingParam2,
                 before.value, after.value

@@ -272,7 +272,7 @@ public class TimelineTracks {
 
         if (rightClickTrack == track && ImGui.beginPopup("track_name_rclick_menu")) {
             if (ImGui.menuItem("Remove property")) {
-                rightClickTrack.setUsed(true);
+                rightClickTrack.setUsed(false);
                 rightClickTrack = null;
             }
 
