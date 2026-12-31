@@ -147,37 +147,25 @@ public abstract class AbstractTarget extends Named {
         AbstractPropertyTrack<T>.Keyframe before = keyframes.getBefore();
         AbstractPropertyTrack<T>.Keyframe after = keyframes.getAfter();
 
+        var t = getEaseCoeff(ms, before, after);
+        var p1 = before.easingParam1;
+        var p2 = before.easingParam2;
+
         if (before.value instanceof Float beforeF) {
             float afterF = (float) after.value;
-            return (T) Float.valueOf((float) before.easing.apply(
-                    getEaseCoeff(ms, before, after),
-                    before.easingParam1, before.easingParam2,
-                    beforeF, afterF
-            ));
+            return (T) Float.valueOf((float) before.easing.apply(t, p1, p2, beforeF, afterF));
         }
         else if (before.value instanceof Integer beforeI) {
             int afterI = (int) after.value;
-            return (T) Integer.valueOf((int) before.easing.apply(
-                    getEaseCoeff(ms, before, after),
-                    before.easingParam1, before.easingParam2,
-                    beforeI, afterI
-            ));
+            return (T) Integer.valueOf((int) Math.round(before.easing.apply(t, p1, p2, beforeI, afterI)));
         }
         else if (before.value instanceof Vec3 beforeV3) {
             Vec3 afterV3 = (Vec3) after.value;
-            return (T) before.easing.apply(
-                    getEaseCoeff(ms, before, after),
-                    before.easingParam1, before.easingParam2,
-                    beforeV3, afterV3
-            );
+            return (T) before.easing.apply(t, p1, p2, beforeV3, afterV3);
         }
         else if (before.value instanceof Rotation2D beforeR2D) {
             Rotation2D afterR2D = (Rotation2D) after.value;
-            return (T) before.easing.apply(
-                    getEaseCoeff(ms, before, after),
-                    before.easingParam1, before.easingParam2,
-                    beforeR2D, afterR2D
-            );
+            return (T) before.easing.apply(t, p1, p2, beforeR2D, afterR2D);
         }
 
         throw new IllegalStateException("Unsupported keyframe by AbstractTarget.ease, value: " + before.value);
