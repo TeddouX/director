@@ -7,24 +7,39 @@
     "access.LivingEntityRendererAccessor",
     "access.ModelPartAccessor",
     "access.SkyRendererAccessor",
-    "custom_skin.AvatarRendererMixin",
-    "custom_camera.CameraMixin",
+    "access.TimelineAccessor",
+
+    "audio.LibraryMixin",
+    "audio.SoundManager$PreparationsMixin",
+
     "capture_events.ClientLevelMixin",
+    "capture_events.LivingEntityMixin",
+
+    "custom_skin.AvatarRendererMixin",
+
+    "emergency_save.MinecraftMixin",
+
+    "environment_override.ClientClockManagerMixin",
+    "environment_override.LevelMixin",
+    "environment_override.LightmapRenderStateExtractorMixin",
+
+    "hide_player.EntityRenderDispatcherMixin",
+    "hide_player.ItemInHandRendererMixin",
+
+    "imgui_mouse_fix.MouseHandlerMixin",
+
     "limit_framerate.ClientPacketListenerMixin",
     "limit_framerate.DeltaTrackerMixin",
-    "hide_player.EntityRenderDispatcherMixin",
-    "custom_camera.GameRendererMixin",
-    "hide_player.ItemInHandRendererMixin",
+
+    "model_part.LivingEntityRenderStateMixin",
+    "model_part.ModelFeatureRendererMixin",
+
+    "custom_camera.CameraMixin",
     "custom_camera.ignore_culling.LevelExtractorMixin",
     "custom_camera.LevelRendererMixin",
-    "audio.LibraryMixin",
-    "capture_events.LivingEntityMixin",
-    "model_part.LivingEntityRenderStateMixin",
-    "emergency_save.MinecraftMixin",
-    "model_part.ModelFeatureRendererMixin",
-    "imgui_mouse_fix.MouseHandlerMixin",
     "custom_camera.ignore_culling.SectionOcclusionGraphMixin",
-    "audio.SoundManager$PreparationsMixin"
+
+    "custom_render.GameRendererMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -13,6 +13,8 @@ import net.minecraft.client.renderer.entity.state.AvatarRenderState;
 import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.resources.DefaultPlayerSkin;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
@@ -70,6 +72,7 @@ public class DummyEntityRenderer extends EntityRenderer<DummyEntity, DummyEntity
         state.delegateState = renderer.createRenderState();
 
         LivingEntityRenderState delegateState = state.delegateState;
+        delegateState.lightCoords = LightCoordsUtil.getLightCoords(entity.level(), BlockPos.containing(entity.position()));
         delegateState.bodyRot = entity.yBodyRot;
         delegateState.xRot = entity.getXRot();
         delegateState.yRot = Mth.wrapDegrees(entity.yHeadRot - delegateState.bodyRot);

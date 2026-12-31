@@ -32,6 +32,7 @@ import teddy.director.client.entity.ClientEntities;
 import teddy.director.client.entity.rendering.DummyEntityRenderer;
 import teddy.director.client.memory.TrackedAllocations;
 import teddy.director.client.playback.BlockStatePlaybackController;
+import teddy.director.client.playback.EnvironmentState;
 import teddy.director.client.playback.MovieSkinsController;
 import teddy.director.client.playback.ScenePlaybackController;
 import teddy.director.client.playback.event.OneTimePlaybackPausedListeners;
@@ -72,6 +73,7 @@ public class DirectorClient implements ClientModInitializer {
 
 	public static final InGameHUD inGameHUD = new InGameHUD();
 	public static final RenderState renderState = new RenderState();
+	private static final EnvironmentState environmentState = new EnvironmentState();
 
 	private static boolean renderingMovie = false;
 	private static volatile boolean shouldStopRenderingMovie = false;
@@ -646,6 +648,10 @@ public class DirectorClient implements ClientModInitializer {
 
 	public static boolean shouldStopRenderingMovie() {
 		return shouldStopRenderingMovie;
+	}
+
+	public static EnvironmentState getEnvironmentState() {
+		return environmentState;
 	}
 
 	static {

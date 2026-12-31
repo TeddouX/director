@@ -32,6 +32,8 @@ loom {
 			sourceSet sourceSets.client
 		}
 	}
+
+	accessWidenerPath = file("src/main/resources/director.accesswidener")
 }
 
 dependencies {

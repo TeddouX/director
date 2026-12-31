@@ -11,7 +11,11 @@ public enum TrackType {
     SET_BLOCK_STATE("Block State", ImGuiColors.BLOCK_SELECTED),
     PLAY_SOUND("Play Sound", ImGuiColors.LIGHT_PURPLE),
     PLAY_MUSIC("Play Music", ImColor.rgb(81, 0, 255)),
-    RECORDED_SOUNDS("Recorded Sounds", ImColor.rgb(255, 183, 0));
+    RECORDED_SOUNDS("Recorded Sounds", ImColor.rgb(255, 183, 0)),
+    TIME_OF_DAY("Time of Day", ImColor.rgb(200, 97, 0)),
+    SKY_FACTOR("Sky Factor", ImColor.rgb(200, 97, 0)),
+    RAIN("Rain", ImColor.rgb(134, 134, 134)),
+    THUNDER("Thunder", ImColor.rgb(93, 93, 93));
 
     final String name;
     final int color;

@@ -124,6 +124,6 @@ public class RecordedSoundsTrack extends AbstractPropertyTrack<SoundData> {
             addKeyframe(new Keyframe(firstFrameMs, Easing.DEFAULT, sound));
         }
 
-        used = true;
+        setUsed(true);
     }
 }

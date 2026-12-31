@@ -92,7 +92,7 @@ public abstract class AbstractTarget extends Named {
 
     public void update(long ms) {
         for (AbstractPropertyTrack<?> track : propertyTracks) {
-            if (track.used)
+            if (track.isUsed())
                 track.callUpdateFunction(ms);
         }
     }

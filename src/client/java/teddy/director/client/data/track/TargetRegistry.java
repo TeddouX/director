@@ -63,6 +63,7 @@ public class TargetRegistry {
         register(DummyTarget.ID, DummyTarget::new);
         register(BlockStateTarget.ID, BlockStateTarget::new);
         register(SoundTarget.ID, SoundTarget::new);
+        register(SceneEnvironmentTarget.ID, SceneEnvironmentTarget::new);
 
         registrationFinished();
     }

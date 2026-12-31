@@ -34,7 +34,7 @@ public abstract class AbstractPropertyTrack<T> {
     private final UpdateFunc<T> updateFunc;
     protected @Nullable AdditionalDrawFunc<T> additionalDrawFunc;
 
-    public boolean used = false;
+    private boolean used = false;
 
     private Supplier<T> defaultValSupplier;
     private boolean shouldSnapToTicks = false;
@@ -92,6 +92,7 @@ public abstract class AbstractPropertyTrack<T> {
 
         int version = obj.has("version") ? obj.get("version").getAsInt() : VERSION;
         used = obj.has("used") ? obj.get("used").getAsBoolean() : false;
+        setUsed(used);
 
         int numKeyframes = obj.has("num_keyframes") ? obj.get("num_keyframes").getAsInt() : 0;
         if (numKeyframes == 0)
@@ -179,6 +180,14 @@ public abstract class AbstractPropertyTrack<T> {
 
     public boolean canMoveKeyframes() {
         return true;
+    }
+
+    public void setUsed(boolean b) {
+        used = b;
+    }
+
+    public boolean isUsed() {
+        return used;
     }
 
     public void openKeyframeWindow(AbstractPropertyTrack<?>.Keyframe kf) {
