@@ -5,10 +5,12 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
 import imgui.ImGui;
 import imgui.type.ImBoolean;
+import net.minecraft.world.phys.Vec3;
 import teddy.director.client.data.SceneData;
 import teddy.director.client.data.TimelineData;
 import teddy.director.client.data.track.property.AbstractPropertyTrack;
 import teddy.director.client.data.track.property.TrackType;
+import teddy.director.client.rendering.Rotation2D;
 import teddy.director.client.screen.window.timeline.TimelineWindow;
 import teddy.director.client.utils.Named;
 
@@ -107,7 +109,7 @@ public abstract class AbstractTarget extends Named {
         return last;
     }
 
-    protected double getEaseCoeff(long currMs, AbstractPropertyTrack<?>.Keyframe before, AbstractPropertyTrack<?>.Keyframe after) {
+    static protected double getEaseCoeff(long currMs, AbstractPropertyTrack<?>.Keyframe before, AbstractPropertyTrack<?>.Keyframe after) {
         if (before == after) return 1;
 
         double x = (double) (currMs - before.ms) / (after.ms - before.ms);
@@ -138,5 +140,46 @@ public abstract class AbstractTarget extends Named {
 
     public SceneData parentScene() {
         return parentTimeline().parentScene();
+    }
+
+    @SuppressWarnings("unchecked")
+    protected static <T> T ease(long ms, AbstractPropertyTrack<T>.KeyframePair keyframes) {
+        AbstractPropertyTrack<T>.Keyframe before = keyframes.getBefore();
+        AbstractPropertyTrack<T>.Keyframe after = keyframes.getAfter();
+
+        if (before.value instanceof Float beforeF) {
+            float afterF = (float) after.value;
+            return (T) Float.valueOf((float) before.easing.apply(
+                    getEaseCoeff(ms, before, after),
+                    before.easingParam1, before.easingParam2,
+                    beforeF, afterF
+            ));
+        }
+        else if (before.value instanceof Integer beforeI) {
+            int afterI = (int) after.value;
+            return (T) Integer.valueOf((int) before.easing.apply(
+                    getEaseCoeff(ms, before, after),
+                    before.easingParam1, before.easingParam2,
+                    beforeI, afterI
+            ));
+        }
+        else if (before.value instanceof Vec3 beforeV3) {
+            Vec3 afterV3 = (Vec3) after.value;
+            return (T) before.easing.apply(
+                    getEaseCoeff(ms, before, after),
+                    before.easingParam1, before.easingParam2,
+                    beforeV3, afterV3
+            );
+        }
+        else if (before.value instanceof Rotation2D beforeR2D) {
+            Rotation2D afterR2D = (Rotation2D) after.value;
+            return (T) before.easing.apply(
+                    getEaseCoeff(ms, before, after),
+                    before.easingParam1, before.easingParam2,
+                    beforeR2D, afterR2D
+            );
+        }
+
+        throw new IllegalStateException("Unsupported keyframe by AbstractTarget.ease, value: " + before.value);
     }
 }

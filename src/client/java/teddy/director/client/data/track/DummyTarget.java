@@ -201,11 +201,7 @@ public class DummyTarget extends AbstractTarget {
         var keyframes = track.getKeyframesAround(ms);
         if (keyframes == null) return;
 
-        var before = keyframes.getBefore();
-        var after = keyframes.getAfter();
-
-        double t = getEaseCoeff(ms, before, after);
-        Vec3 lerpedPos = before.easing.apply(t, before.easingParam1, before.easingParam2, before.value, after.value);
+        Vec3 lerpedPos = ease(ms, keyframes);
 
         DummyEntity dummyEntity = DirectorClient.getScenePlaybackController().getDummyEntity(controlledDummy);
         if (dummyEntity == null) {

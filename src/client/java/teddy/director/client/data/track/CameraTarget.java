@@ -61,29 +61,14 @@ public class CameraTarget extends AbstractTarget {
         var keyframes = posTrack.getKeyframesAround(ms);
         if (keyframes == null) return;
 
-        var beforeKf = keyframes.getBefore();
-        var afterKf = keyframes.getAfter();
-
-        double t = getEaseCoeff(ms, beforeKf, afterKf);
-
-        DirectorClient.renderState.renderCamera.pos = beforeKf.easing.apply(t,
-                beforeKf.easingParam1, beforeKf.easingParam2,
-                beforeKf.value, afterKf.value
-        );
+        DirectorClient.renderState.renderCamera.pos = ease(ms, keyframes);
     }
 
     private void updateRotation(long ms, Rotation2DPropertyTrack rotTrack) {
         var keyframes = rotTrack.getKeyframesAround(ms);
         if (keyframes == null) return;
 
-        var beforeKf = keyframes.getBefore();
-        var afterKf = keyframes.getAfter();
-
-        double t = getEaseCoeff(ms, beforeKf, afterKf);
-        DirectorClient.renderState.renderCamera.rot = beforeKf.easing.apply(t,
-                beforeKf.easingParam1, beforeKf.easingParam2,
-                beforeKf.value, afterKf.value
-        );
+        DirectorClient.renderState.renderCamera.rot = ease(ms, keyframes);
     }
 
     private boolean drawTranslationGizmo(Vec3PropertyTrack.Keyframe kf) {

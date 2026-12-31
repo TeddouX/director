@@ -99,15 +99,8 @@ public class SceneEnvironmentTarget extends AbstractTarget {
         var keyframes = track.getKeyframesAround(ms);
         if (keyframes == null) return;
 
-        var before = keyframes.getBefore();
-        var after = keyframes.getAfter();
-
         EnvironmentState state = DirectorClient.getEnvironmentState();
-        state.timeOverride = (long) before.easing.apply(
-                getEaseCoeff(ms, before, after),
-                before.easingParam1, before.easingParam2,
-                before.value, after.value
-        );
+        state.timeOverride = ease(ms, keyframes);
 
         state.lightmapDirty = true;
     }
@@ -116,15 +109,8 @@ public class SceneEnvironmentTarget extends AbstractTarget {
         var keyframes = track.getKeyframesAround(ms);
         if (keyframes == null) return;
 
-        var before = keyframes.getBefore();
-        var after = keyframes.getAfter();
         EnvironmentState state = DirectorClient.getEnvironmentState();
-        state.skyFactor = (float) before.easing.apply(
-                getEaseCoeff(ms, before, after),
-                before.easingParam1, before.easingParam2,
-                before.value, after.value
-        );
-
+        state.skyFactor = ease(ms, keyframes);
         state.lightmapDirty = true;
     }
 
@@ -132,25 +118,13 @@ public class SceneEnvironmentTarget extends AbstractTarget {
         var keyframes = track.getKeyframesAround(ms);
         if (keyframes == null) return;
 
-        var before = keyframes.getBefore();
-        var after = keyframes.getAfter();
-        DirectorClient.getEnvironmentState().rain = (float) before.easing.apply(
-                getEaseCoeff(ms, before, after),
-                before.easingParam1, before.easingParam2,
-                before.value, after.value
-        );
+        DirectorClient.getEnvironmentState().rain = ease(ms, keyframes);
     }
 
     private void updateWeather(long ms, FloatPropertyTrack track) {
         var keyframes = track.getKeyframesAround(ms);
         if (keyframes == null) return;
 
-        var before = keyframes.getBefore();
-        var after = keyframes.getAfter();
-        DirectorClient.getEnvironmentState().thunder = (float) before.easing.apply(
-                getEaseCoeff(ms, before, after),
-                before.easingParam1, before.easingParam2,
-                before.value, after.value
-        );
+        DirectorClient.getEnvironmentState().thunder = ease(ms, keyframes);
     }
 }
